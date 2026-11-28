@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bergedel Score - Padel Scoring</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="bg-orb orb-a"></div>
+  <div class="bg-orb orb-b"></div>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">BS</div>
+        <div>
+          <p class="brand-kicker">Padel Scoring</p>
+          <h1>Bergedel Score</h1>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-share-link" class="btn btn-ghost btn-sm hidden">Salin Link</button>
+        <button id="btn-sync-config" class="btn btn-ghost btn-sm">Sync Online</button>
+        <button id="btn-reset-session" class="btn btn-ghost btn-sm hidden">Sesi Baru</button>
+      </div>
+    </header>
+
+    <main>
+      <!-- SETUP -->
+      <section id="view-setup" class="view">
+        <div class="setup-grid">
+          <div class="panel">
+            <div class="panel-head">
+              <p class="eyebrow">Pengaturan</p>
+              <h2>Buat Sesi Pertandingan</h2>
+              <p class="muted">Americano, Mexicano, atau King of The Hill. Tanpa batas court, pemain bisa masuk/istirahat di tengah sesi.</p>
+            </div>
+
+            <div class="form-grid">
+              <label class="field">
+                <span>Nama sesi</span>
+                <input id="session-name" type="text" placeholder="Padel Jumat Malam" maxlength="60">
+              </label>
+
+              <label class="field">
+                <span>Format permainan</span>
+                <select id="session-format">
+                  <option value="americano">Americano - rotasi partner/lawan</option>
+                  <option value="mexicano">Mexicano - pairing berdasarkan ranking</option>
+                  <option value="king">King of The Hill - naik/turun court</option>
+                </select>
+              </label>
+
+              <label class="field">
+                <span>Mode skor</span>
+                <select id="session-score-mode">
+                  <option value="points">Poin angka (21, 16, dll)</option>
+                  <option value="tennis">Tenis (0/15/30/40)</option>
+                </select>
+              </label>
+
+              <label class="field" id="field-points">
+                <span>Poin per match</span>
+                <select id="session-points">
+                  <option value="16">16 poin</option>
+                  <option value="21" selected>21 poin</option>
+                  <option value="24">24 poin</option>
+                  <option value="32">32 poin</option>
+                </select>
+              </label>
+
+              <label class="field hidden" id="field-tennis">
+                <span>Format tenis</span>
+                <select id="session-tennis-format">
+                  <option value="race-3">Race to 3 game</option>
+                  <option value="race-4">Race to 4 game</option>
+                  <option value="race-5" selected>Race to 5 game</option>
+                  <option value="race-6">Race to 6 game</option>
+                  <option value="bestof-3">Best of 3 game</option>
+                  <option value="bestof-5">Best of 5 game</option>
+                </select>
+              </label>
+
+              <label class="field">
+                <span>Jumlah court</span>
+                <input id="session-courts" type="number" min="1" max="50" value="2">
+              </label>
+
+              <label class="field" id="field-americano-rounds">
+                <span>Jumlah ronde (Americano)</span>
+                <input id="session-rounds" type="number" min="1" max="50" value="6">
+              </label>
+            </div>
+
+            <div class="format-note" id="format-note"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head row-between">
+              <div>
+                <p class="eyebrow">Pemain</p>
+                <h2>Daftar Pemain</h2>
+              </div>
+              <div class="player-count-badge"><span id="player-count">0</span> pemain</div>
+            </div>
+
+            <div class="add-player-row">
+              <input id="player-name-input" type="text" placeholder="Nama pemain" maxlength="32">
+              <button id="btn-add-player" class="btn btn-primary">Tambah</button>
+            </div>
+            <p class="muted small" id="player-hint">Minimal 4 pemain untuk mulai. Kamu bisa tambah/istirahatkan pemain saat sesi berjalan.</p>
+
+            <div id="setup-player-list" class="player-chips"></div>
+
+            <div class="setup-actions">
+              <button id="btn-start-session" class="btn btn-primary btn-lg">Mulai Sesi</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SESSION -->
+      <section id="view-session" class="view hidden">
+        <div class="session-header panel">
+          <div>
+            <p class="eyebrow" id="session-meta"></p>
+            <h2 id="session-title"></h2>
+            <p class="muted" id="session-submeta"></p>
+          </div>
+          <div class="session-stats">
+            <div class="stat"><span class="stat-value" id="stat-round">1</span><span class="stat-label">Ronde</span></div>
+            <div class="stat"><span class="stat-value" id="stat-courts">0</span><span class="stat-label">Court</span></div>
+            <div class="stat"><span class="stat-value" id="stat-active">0</span><span class="stat-label">Aktif</span></div>
+          </div>
+        </div>
+
+        <div class="tab-bar">
+          <button class="tab active" data-tab="matches">Pertandingan</button>
+          <button class="tab" data-tab="leaderboard">Leaderboard</button>
+          <button class="tab" data-tab="players">Pemain</button>
+        </div>
+
+        <div id="tab-matches" class="tab-panel">
+          <div class="panel-head row-between wrap">
+            <div>
+              <p class="eyebrow" id="round-eyebrow">Ronde <span id="round-label">1</span></p>
+              <h3 id="matches-title">Input Skor</h3>
+            </div>
+            <div class="row gap wrap" id="round-controls">
+              <button id="btn-prev-round" class="btn btn-ghost btn-sm">Ronde Sebelumnya</button>
+              <button id="btn-next-round" class="btn btn-primary btn-sm">Ronde Berikutnya</button>
+              <button id="btn-add-round" class="btn btn-primary btn-sm hidden">Tambah Ronde</button>
+            </div>
+          </div>
+          <div id="matches-container" class="matches-grid"></div>
+          <div id="all-rounds-container" class="hidden"></div>
+          <div id="sitout-container" class="sitout-box hidden"></div>
+        </div>
+
+        <div id="tab-leaderboard" class="tab-panel hidden">
+          <div class="panel-head">
+            <p class="eyebrow">Klasemen</p>
+            <h3>Leaderboard</h3>
+            <p class="muted small">Poin dihitung dari skor tim yang didapat pemain di setiap match.</p>
+          </div>
+          <div class="table-wrap">
+            <table class="leaderboard-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Pemain</th>
+                  <th>Main</th>
+                  <th>Menang</th>
+                  <th>Seri</th>
+                  <th>Kalah</th>
+                  <th>Poin</th>
+                  <th>Selisih</th>
+                </tr>
+              </thead>
+              <tbody id="leaderboard-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="tab-players" class="tab-panel hidden">
+          <div class="panel-head row-between wrap">
+            <div>
+              <p class="eyebrow">Manajemen</p>
+              <h3>Pemain Sesi</h3>
+              <p class="muted small">Tambah pemain baru atau istirahatkan pemain kapan saja. Perubahan berlaku saat ronde berikutnya dibuat.</p>
+            </div>
+            <div class="add-player-row compact">
+              <input id="session-player-input" type="text" placeholder="Nama pemain baru" maxlength="32">
+              <button id="btn-add-session-player" class="btn btn-primary btn-sm">Tambah</button>
+            </div>
+          </div>
+          <div id="session-player-list" class="session-player-list"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="sync-modal" class="modal hidden">
+    <div class="modal-card panel">
+      <div class="panel-head row-between">
+        <div>
+          <p class="eyebrow">Online Sync</p>
+          <h3>Hubungkan Firebase</h3>
+        </div>
+        <button id="btn-close-sync" class="btn btn-ghost btn-sm">Tutup</button>
+      </div>
+      <p class="muted small">Tempel <code>firebaseConfig</code> dari Firebase Console agar semua orang dengan link bisa input skor yang sama. Config disimpan di browser ini.</p>
+      <label class="field" style="margin-top:14px;">
+        <span>Firebase Config (JSON)</span>
+        <textarea id="sync-config-input" rows="8" placeholder='{"apiKey":"...","authDomain":"...","databaseURL":"...","projectId":"...","storageBucket":"...","messagingSenderId":"...","appId":"..."}'></textarea>
+      </label>
+      <div class="row gap wrap" style="margin-top:14px;">
+        <button id="btn-save-sync" class="btn btn-primary btn-sm">Simpan & Hubungkan</button>
+        <button id="btn-clear-sync" class="btn btn-danger btn-sm">Putuskan</button>
+      </div>
+      <p class="muted small" id="sync-status" style="margin-top:12px;"></p>
+      <div class="format-note" style="margin-top:14px;">
+        <strong>Langkah cepat:</strong> Firebase Console → buat project → tambah Web app → salin config → Build &gt; Realtime Database → Create database → Rules uji coba: izinkan read/write di <code>sessions/$sessionId</code>.
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,1254 @@
+(() => {
+  'use strict';
+
+  const STORAGE_KEY = 'bergedel-score-v1';
+  const SYNC_CONFIG_KEY = 'bergedel-score-firebase-config';
+  const FORMATS = {
+    americano: {
+      label: 'Americano',
+      note: 'Semua pemain berotasi partner dan lawan. Setiap pemain mengumpulkan poin dari skor timnya. Cocok untuk permainan sosial yang adil.'
+    },
+    mexicano: {
+      label: 'Mexicano',
+      note: 'Ronde 1 acak. Ronde berikutnya dipasangkan berdasarkan ranking: grup 4 pemain per court, dipasangkan 1&4 vs 2&3 agar lebih seimbang.'
+    },
+    king: {
+      label: 'King of The Hill',
+      note: 'Pemenang naik ke court lebih tinggi, yang kalah turun. Court 1 adalah court tertinggi. Partner diacak ulang tiap ronde.'
+    }
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+  const clone = (obj) => JSON.parse(JSON.stringify(obj));
+  const escapeHtml = (s) => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  let state = loadState();
+  let toastTimer;
+  let sync = { app: null, db: null, ref: null, sessionId: null, enabled: false, applyingRemote: false, ready: false };
+
+  function defaultState() {
+    return {
+      version: 1,
+      session: null,
+      ui: { tab: 'matches', viewingRound: 0, swapOpen: null }
+    };
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return defaultState();
+      const parsed = JSON.parse(raw);
+      if (!parsed || parsed.version !== 1) return defaultState();
+      return { ...defaultState(), ...parsed, ui: { ...defaultState().ui, ...(parsed.ui || {}) } };
+    } catch {
+      return defaultState();
+    }
+  }
+
+  function saveState() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    pushSession();
+  }
+
+  function toast(msg) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+  }
+
+  function getSession() { return state.session; }
+  function activePlayers(session = getSession()) { return session.players.filter(p => p.active); }
+  function allPlayers(session = getSession()) { return session.players; }
+  function playerById(session, id) { return session.players.find(p => p.id === id); }
+
+  // ---------- Sync (Firebase) ----------
+  function getSyncConfig() {
+    try { return JSON.parse(localStorage.getItem(SYNC_CONFIG_KEY) || 'null'); } catch { return null; }
+  }
+  function setSyncConfig(cfg) {
+    if (cfg) localStorage.setItem(SYNC_CONFIG_KEY, JSON.stringify(cfg));
+    else localStorage.removeItem(SYNC_CONFIG_KEY);
+  }
+  function syncStatus(msg) { const el = $('sync-status'); if (el) el.textContent = msg || ''; }
+
+  function parseFirebaseConfig(text) {
+    let t = (text || '').trim();
+    if (!t) return null;
+    // allow pasted JS object (not strict JSON)
+    if (!t.startsWith('{')) throw new Error('Config harus berupa object JSON.');
+    // remove trailing semicolons
+    t = t.replace(/;\s*$/, '');
+    // quote unquoted keys
+    t = t.replace(/([,{]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":');
+    // single quotes to double quotes
+    t = t.replace(/'([^']*)'/g, '"$1"');
+    // remove trailing commas
+    t = t.replace(/,\s*([}\]])/g, '$1');
+    const cfg = JSON.parse(t);
+    if (!cfg.apiKey || !cfg.databaseURL || !cfg.projectId) throw new Error('Config minimal butuh apiKey, databaseURL, projectId.');
+    return cfg;
+  }
+
+  function initFirebaseIfConfigured() {
+    const cfg = getSyncConfig();
+    if (!cfg) { sync.enabled = false; sync.ready = false; syncStatus('Sync belum dikonfigurasi.'); return false; }
+    if (!window.firebase) { syncStatus('Firebase SDK belum termuat.'); return false; }
+    try {
+      const cfgKey = JSON.stringify(cfg);
+      if (sync.app && sync.cfgKey !== cfgKey) {
+        try { if (sync.ref) sync.ref.off(); } catch {}
+        try { sync.app.delete(); } catch {}
+        sync.app = null; sync.db = null; sync.ref = null;
+      }
+      if (!sync.app) {
+        sync.app = firebase.initializeApp(cfg, 'bergedel-' + Date.now());
+        sync.db = sync.app.database();
+        sync.cfgKey = cfgKey;
+      }
+      sync.enabled = true;
+      sync.ready = true;
+      syncStatus('Terhubung ke Firebase. Sesi bisa dibagikan lewat link.');
+      return true;
+    } catch (e) {
+      console.error(e);
+      syncStatus('Gagal konek Firebase: ' + (e.message || e));
+      sync.enabled = false; sync.ready = false;
+      return false;
+    }
+  }
+
+  function sessionHashId(id) { return '#s=' + encodeURIComponent(id); }
+  function getHashSessionId() {
+    const m = location.hash.match(/[#&]s=([^&]+)/);
+    return m ? decodeURIComponent(m[1]) : null;
+  }
+
+  function setSharedSessionId(id) {
+    sync.sessionId = id;
+    if (state.session) state.session.sharedId = id;
+    const newHash = sessionHashId(id);
+    if (location.hash !== newHash) history.replaceState(null, '', newHash);
+  }
+
+  function pushSession() {
+    if (!sync.enabled || !sync.ready || !sync.sessionId || sync.applyingRemote) return;
+    if (!state.session) return;
+    try {
+      sync.db.ref('sessions/' + sync.sessionId).set({
+        session: state.session,
+        updatedAt: Date.now()
+      });
+    } catch (e) { console.error(e); }
+  }
+
+  function subscribeSession(id) {
+    if (!initFirebaseIfConfigured()) return;
+    if (sync.ref) { sync.ref.off(); sync.ref = null; }
+    sync.sessionId = id;
+    sync.ref = sync.db.ref('sessions/' + id);
+    syncStatus('Menghubungkan sesi bersama...');
+    sync.ref.on('value', (snap) => {
+      const val = snap.val();
+      if (!val || !val.session) {
+        // if we have local session with same id, push it
+        if (state.session && state.session.sharedId === id) pushSession();
+        return;
+      }
+      sync.applyingRemote = true;
+      try {
+        state.session = val.session;
+        if (!state.ui) state.ui = defaultState().ui;
+        if (typeof state.ui.viewingRound !== 'number') state.ui.viewingRound = Math.max(0, (state.session.rounds?.length || 1) - 1);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        render();
+        syncStatus('Sinkron aktif. Link ini bisa dipakai bareng.');
+      } finally {
+        sync.applyingRemote = false;
+      }
+    });
+  }
+
+  function shareLink() {
+    if (!sync.sessionId) return '';
+    return location.origin + location.pathname + sessionHashId(sync.sessionId);
+  }
+
+  async function copyShareLink() {
+    const link = shareLink();
+    if (!link) { toast('Sync belum aktif.'); return; }
+    try { await navigator.clipboard.writeText(link); toast('Link sesi disalin.'); }
+    catch { prompt('Salin link ini:', link); }
+  }
+
+  function disconnectSync() {
+    if (sync.ref) { try { sync.ref.off(); } catch {} sync.ref = null; }
+    const app = sync.app;
+    sync.enabled = false; sync.ready = false; sync.sessionId = null; sync.app = null; sync.db = null; sync.cfgKey = null;
+    if (app) { try { app.delete(); } catch {} }
+    setSyncConfig(null);
+    syncStatus('Sync diputuskan.');
+    toast('Sync online diputuskan.');
+  }
+
+  // ---------- Setup ----------
+  function renderFormatNote() {
+    const fmt = $('session-format').value;
+    $('format-note').textContent = FORMATS[fmt].note;
+  }
+
+  function syncScoreModeUI() {
+    const mode = $('session-score-mode').value;
+    $('field-points').classList.toggle('hidden', mode !== 'points');
+    $('field-tennis').classList.toggle('hidden', mode !== 'tennis');
+  }
+
+  function syncFormatUI() {
+    const fmt = $('session-format').value;
+    const showRounds = fmt === 'americano';
+    $('field-americano-rounds').classList.toggle('hidden', !showRounds);
+  }
+
+  function getSetupPlayers() {
+    return (state._setupPlayers || []);
+  }
+  function setSetupPlayers(players) {
+    state._setupPlayers = players;
+  }
+
+  function renderSetupPlayers() {
+    const list = getSetupPlayers();
+    $('player-count').textContent = String(list.length);
+    const wrap = $('setup-player-list');
+    wrap.innerHTML = '';
+    list.forEach((name, idx) => {
+      const chip = document.createElement('div');
+      chip.className = 'player-chip';
+      chip.innerHTML = `<span>${escapeHtml(name)}</span><button class="chip-remove" data-idx="${idx}" title="Hapus">&times;</button>`;
+      wrap.appendChild(chip);
+    });
+  }
+
+  function addSetupPlayer() {
+    const input = $('player-name-input');
+    const name = input.value.trim();
+    if (!name) return;
+    const list = getSetupPlayers();
+    if (list.some(n => n.toLowerCase() === name.toLowerCase())) { toast('Nama pemain sudah ada.'); return; }
+    list.push(name);
+    setSetupPlayers(list);
+    input.value = '';
+    input.focus();
+    renderSetupPlayers();
+  }
+
+  function removeSetupPlayer(idx) {
+    const list = getSetupPlayers();
+    list.splice(idx, 1);
+    setSetupPlayers(list);
+    renderSetupPlayers();
+  }
+
+  function parseTennisFormat(val) {
+    const [type, num] = val.split('-');
+    return { type, target: Math.max(1, parseInt(num, 10) || 3) };
+  }
+
+  function tennisTargetWins(session) {
+    const tf = session.tennisFormat || { type: 'race', target: 5 };
+    return tf.type === 'bestof' ? Math.ceil(tf.target / 2) : tf.target;
+  }
+
+  function tennisFormatLabel(session) {
+    const tf = session.tennisFormat || { type: 'race', target: 5 };
+    return tf.type === 'bestof' ? `Best of ${tf.target} game` : `Race to ${tf.target} game`;
+  }
+
+  function startSession() {
+    const name = $('session-name').value.trim() || 'Sesi Padel';
+    const format = $('session-format').value;
+    const scoringMode = $('session-score-mode').value || 'points';
+    const pointsPerMatch = parseInt($('session-points').value, 10) || 21;
+    const tennisFormat = parseTennisFormat($('session-tennis-format').value || 'race-5');
+    const courts = Math.max(1, Math.min(50, parseInt($('session-courts').value, 10) || 1));
+    const roundsCount = Math.max(1, Math.min(50, parseInt($('session-rounds').value, 10) || 6));
+    const names = getSetupPlayers();
+    if (names.length < 4) { toast('Minimal 4 pemain untuk mulai sesi.'); return; }
+
+    const players = names.map(n => ({ id: uid(), name: n, active: true }));
+    const session = {
+      id: uid(),
+      name,
+      format,
+      scoringMode,
+      pointsPerMatch,
+      tennisFormat,
+      courts,
+      plannedRounds: format === 'americano' ? roundsCount : null,
+      players,
+      rounds: [],
+      createdAt: Date.now()
+    };
+    state.session = session;
+    state.ui.tab = 'matches';
+    state.ui.viewingRound = 0;
+    const initialRounds = format === 'americano' ? roundsCount : 1;
+    for (let i = 0; i < initialRounds; i++) {
+      if (!generateNextRound(session, { silent: true })) break;
+    }
+    if (sync.enabled && sync.ready) {
+      const sid = session.sharedId || ('sess_' + uid());
+      setSharedSessionId(sid);
+      subscribeSession(sid);
+    }
+    saveState();
+    render();
+    toast(sync.sessionId ? 'Sesi dimulai & link sinkron siap dibagikan.' : 'Sesi dimulai!');
+  }
+
+  // ---------- Round generation ----------
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function tennisPointLabel(p) {
+    return ['0', '15', '30', '40', 'Ad'][p] || '0';
+  }
+
+  function ensureTennisMatch(m) {
+    if (!m.tennis) m.tennis = { games1: 0, games2: 0, p1: 0, p2: 0 };
+    if (typeof m.tennis.games1 !== 'number') m.tennis.games1 = 0;
+    if (typeof m.tennis.games2 !== 'number') m.tennis.games2 = 0;
+    if (typeof m.tennis.p1 !== 'number') m.tennis.p1 = 0;
+    if (typeof m.tennis.p2 !== 'number') m.tennis.p2 = 0;
+    return m.tennis;
+  }
+
+  function tennisMatchWinner(m, session) {
+    const t = ensureTennisMatch(m);
+    const tw = tennisTargetWins(session);
+    if (t.games1 >= tw && t.games1 - t.games2 >= (session.tennisFormat?.type === 'bestof' ? 0 : 1)) return 1;
+    if (t.games2 >= tw && t.games2 - t.games1 >= (session.tennisFormat?.type === 'bestof' ? 0 : 1)) return 2;
+    // bestof: reach target wins is enough
+    if (session.tennisFormat?.type === 'bestof') {
+      if (t.games1 >= tw) return 1;
+      if (t.games2 >= tw) return 2;
+    }
+    return 0;
+  }
+
+  function addTennisPoint(m, session, team) {
+    const t = ensureTennisMatch(m);
+    if (tennisMatchWinner(m, session)) return;
+    const isT1 = team === 1;
+    let a = isT1 ? t.p1 : t.p2;
+    let b = isT1 ? t.p2 : t.p1;
+    if (a <= 2) {
+      a += 1;
+    } else if (a === 3) {
+      if (b <= 2) { // win game
+        if (isT1) t.games1++; else t.games2++;
+        t.p1 = 0; t.p2 = 0; return;
+      } else if (b === 3) { // deuce -> advantage
+        a = 4;
+      } else if (b === 4) { // opponent had ad, back to deuce
+        a = 3; b = 3;
+      }
+    } else if (a === 4) { // had advantage, wins game
+      if (isT1) t.games1++; else t.games2++;
+      t.p1 = 0; t.p2 = 0; return;
+    }
+    if (isT1) { t.p1 = a; t.p2 = b; } else { t.p1 = b; t.p2 = a; }
+  }
+
+  function undoTennisPoint(m, session) {
+    // Simple reset for current game points; full undo is complex. Provide reset-game-points instead.
+    const t = ensureTennisMatch(m);
+    t.p1 = 0; t.p2 = 0;
+  }
+
+  function isMatchComplete(m, sessionOrPoints) {
+    const session = typeof sessionOrPoints === 'object' ? sessionOrPoints : null;
+    const scoringMode = session?.scoringMode || 'points';
+    if (scoringMode === 'tennis') {
+      const t = ensureTennisMatch(m);
+      return (t.games1 + t.games2) > 0;
+    }
+    if (m.score1 === '' || m.score1 === null || m.score1 === undefined) return false;
+    if (m.score2 === '' || m.score2 === null || m.score2 === undefined) return false;
+    const s1 = Number(m.score1), s2 = Number(m.score2);
+    if (!Number.isFinite(s1) || !Number.isFinite(s2)) return false;
+    if (s1 < 0 || s2 < 0) return false;
+    return (s1 + s2) > 0 || (s1 === 0 && s2 === 0);
+  }
+
+  function matchScores(m, session) {
+    if ((session.scoringMode || 'points') === 'tennis') {
+      const t = ensureTennisMatch(m);
+      return { s1: t.games1, s2: t.games2 };
+    }
+    return { s1: Number(m.score1) || 0, s2: Number(m.score2) || 0 };
+  }
+
+  function computeStandings(session) {
+    const stats = new Map();
+    for (const p of session.players) {
+      stats.set(p.id, { id: p.id, name: p.name, active: p.active, played: 0, wins: 0, draws: 0, losses: 0, pointsFor: 0, pointsAgainst: 0, diff: 0 });
+    }
+    for (const round of session.rounds) {
+      for (const m of round.matches) {
+        if (!isMatchComplete(m, session)) continue;
+        const { s1, s2 } = matchScores(m, session);
+        const t1win = s1 > s2, draw = s1 === s2;
+        for (const pid of m.team1) {
+          const st = stats.get(pid); if (!st) continue;
+          st.played++; st.pointsFor += s1; st.pointsAgainst += s2;
+          if (draw) st.draws++; else if (t1win) st.wins++; else st.losses++;
+        }
+        for (const pid of m.team2) {
+          const st = stats.get(pid); if (!st) continue;
+          st.played++; st.pointsFor += s2; st.pointsAgainst += s1;
+          if (draw) st.draws++; else if (!t1win) st.wins++; else st.losses++;
+        }
+      }
+    }
+    for (const st of stats.values()) st.diff = st.pointsFor - st.pointsAgainst;
+    return [...stats.values()].sort((a, b) =>
+      b.pointsFor - a.pointsFor || b.diff - a.diff || b.wins - a.wins || a.name.localeCompare(b.name)
+    );
+  }
+
+  function roundComplete(round, session) {
+    return round.matches.length > 0 && round.matches.every(m => isMatchComplete(m, session));
+  }
+
+  function generateNextRound(session, opts = {}) {
+    const roundNum = session.rounds.length + 1;
+    const players = shuffle(activePlayers(session).map(p => p.id));
+    if (players.length < 4) {
+      if (!opts.silent) toast('Butuh minimal 4 pemain aktif.');
+      return false;
+    }
+
+    let matches = [];
+    let sitOutIds = [];
+
+    if (session.format === 'americano') {
+      ({ matches, sitOutIds } = generateAmericano(session, players));
+    } else if (session.format === 'mexicano') {
+      ({ matches, sitOutIds } = generateMexicano(session, players));
+    } else {
+      ({ matches, sitOutIds } = generateKing(session, players));
+    }
+
+    session.rounds.push({ number: roundNum, matches, sitOutIds });
+    state.ui.viewingRound = session.rounds.length - 1;
+    return true;
+  }
+
+  function buildMatchesFromGroups(groups, session) {
+    const matches = [];
+    groups.forEach((g, i) => {
+      if (g.length < 4) return;
+      matches.push({
+        id: uid(),
+        court: i + 1,
+        team1: [g[0], g[1]],
+        team2: [g[2], g[3]],
+        score1: '',
+        score2: ''
+      });
+    });
+    return matches;
+  }
+
+  function generateAmericano(session, shuffledIds) {
+    const n = shuffledIds.length;
+    const courtCount = Math.min(session.courts, Math.floor(n / 4));
+    const usable = courtCount * 4;
+    const counts = playCounts(session);
+
+    // Prioritize players with fewer games played; shuffle ties.
+    const ranked = shuffledIds.slice().sort((a,b) => {
+      const da = counts.get(a)||0, db = counts.get(b)||0;
+      if (da !== db) return da - db;
+      return Math.random() - 0.5;
+    });
+    const playing = ranked.slice(0, usable);
+    const sitOutIds = ranked.slice(usable);
+
+    const history = pairHistory(session);
+    const groups = [];
+    let pool = playing.slice();
+    while (pool.length >= 4 && groups.length < courtCount) {
+      const group = pickBestGroup(pool, history);
+      groups.push(group);
+      pool = pool.filter(id => !group.includes(id));
+    }
+    while (pool.length >= 4 && groups.length < courtCount) {
+      groups.push(pool.splice(0, 4));
+    }
+
+    return { matches: buildMatchesFromGroups(groups, session), sitOutIds: sitOutIds.concat(pool) };
+  }
+
+  function pairHistory(session) {
+    const partners = new Map();
+    const opponents = new Map();
+    const key = (a,b) => [a,b].sort().join('|');
+    const inc = (map,a,b) => { const k = key(a,b); map.set(k, (map.get(k)||0)+1); };
+    for (const r of session.rounds) {
+      for (const m of r.matches) {
+        inc(partners, m.team1[0], m.team1[1]);
+        inc(partners, m.team2[0], m.team2[1]);
+        for (const a of m.team1) for (const b of m.team2) inc(opponents, a, b);
+      }
+    }
+    return {
+      partner(a,b){ return partners.get(key(a,b))||0; },
+      opponent(a,b){ return opponents.get(key(a,b))||0; },
+      get(a,b){ return partners.get(key(a,b))||0; }
+    };
+  }
+
+  function playCounts(session) {
+    const counts = new Map();
+    for (const p of session.players) counts.set(p.id, 0);
+    for (const r of session.rounds) {
+      for (const m of r.matches) {
+        for (const id of [...m.team1, ...m.team2]) counts.set(id, (counts.get(id)||0)+1);
+      }
+    }
+    return counts;
+  }
+
+  function pickBestGroup(pool, history) {
+    if (pool.length === 4) return bestPairingForFour(pool, history);
+    const first = pool[0];
+    const rest = pool.slice(1).sort((a,b) => {
+      const pa = history.partner(first,a), pb = history.partner(first,b);
+      if (pa !== pb) return pa - pb;
+      return (history.opponent(first,a) - history.opponent(first,b));
+    });
+    const candidate = [first, ...rest.slice(0,3)];
+    return bestPairingForFour(candidate, history);
+  }
+
+  function bestPairingForFour(g, history) {
+    const splits = [
+      [[g[0],g[1]],[g[2],g[3]]],
+      [[g[0],g[2]],[g[1],g[3]]],
+      [[g[0],g[3]],[g[1],g[2]]],
+    ];
+    let best = splits[0], bestScore = Infinity;
+    for (const [t1,t2] of splits) {
+      const partnerScore = history.partner(t1[0],t1[1]) + history.partner(t2[0],t2[1]);
+      let oppScore = 0;
+      for (const a of t1) for (const b of t2) oppScore += history.opponent(a,b);
+      const score = partnerScore * 10 + oppScore; // prioritize partner variety
+      if (score < bestScore) { bestScore = score; best = [t1,t2]; }
+    }
+    return [...best[0], ...best[1]];
+  }
+
+  function generateMexicano(session, shuffledIds) {
+    const n = shuffledIds.length;
+    const courtCount = Math.min(session.courts, Math.floor(n / 4));
+    const usable = courtCount * 4;
+    const counts = playCounts(session);
+    const history = pairHistory(session);
+    let ordered;
+    if (session.rounds.length === 0) {
+      ordered = shuffledIds.slice().sort((a,b) => (counts.get(a)||0)-(counts.get(b)||0) || Math.random()-0.5);
+    } else {
+      const standings = computeStandings(session).filter(s => s.active);
+      const rankMap = new Map(standings.map((s, i) => [s.id, i]));
+      for (const id of shuffledIds) if (!rankMap.has(id)) rankMap.set(id, standings.length + 1);
+      ordered = shuffledIds.slice().sort((a,b) => {
+        const ra = rankMap.get(a) ?? 999, rb = rankMap.get(b) ?? 999;
+        if (ra !== rb) return ra - rb;
+        return (counts.get(a)||0) - (counts.get(b)||0);
+      });
+    }
+    const playing = ordered.slice(0, usable);
+    const sitOutIds = ordered.slice(usable);
+    const groups = [];
+    for (let i = 0; i < playing.length; i += 4) {
+      const g = playing.slice(i, i + 4);
+      if (g.length < 4) { sitOutIds.push(...g); continue; }
+      groups.push(bestMexicanoPairing(g, history));
+    }
+    return { matches: buildMatchesFromGroups(groups, session), sitOutIds };
+  }
+
+  function bestMexicanoPairing(g, history) {
+    // g is ranked 1..4 within court group (1 = best). Balance rank + avoid repeats.
+    const rank = new Map(g.map((id, i) => [id, i + 1]));
+    const splits = [
+      [[g[0],g[1]],[g[2],g[3]]],
+      [[g[0],g[2]],[g[1],g[3]]],
+      [[g[0],g[3]],[g[1],g[2]]],
+    ];
+    let best = splits[2], bestScore = Infinity; // default 1&4 vs 2&3
+    for (const [t1,t2] of splits) {
+      const partnerScore = history.partner(t1[0],t1[1]) + history.partner(t2[0],t2[1]);
+      let oppScore = 0;
+      for (const a of t1) for (const b of t2) oppScore += history.opponent(a,b);
+      const balance = Math.abs((rank.get(t1[0])+rank.get(t1[1])) - (rank.get(t2[0])+rank.get(t2[1])));
+      const score = partnerScore * 12 + oppScore * 2 + balance;
+      if (score < bestScore) { bestScore = score; best = [t1,t2]; }
+    }
+    return [...best[0], ...best[1]];
+  }
+
+  function generateKing(session, shuffledIds) {
+    const n = shuffledIds.length;
+    const courtCount = Math.min(session.courts, Math.floor(n / 4));
+    const usable = courtCount * 4;
+    let courtsPlayers = []; // array of 4-player arrays per court
+
+    if (session.rounds.length === 0) {
+      const playing = shuffledIds.slice(0, usable);
+      for (let i = 0; i < playing.length; i += 4) courtsPlayers.push(playing.slice(i, i + 4));
+    } else {
+      const prev = session.rounds[session.rounds.length - 1];
+      // Determine movement based on previous results
+      const courtResult = new Map(); // playerId -> targetCourtIndex
+      const prevCourtCount = Math.max(session.courts, prev.matches.length);
+      // initialize with previous court positions
+      prev.matches.forEach((m, ci) => {
+        const all = [...m.team1, ...m.team2];
+        all.forEach(pid => { if (!courtResult.has(pid)) courtResult.set(pid, ci); });
+      });
+
+      for (let ci = 0; ci < prev.matches.length; ci++) {
+        const m = prev.matches[ci];
+        if (!isMatchComplete(m, session)) {
+          [...m.team1, ...m.team2].forEach(pid => courtResult.set(pid, ci));
+          continue;
+        }
+        const { s1, s2 } = matchScores(m, session);
+        let winners, losers;
+        if (s1 === s2) { winners = m.team1; losers = m.team2; } // draw: keep split stable
+        else if (s1 > s2) { winners = m.team1; losers = m.team2; }
+        else { winners = m.team2; losers = m.team1; }
+        const up = Math.max(0, ci - 1);
+        const down = Math.min(courtCount - 1, ci + 1);
+        winners.forEach(pid => courtResult.set(pid, ci === 0 ? 0 : up));
+        losers.forEach(pid => courtResult.set(pid, ci >= courtCount - 1 ? courtCount - 1 : down));
+      }
+
+      // Build court buckets for active players
+      const buckets = Array.from({ length: courtCount }, () => []);
+      const unplaced = [];
+      for (const pid of shuffledIds) {
+        const target = courtResult.has(pid) ? courtResult.get(pid) : -1;
+        if (target >= 0 && target < courtCount) buckets[target].push(pid);
+        else unplaced.push(pid);
+      }
+      // Fill missing spots from unplaced or overflow
+      for (const pid of unplaced) {
+        let placed = false;
+        for (let c = 0; c < courtCount; c++) { if (buckets[c].length < 4) { buckets[c].push(pid); placed = true; break; } }
+        if (!placed) { /* extra sitout */ }
+      }
+      // Rebalance overflows/deficits
+      const overflow = [];
+      for (let c = 0; c < courtCount; c++) {
+        while (buckets[c].length > 4) overflow.push(buckets[c].pop());
+      }
+      for (const pid of overflow) {
+        for (let c = 0; c < courtCount; c++) { if (buckets[c].length < 4) { buckets[c].push(pid); break; } }
+      }
+      // If any court underfilled, pull from bottom courts
+      for (let c = 0; c < courtCount; c++) {
+        while (buckets[c].length < 4) {
+          let stolen = null;
+          for (let d = courtCount - 1; d > c; d--) { if (buckets[d].length > 4) { stolen = buckets[d].pop(); break; } }
+          if (!stolen) {
+            for (let d = courtCount - 1; d >= 0; d--) { if (d !== c && buckets[d].length > 0 && buckets.every((b,i)=>i===d?b.length-1>=4||d===c:true)) { /* no */ } }
+          }
+          if (!stolen) break;
+          buckets[c].push(stolen);
+        }
+      }
+
+      // Flatten: only keep courts with exactly 4; leftovers sit out
+      courtsPlayers = [];
+      const sit = [];
+      for (let c = 0; c < courtCount; c++) {
+        const b = shuffle(buckets[c]);
+        while (b.length >= 4) courtsPlayers.push(b.splice(0,4));
+        sit.push(...b);
+      }
+      // if we got more courts than allowed, trim
+      const extraSit = [];
+      while (courtsPlayers.length > courtCount) extraSit.push(...courtsPlayers.pop());
+      const finalPlaying = courtsPlayers.flat();
+      const sitOutIds = shuffledIds.filter(id => !finalPlaying.includes(id)).concat(extraSit);
+      // Randomize partners within each court for KOTH
+      const matches = courtsPlayers.map((g, i) => {
+        const s = shuffle(g);
+        return { id: uid(), court: i + 1, team1: [s[0], s[1]], team2: [s[2], s[3]], score1: '', score2: '' };
+      });
+      return { matches, sitOutIds };
+    }
+
+    const playingIds = courtsPlayers.flat();
+    const sitOutIds = shuffledIds.filter(id => !playingIds.includes(id));
+    const matches = courtsPlayers.map((g, i) => {
+      const s = shuffle(g);
+      return { id: uid(), court: i + 1, team1: [s[0], s[1]], team2: [s[2], s[3]], score1: '', score2: '' };
+    });
+    return { matches, sitOutIds };
+  }
+  // ---------- Rendering ----------
+  function render() {
+    const session = getSession();
+    $('btn-reset-session').classList.toggle('hidden', !session);
+    $('btn-share-link').classList.toggle('hidden', !sync.sessionId);
+    if (!session) {
+      $('view-setup').classList.remove('hidden');
+      $('view-session').classList.add('hidden');
+      renderSetupPlayers();
+      renderFormatNote();
+      syncScoreModeUI();
+      syncFormatUI();
+      return;
+    }
+    $('view-setup').classList.add('hidden');
+    $('view-session').classList.remove('hidden');
+    renderSession(session);
+  }
+
+  function renderSession(session) {
+    $('session-title').textContent = session.name;
+    const modeLabel = (session.scoringMode || 'points') === 'tennis' ? `Tenis ${tennisFormatLabel(session)}` : `${session.pointsPerMatch} poin / match`;
+    $('session-meta').textContent = FORMATS[session.format].label;
+    $('session-submeta').textContent = `${modeLabel} • ${session.courts} court • ${session.players.length} pemain terdaftar`;
+    $('stat-round').textContent = String(session.rounds.length);
+    $('stat-courts').textContent = String(session.courts);
+    $('stat-active').textContent = String(activePlayers(session).length);
+
+    // Tabs
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === state.ui.tab));
+    $('tab-matches').classList.toggle('hidden', state.ui.tab !== 'matches');
+    $('tab-leaderboard').classList.toggle('hidden', state.ui.tab !== 'leaderboard');
+    $('tab-players').classList.toggle('hidden', state.ui.tab !== 'players');
+
+    renderMatches(session);
+    renderLeaderboard(session);
+    renderPlayers(session);
+  }
+
+  function getViewingRound(session) {
+    if (!session.rounds.length) return null;
+    const idx = Math.max(0, Math.min(state.ui.viewingRound, session.rounds.length - 1));
+    state.ui.viewingRound = idx;
+    return session.rounds[idx];
+  }
+
+  function playerOptionsHtml(session, selectedId) {
+    const placeholder = selectedId === '' ? '<option value="" selected disabled>Pilih pemain...</option>' : '';
+    return placeholder + session.players.map(p => `<option value="${p.id}" ${p.id === selectedId ? 'selected' : ''}>${escapeHtml(p.name)}${!p.active ? ' (istirahat)' : ''}</option>`).join('');
+  }
+
+  function renderMatchCard(session, round, roundIdx, m) {
+    const t1 = m.team1.map(id => playerById(session, id)?.name || '?');
+    const t2 = m.team2.map(id => playerById(session, id)?.name || '?');
+    const scoringMode = session.scoringMode || 'points';
+    const complete = isMatchComplete(m, session);
+    let t1win = false, t2win = false;
+    let scoreHtml = '';
+    let hintHtml = '';
+
+    if (scoringMode === 'tennis') {
+      const t = ensureTennisMatch(m);
+      const winner = tennisMatchWinner(m, session);
+      if (winner) { t1win = winner === 1; t2win = winner === 2; }
+      else if ((t.games1 + t.games2) > 0) { t1win = t.games1 > t.games2; t2win = t.games2 > t.games1; }
+      scoreHtml = `
+        <div class="score-row">
+          <input class="score-input tennis-game-input" type="number" min="0" max="99" inputmode="numeric" data-round="${roundIdx}" data-match="${m.id}" data-team="1" data-scoretype="tennis" value="${t.games1}" placeholder="0">
+          <div class="score-sep">-</div>
+          <input class="score-input tennis-game-input" type="number" min="0" max="99" inputmode="numeric" data-round="${roundIdx}" data-match="${m.id}" data-team="2" data-scoretype="tennis" value="${t.games2}" placeholder="0">
+        </div>`;
+      hintHtml = `<div class="score-hint">${tennisFormatLabel(session)} • Isi skor game langsung, contoh: 4-2.</div>`;
+    } else {
+      const s1 = m.score1 === '' ? '' : Number(m.score1);
+      const s2 = m.score2 === '' ? '' : Number(m.score2);
+      t1win = complete && Number(s1) > Number(s2);
+      t2win = complete && Number(s2) > Number(s1);
+      scoreHtml = `
+        <div class="score-row">
+          <input class="score-input" type="number" min="0" max="99" inputmode="numeric" data-round="${roundIdx}" data-match="${m.id}" data-team="1" value="${m.score1 === '' ? '' : escapeHtml(m.score1)}" placeholder="0">
+          <div class="score-sep">-</div>
+          <input class="score-input" type="number" min="0" max="99" inputmode="numeric" data-round="${roundIdx}" data-match="${m.id}" data-team="2" value="${m.score2 === '' ? '' : escapeHtml(m.score2)}" placeholder="0">
+        </div>`;
+      hintHtml = `<div class="score-hint">Target ${session.pointsPerMatch} poin total. Contoh: ${session.pointsPerMatch}-${Math.max(0, session.pointsPerMatch - 4)}.</div>`;
+    }
+
+    const swapKey = `${roundIdx}:${m.id}`;
+    const swapOpen = state.ui.swapOpen === swapKey;
+    const matchPlayerIds = [...m.team1, ...m.team2];
+    const matchOptions = matchPlayerIds.map(id => {
+      const p = playerById(session, id);
+      return `<option value="${id}">${escapeHtml(p?.name || '?')}</option>`;
+    }).join('');
+    const swapHtml = `
+      <div class="swap-wrap">
+        <button class="btn btn-ghost btn-sm swap-toggle" data-swap-toggle="${swapKey}">${swapOpen ? 'Tutup Ganti' : 'Ganti Pemain'}</button>
+        <div class="swap-panel ${swapOpen ? '' : 'hidden'}">
+          <div class="swap-grid">
+            <label class="field"><span>Pemain yang diganti</span><select data-swap-a="${swapKey}">${matchOptions}</select></label>
+            <label class="field"><span>Ganti dengan</span><select data-swap-b="${swapKey}">${playerOptionsHtml(session, '')}</select></label>
+          </div>
+          <div class="swap-actions">
+            <button class="btn btn-primary btn-sm" data-swap-apply="${swapKey}">Terapkan Ganti</button>
+          </div>
+          <div class="score-hint">Ganti pemain di match ini. Jika pemain pengganti sedang di court/sit-out ronde ini, posisinya akan ditukar otomatis.</div>
+        </div>
+      </div>`;
+
+    const card = document.createElement('div');
+    card.className = 'match-card';
+    card.innerHTML = `
+      <div class="match-head">
+        <div class="court-name">Court ${m.court}</div>
+        <div class="match-status ${complete ? 'done' : 'pending'}">${complete ? 'Selesai' : 'Belum skor'}</div>
+      </div>
+      <div class="match-body">
+        <div class="team ${t1win ? 'winner' : ''}"><div class="team-names"><span>${escapeHtml(t1[0])}</span><span>${escapeHtml(t1[1])}</span></div></div>
+        <div class="vs">VS</div>
+        <div class="team ${t2win ? 'winner' : ''}"><div class="team-names"><span>${escapeHtml(t2[0])}</span><span>${escapeHtml(t2[1])}</span></div></div>
+      </div>
+      ${scoreHtml}
+      ${hintHtml}
+      ${swapHtml}
+    `;
+    return card;
+  }
+
+  function renderRoundBlock(session, round, roundIdx) {
+    const block = document.createElement('div');
+    block.className = 'round-block';
+    const head = document.createElement('div');
+    head.className = 'round-block-head';
+    head.innerHTML = `<div><p class="eyebrow">Ronde ${round.number}</p><h4>${roundComplete(round, session) ? 'Selesai' : 'Berjalan'}</h4></div>`;
+    block.appendChild(head);
+    const grid = document.createElement('div');
+    grid.className = 'matches-grid';
+    round.matches.forEach(m => grid.appendChild(renderMatchCard(session, round, roundIdx, m)));
+    block.appendChild(grid);
+    if (round.sitOutIds && round.sitOutIds.length) {
+      const names = round.sitOutIds.map(id => playerById(session, id)?.name).filter(Boolean);
+      const sit = document.createElement('div');
+      sit.className = 'sitout-box';
+      sit.innerHTML = `<strong>Istirahat ronde ini:</strong> ${names.map(escapeHtml).join(', ')}`;
+      block.appendChild(sit);
+    }
+    return block;
+  }
+
+  function renderMatches(session) {
+    const container = $('matches-container');
+    const allContainer = $('all-rounds-container');
+    const sitout = $('sitout-container');
+    const isAmericanoAll = session.format === 'americano';
+
+    $('btn-prev-round').classList.toggle('hidden', isAmericanoAll);
+    $('btn-next-round').classList.toggle('hidden', isAmericanoAll);
+    $('btn-add-round').classList.toggle('hidden', !isAmericanoAll);
+    $('round-eyebrow').textContent = isAmericanoAll ? `Total ${session.rounds.length} ronde` : `Ronde ${getViewingRound(session)?.number || '-'}`;
+    $('matches-title').textContent = isAmericanoAll ? 'Semua Ronde' : 'Input Skor';
+
+    if (!session.rounds.length) {
+      container.innerHTML = '<div class="muted">Belum ada ronde.</div>';
+      container.classList.remove('hidden');
+      allContainer.classList.add('hidden');
+      allContainer.innerHTML = '';
+      sitout.classList.add('hidden');
+      return;
+    }
+
+    if (isAmericanoAll) {
+      container.classList.add('hidden');
+      container.innerHTML = '';
+      sitout.classList.add('hidden');
+      sitout.innerHTML = '';
+      allContainer.classList.remove('hidden');
+      allContainer.innerHTML = '';
+      session.rounds.forEach((round, idx) => allContainer.appendChild(renderRoundBlock(session, round, idx)));
+      return;
+    }
+
+    allContainer.classList.add('hidden');
+    allContainer.innerHTML = '';
+    container.classList.remove('hidden');
+    const round = getViewingRound(session);
+    if (!round) return;
+    $('round-eyebrow').textContent = `Ronde ${round.number}`;
+    $('btn-prev-round').disabled = state.ui.viewingRound <= 0;
+    const isLast = state.ui.viewingRound === session.rounds.length - 1;
+    $('btn-next-round').textContent = isLast ? 'Ronde Berikutnya' : 'Lihat Ronde Terakhir';
+    container.innerHTML = '';
+    round.matches.forEach(m => container.appendChild(renderMatchCard(session, round, state.ui.viewingRound, m)));
+    if (round.sitOutIds && round.sitOutIds.length) {
+      const names = round.sitOutIds.map(id => playerById(session, id)?.name).filter(Boolean);
+      sitout.innerHTML = `<strong>Istirahat ronde ini:</strong> ${names.map(escapeHtml).join(', ')}`;
+      sitout.classList.remove('hidden');
+    } else {
+      sitout.classList.add('hidden');
+      sitout.innerHTML = '';
+    }
+  }
+
+  function renderLeaderboard(session) {
+    const tbody = $('leaderboard-body');
+    const standings = computeStandings(session);
+    tbody.innerHTML = '';
+    if (!standings.length) {
+      tbody.innerHTML = '<tr class="empty-row"><td colspan="8">Belum ada pemain.</td></tr>';
+      return;
+    }
+    standings.forEach((s, i) => {
+      const tr = document.createElement('tr');
+      const diffClass = s.diff > 0 ? 'pos' : s.diff < 0 ? 'neg' : '';
+      const diffText = s.diff > 0 ? `+${s.diff}` : String(s.diff);
+      tr.innerHTML = `
+        <td class="rank ${i < 3 ? 'top' : ''}">${i + 1}</td>
+        <td class="player-cell">${escapeHtml(s.name)}${!s.active ? ' <span class="muted small">(istirahat)</span>' : ''}</td>
+        <td>${s.played}</td>
+        <td>${s.wins}</td>
+        <td>${s.draws}</td>
+        <td>${s.losses}</td>
+        <td><strong>${s.pointsFor}</strong></td>
+        <td class="${diffClass}">${diffText}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function renderPlayers(session) {
+    const wrap = $('session-player-list');
+    wrap.innerHTML = '';
+    const standings = computeStandings(session);
+    const statsMap = new Map(standings.map(s => [s.id, s]));
+    session.players.forEach(p => {
+      const st = statsMap.get(p.id);
+      const item = document.createElement('div');
+      item.className = 'session-player-item';
+      const initial = (p.name.trim()[0] || '?').toUpperCase();
+      item.innerHTML = `
+        <div class="session-player-info">
+          <div class="avatar">${escapeHtml(initial)}</div>
+          <div style="min-width:0">
+            <div class="session-player-name">${escapeHtml(p.name)}</div>
+            <div class="session-player-meta">${st ? `${st.played} match â€¢ ${st.pointsFor} poin` : 'Belum main'}</div>
+          </div>
+          <span class="pill ${p.active ? 'active' : 'sitout'}">${p.active ? 'Aktif' : 'Istirahat'}</span>
+        </div>
+        <div class="session-player-actions">
+          <button class="btn btn-ghost btn-sm" data-action="toggle-player" data-id="${p.id}">${p.active ? 'Istirahatkan' : 'Aktifkan'}</button>
+          <button class="btn btn-danger btn-sm" data-action="remove-player" data-id="${p.id}">Hapus</button>
+        </div>
+      `;
+      wrap.appendChild(item);
+    });
+  }
+
+  // ---------- Events / actions ----------
+  function onScoreInput(e) {
+    const t = e.target;
+    if (!t.classList.contains('score-input')) return;
+    const session = getSession();
+    if (!session) return;
+    const roundIdx = Number(t.dataset.round);
+    const matchId = t.dataset.match;
+    const team = t.dataset.team;
+    const round = session.rounds[roundIdx];
+    if (!round) return;
+    const match = round.matches.find(m => m.id === matchId);
+    if (!match) return;
+    const raw = t.value;
+    const val = raw === '' ? 0 : Math.max(0, Math.min(99, parseInt(raw, 10) || 0));
+    if (t.dataset.scoretype === 'tennis') {
+      const ten = ensureTennisMatch(match);
+      if (team === '1') ten.games1 = val; else ten.games2 = val;
+      ten.p1 = 0; ten.p2 = 0; // direct game score entry resets point-by-point state
+    } else {
+      if (team === '1') match.score1 = raw === '' ? '' : val;
+      else match.score2 = raw === '' ? '' : val;
+    }
+    saveState();
+    renderMatches(session);
+    renderLeaderboard(session);
+    const sel = `.score-input[data-round="${roundIdx}"][data-match="${matchId}"][data-team="${team}"]${t.dataset.scoretype === 'tennis' ? '[data-scoretype="tennis"]' : ':not([data-scoretype="tennis"])'}`;
+    const next = document.querySelector(sel);
+    if (next) { next.focus(); next.selectionStart = next.selectionEnd = next.value.length; }
+  }
+
+  function findPlayerInRound(round, playerId) {
+    for (const m of round.matches) {
+      const i1 = m.team1.indexOf(playerId);
+      if (i1 !== -1) return { match: m, team: 'team1', idx: i1 };
+      const i2 = m.team2.indexOf(playerId);
+      if (i2 !== -1) return { match: m, team: 'team2', idx: i2 };
+    }
+    const si = (round.sitOutIds || []).indexOf(playerId);
+    if (si !== -1) return { match: null, team: 'sitout', idx: si };
+    return null;
+  }
+
+  function applySwap(roundIdx, matchId) {
+    const session = getSession();
+    if (!session) return;
+    const round = session.rounds[roundIdx];
+    if (!round) return;
+    const key = `${roundIdx}:${matchId}`;
+    const selA = document.querySelector(`[data-swap-a="${key}"]`);
+    const selB = document.querySelector(`[data-swap-b="${key}"]`);
+    if (!selA || !selB) return;
+    const aId = selA.value; // player in this round to replace
+    const bId = selB.value; // replacement player from list
+    if (!aId || !bId || aId === bId) { toast('Pilih dua pemain berbeda.'); return; }
+    const locA = findPlayerInRound(round, aId);
+    if (!locA) { toast('Pemain yang diganti tidak ditemukan di ronde ini.'); return; }
+    const locB = findPlayerInRound(round, bId);
+    if (locB) {
+      if (locB.match && locB.match.id === matchId) { toast('Pemain pengganti sudah ada di match ini.'); return; }
+      // Both in round: swap positions
+      if (locA.team === 'sitout') round.sitOutIds[locA.idx] = bId;
+      else locA.match[locA.team][locA.idx] = bId;
+      if (locB.team === 'sitout') round.sitOutIds[locB.idx] = aId;
+      else locB.match[locB.team][locB.idx] = aId;
+      toast('Pemain berhasil ditukar posisinya.');
+    } else {
+      // Replacement not in round: substitute in, move old player to sitout
+      if (locA.team === 'sitout') {
+        round.sitOutIds[locA.idx] = bId;
+      } else {
+        locA.match[locA.team][locA.idx] = bId;
+        round.sitOutIds = round.sitOutIds || [];
+        round.sitOutIds.push(aId);
+      }
+      toast('Pemain berhasil diganti.');
+    }
+    state.ui.swapOpen = null;
+    saveState();
+    render();
+  }
+
+  function onMatchesClick(e) {
+    const swapToggle = e.target.closest('[data-swap-toggle]');
+    if (swapToggle) {
+      const key = swapToggle.dataset.swapToggle;
+      state.ui.swapOpen = state.ui.swapOpen === key ? null : key;
+      saveState(); render(); return;
+    }
+    const swapApply = e.target.closest('[data-swap-apply]');
+    if (swapApply) {
+      const [r, m] = swapApply.dataset.swapApply.split(':');
+      // matchId may contain colons? no, our uid has no colons; but roundIdx:matchId - matchId is the rest
+      const key = swapApply.dataset.swapApply;
+      const idx = key.indexOf(':');
+      const roundIdx = Number(key.slice(0, idx));
+      const matchId = key.slice(idx + 1);
+      applySwap(roundIdx, matchId);
+      return;
+    }
+    const btn = e.target.closest('[data-tennis]');
+    if (!btn) return;
+    const session = getSession();
+    if (!session) return;
+    const roundIdx = Number(btn.dataset.round);
+    const matchId = btn.dataset.match;
+    const round = session.rounds[roundIdx];
+    if (!round) return;
+    const match = round.matches.find(m => m.id === matchId);
+    if (!match) return;
+    const action = btn.dataset.tennis;
+    if (action === 'point') {
+      addTennisPoint(match, session, Number(btn.dataset.team));
+    } else if (action === 'reset-game') {
+      undoTennisPoint(match, session);
+    } else if (action === 'reset-match') {
+      match.tennis = { games1: 0, games2: 0, p1: 0, p2: 0 };
+    }
+    saveState();
+    renderMatches(session);
+    renderLeaderboard(session);
+  }
+
+  function nextRound() {
+    const session = getSession();
+    if (!session) return;
+    const isLast = state.ui.viewingRound === session.rounds.length - 1;
+    if (!isLast) {
+      state.ui.viewingRound = session.rounds.length - 1;
+      saveState(); render(); return;
+    }
+    const current = session.rounds[state.ui.viewingRound];
+    if (current && !roundComplete(current, session)) {
+      const ok = confirm('Masih ada match yang belum diisi skornya. Tetap buat ronde berikutnya?');
+      if (!ok) return;
+    }
+    if (activePlayers(session).length < 4) { toast('Butuh minimal 4 pemain aktif.'); return; }
+    const created = generateNextRound(session);
+    if (created) { saveState(); render(); toast(`Ronde ${session.rounds.length} dibuat.`); }
+  }
+
+  function addRound() {
+    const session = getSession();
+    if (!session) return;
+    if (activePlayers(session).length < 4) { toast('Butuh minimal 4 pemain aktif.'); return; }
+    const created = generateNextRound(session);
+    if (created) { saveState(); render(); toast(`Ronde ${session.rounds.length} ditambahkan.`); }
+  }
+
+  function prevRound() {
+    const session = getSession();
+    if (!session) return;
+    state.ui.viewingRound = Math.max(0, state.ui.viewingRound - 1);
+    saveState(); render();
+  }
+
+  function addSessionPlayer() {
+    const session = getSession();
+    const input = $('session-player-input');
+    const name = input.value.trim();
+    if (!name) return;
+    if (session.players.some(p => p.name.toLowerCase() === name.toLowerCase())) { toast('Nama pemain sudah ada.'); return; }
+    session.players.push({ id: uid(), name, active: true });
+    input.value = '';
+    saveState(); render();
+    toast(`${name} ditambahkan. Akan masuk di ronde berikutnya.`);
+  }
+
+  function togglePlayer(id) {
+    const session = getSession();
+    const p = playerById(session, id);
+    if (!p) return;
+    if (p.active) {
+      const activeCount = activePlayers(session).length;
+      if (activeCount <= 4) { toast('Minimal 4 pemain aktif harus tetap ada.'); return; }
+      p.active = false;
+      toast(`${p.name} diistirahatkan dari ronde berikutnya.`);
+    } else {
+      p.active = true;
+      toast(`${p.name} diaktifkan kembali.`);
+    }
+    saveState(); render();
+  }
+
+  function removePlayer(id) {
+    const session = getSession();
+    const p = playerById(session, id);
+    if (!p) return;
+    const inRound = session.rounds.some(r => r.matches.some(m => m.team1.includes(id) || m.team2.includes(id)) || (r.sitOutIds||[]).includes(id));
+    const msg = inRound
+      ? `${p.name} sudah tercatat di sesi ini. Hapus dari daftar pemain? Riwayat skor yang sudah ada tetap dihitung.`
+      : `Hapus ${p.name} dari sesi?`;
+    if (!confirm(msg)) return;
+    session.players = session.players.filter(x => x.id !== id);
+    saveState(); render();
+    toast(`${p.name} dihapus.`);
+  }
+
+  function resetSession() {
+    if (!confirm('Mulai sesi baru? Data sesi saat ini akan dihapus dari perangkat ini.')) return;
+    const setup = state._setupPlayers || [];
+    if (sync.ref) { sync.ref.off(); sync.ref = null; }
+    sync.sessionId = null;
+    history.replaceState(null, '', location.pathname + location.search);
+    state = defaultState();
+    state._setupPlayers = setup;
+    saveState(); render();
+  }
+
+  function bindEvents() {
+    $('session-format').addEventListener('change', () => { renderFormatNote(); syncFormatUI(); });
+    $('session-score-mode').addEventListener('change', syncScoreModeUI);
+    $('btn-add-player').addEventListener('click', addSetupPlayer);
+    $('player-name-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addSetupPlayer(); } });
+    $('setup-player-list').addEventListener('click', (e) => {
+      const btn = e.target.closest('.chip-remove');
+      if (btn) removeSetupPlayer(Number(btn.dataset.idx));
+    });
+    $('btn-start-session').addEventListener('click', startSession);
+
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.addEventListener('click', () => { state.ui.tab = tab.dataset.tab; saveState(); render(); });
+    });
+
+    $('matches-container').addEventListener('input', onScoreInput);
+    $('matches-container').addEventListener('click', onMatchesClick);
+    $('all-rounds-container').addEventListener('input', onScoreInput);
+    $('all-rounds-container').addEventListener('click', onMatchesClick);
+    $('btn-next-round').addEventListener('click', nextRound);
+    $('btn-prev-round').addEventListener('click', prevRound);
+    $('btn-add-round').addEventListener('click', addRound);
+
+    $('btn-add-session-player').addEventListener('click', addSessionPlayer);
+    $('session-player-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addSessionPlayer(); } });
+    $('session-player-list').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+      const { action, id } = btn.dataset;
+      if (action === 'toggle-player') togglePlayer(id);
+      if (action === 'remove-player') removePlayer(id);
+    });
+
+    $('btn-reset-session').addEventListener('click', resetSession);
+
+    $('btn-sync-config').addEventListener('click', () => {
+      const cfg = getSyncConfig();
+      $('sync-config-input').value = cfg ? JSON.stringify(cfg, null, 2) : '';
+      syncStatus(sync.enabled ? 'Terhubung ke Firebase.' : 'Tempel config Firebase lalu simpan.');
+      $('sync-modal').classList.remove('hidden');
+    });
+    $('btn-close-sync').addEventListener('click', () => $('sync-modal').classList.add('hidden'));
+    $('sync-modal').addEventListener('click', (e) => { if (e.target.id === 'sync-modal') $('sync-modal').classList.add('hidden'); });
+    $('btn-save-sync').addEventListener('click', () => {
+      try {
+        const cfg = parseFirebaseConfig($('sync-config-input').value);
+        setSyncConfig(cfg);
+        if (initFirebaseIfConfigured()) {
+          const hashId = getHashSessionId();
+          if (hashId) subscribeSession(hashId);
+          else if (state.session) { const sid = state.session.sharedId || ('sess_' + uid()); setSharedSessionId(sid); subscribeSession(sid); saveState(); }
+          render();
+          toast('Firebase terhubung.');
+        }
+      } catch (e) { syncStatus('Config tidak valid: ' + (e.message || e)); }
+    });
+    $('btn-clear-sync').addEventListener('click', () => { disconnectSync(); $('sync-config-input').value = ''; render(); });
+    $('btn-share-link').addEventListener('click', copyShareLink);
+  }
+
+  // ---------- Init ----------
+  setSetupPlayers(state._setupPlayers || []);
+  bindEvents();
+  const hashId = getHashSessionId();
+  const hasCfg = !!getSyncConfig();
+  if (hasCfg) initFirebaseIfConfigured();
+  if (hashId && sync.enabled) {
+    subscribeSession(hashId);
+  } else if (hashId && !hasCfg) {
+    syncStatus('Link sesi terdeteksi. Tempel config Firebase untuk bergabung.');
+    $('sync-modal').classList.remove('hidden');
+  } else if (sync.enabled && state.session?.sharedId) {
+    setSharedSessionId(state.session.sharedId);
+    subscribeSession(state.session.sharedId);
+  }
+  render();
+})();
+
