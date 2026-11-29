@@ -1,4 +1,4 @@
-const CACHE = 'bergedel-score-v3';
+const CACHE = 'bergedel-score-v4';
 const SHELL = [
   './',
   './index.html',
