@@ -1733,8 +1733,7 @@
     if (!locA) { toast('Pemain yang diganti tidak ditemukan di ronde ini.'); return; }
     const locB = findPlayerInRound(round, bId);
     if (locB) {
-      if (locB.match && locB.match.id === matchId) { toast('Pemain pengganti sudah ada di match ini.'); return; }
-      // Both in round: swap positions
+      // Both in round (including same match / lawan): swap positions
       if (locA.team === 'sitout') round.sitOutIds[locA.idx] = bId;
       else locA.match[locA.team][locA.idx] = bId;
       if (locB.team === 'sitout') round.sitOutIds[locB.idx] = aId;
