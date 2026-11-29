@@ -74,14 +74,14 @@
 
               <label class="field hidden" id="field-tennis">
                 <span>Format tenis</span>
-                <select id="session-tennis-format">
-                  <option value="race-3">Race to 3 game</option>
-                  <option value="race-4">Race to 4 game</option>
-                  <option value="race-5" selected>Race to 5 game</option>
-                  <option value="race-6">Race to 6 game</option>
-                  <option value="bestof-3">Best of 3 game</option>
-                  <option value="bestof-5">Best of 5 game</option>
-                </select>
+                <div class="form-row">
+                  <select id="session-tennis-type">
+                    <option value="race">Race to ...</option>
+                    <option value="bestof">Best of ...</option>
+                  </select>
+                  <input id="session-tennis-target" type="number" min="1" max="7" value="5" inputmode="numeric" aria-label="Jumlah game">
+                </div>
+                <span class="field-help" id="tennis-target-help"></span>
               </label>
 
               <label class="field">
@@ -114,6 +114,20 @@
             <p class="muted small" id="player-hint">Minimal 4 pemain untuk mulai. Kamu bisa tambah/istirahatkan pemain saat sesi berjalan.</p>
 
             <div id="setup-player-list" class="player-chips"></div>
+
+            <div class="pair-section">
+              <div class="row-between wrap">
+                <p class="eyebrow">Fixed Partner</p>
+                <span class="muted small" id="setup-pair-count">0 pasangan</span>
+              </div>
+              <p class="muted small">Opsional. Pemain yang dipasangkan di sini akan selalu jadi partner di semua ronde. Lawan tetap berotasi.</p>
+              <div class="add-player-row compact">
+                <select id="setup-pair-a"></select>
+                <select id="setup-pair-b"></select>
+                <button id="btn-add-setup-pair" class="btn btn-ghost btn-sm">Kunci Pasangan</button>
+              </div>
+              <div id="setup-pair-list" class="pair-list"></div>
+            </div>
 
             <div class="setup-actions">
               <button id="btn-start-session" class="btn btn-primary btn-lg">Mulai Sesi</button>
@@ -150,6 +164,7 @@
               <h3 id="matches-title">Input Skor</h3>
             </div>
             <div class="row gap wrap" id="round-controls">
+              <button id="btn-share-match" class="btn btn-ghost btn-sm hidden">Bagikan Link Live</button>
               <button id="btn-prev-round" class="btn btn-ghost btn-sm">Ronde Sebelumnya</button>
               <button id="btn-next-round" class="btn btn-primary btn-sm">Ronde Berikutnya</button>
               <button id="btn-add-round" class="btn btn-primary btn-sm hidden">Tambah Ronde</button>
@@ -196,6 +211,22 @@
               <input id="session-player-input" type="text" placeholder="Nama pemain baru" maxlength="32">
               <button id="btn-add-session-player" class="btn btn-primary btn-sm">Tambah</button>
             </div>
+          </div>
+          <div class="sub-panel">
+            <div class="panel-head row-between wrap">
+              <div>
+                <p class="eyebrow">Pasangan Tetap</p>
+                <h3>Fixed Partner</h3>
+                <p class="muted small">Kunci pasangan kapan saja. Berlaku untuk ronde berikutnya di semua format.</p>
+              </div>
+              <span class="player-count-badge"><span id="fixed-pair-count">0</span> pasangan</span>
+            </div>
+            <div class="add-player-row compact">
+              <select id="pair-player-a"></select>
+              <select id="pair-player-b"></select>
+              <button id="btn-add-pair" class="btn btn-ghost btn-sm">Kunci Pasangan</button>
+            </div>
+            <div id="fixed-pair-list" class="pair-list"></div>
           </div>
           <div id="session-player-list" class="session-player-list"></div>
         </div>
