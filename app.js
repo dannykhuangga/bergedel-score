@@ -3,6 +3,9 @@
 
   const STORAGE_KEY = 'bergedel-score-v1';
   const SYNC_CONFIG_KEY = 'bergedel-score-firebase-config';
+  const SPIN_KEY = 'bergedel-score-spin-v1';
+  const SPIN_MAX = 30;
+  const WHEEL_COLORS = ['#d7ff3f', '#4ec4a0', '#f6c76b', '#7aa7ff', '#ff8fa3', '#b79cff'];
   const TENNIS_MIN = 1;
   const TENNIS_MAX = 7;
   const FORMATS = {
@@ -27,13 +30,19 @@
 
   let state = loadState();
   let toastTimer;
+  let wheelRotation = 0;
+  let spinAnim = null;
+  let spinning = false;
   let sync = { app: null, db: null, ref: null, sessionId: null, enabled: false, applyingRemote: false, ready: false };
+
+  function emptySpin() { return { names: [], history: [] }; }
 
   function defaultState() {
     return {
       version: 1,
       session: null,
-      ui: { tab: 'matches', viewingRound: 0, swapOpen: null }
+      spin: emptySpin(),
+      ui: { tab: 'matches', viewingRound: 0, swapOpen: null, spinOpen: false }
     };
   }
 
@@ -52,6 +61,24 @@
   function saveState() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     pushSession();
+  }
+
+  function loadSpin() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(SPIN_KEY) || 'null');
+      const names = Array.isArray(raw?.names)
+        ? raw.names.map(n => String(n).slice(0, 32)).filter(Boolean).slice(0, SPIN_MAX)
+        : [];
+      const history = Array.isArray(raw?.history) ? raw.history.slice(0, 8) : [];
+      return { names, history };
+    } catch {
+      return emptySpin();
+    }
+  }
+
+  function saveSpin(push = true) {
+    localStorage.setItem(SPIN_KEY, JSON.stringify(state.spin));
+    if (push) pushSession();
   }
 
   function toast(msg) {
@@ -170,6 +197,7 @@
     try {
       sync.db.ref('sessions/' + sync.sessionId).set({
         session: state.session,
+        spin: state.spin,
         updatedAt: Date.now()
       });
     } catch (e) { console.error(e); }
@@ -192,6 +220,13 @@
       try {
         state.session = val.session;
         if (!state.ui) state.ui = defaultState().ui;
+        if (val.spin && Array.isArray(val.spin.names)) {
+          state.spin = {
+            names: val.spin.names.map(n => String(n).slice(0, 32)).filter(Boolean).slice(0, SPIN_MAX),
+            history: Array.isArray(val.spin.history) ? val.spin.history.slice(0, 8) : []
+          };
+          localStorage.setItem(SPIN_KEY, JSON.stringify(state.spin));
+        }
         if (typeof state.ui.viewingRound !== 'number') state.ui.viewingRound = Math.max(0, (state.session.rounds?.length || 1) - 1);
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         render();
@@ -930,9 +965,156 @@
     }));
     return { matches, sitOutIds };
   }
+
+  // ---------- Spin Wheel ----------
+  function getSpinNames() { return Array.isArray(state.spin?.names) ? state.spin.names : []; }
+
+  function addSpinName() {
+    const input = $('spin-name-input');
+    const name = (input.value || '').trim().slice(0, 32);
+    if (!name) { toast('Isi nama dulu.'); return; }
+    if (getSpinNames().length >= SPIN_MAX) { toast(`Maksimal ${SPIN_MAX} nama.`); return; }
+    state.spin.names.push(name);
+    input.value = '';
+    saveSpin(); renderSpin();
+    input.focus();
+  }
+
+  function removeSpinName(idx) {
+    if (!Number.isInteger(idx) || idx < 0 || idx >= getSpinNames().length) return;
+    state.spin.names.splice(idx, 1);
+    saveSpin(); renderSpin();
+  }
+
+  function clearSpinNames() {
+    if (!getSpinNames().length) return;
+    if (!confirm('Kosongkan semua nama di roda?')) return;
+    state.spin.names = [];
+    saveSpin(); renderSpin();
+    toast('Daftar nama dikosongkan.');
+  }
+
+  function drawWheel(rotation) {
+    const canvas = $('spin-canvas');
+    const ctx = canvas.getContext('2d');
+    const size = canvas.width;
+    const c = size / 2;
+    const r = size / 2 - 8;
+    const names = getSpinNames();
+    ctx.clearRect(0, 0, size, size);
+    if (!names.length) {
+      ctx.beginPath(); ctx.arc(c, c, r, 0, Math.PI * 2);
+      ctx.fillStyle = '#1b2e28'; ctx.fill();
+      ctx.strokeStyle = 'rgba(215,255,63,0.25)'; ctx.lineWidth = 6; ctx.stroke();
+      ctx.fillStyle = '#a8b8b0'; ctx.font = '600 26px "Space Grotesk", sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('Isi nama dulu', c, c);
+      return;
+    }
+    const arc = Math.PI * 2 / names.length;
+    names.forEach((name, i) => {
+      const start = -Math.PI / 2 + i * arc + rotation;
+      const end = start + arc;
+      ctx.beginPath(); ctx.moveTo(c, c); ctx.arc(c, c, r, start, end); ctx.closePath();
+      ctx.fillStyle = WHEEL_COLORS[i % WHEEL_COLORS.length]; ctx.fill();
+      ctx.strokeStyle = 'rgba(8,20,16,0.35)'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.save();
+      ctx.translate(c, c);
+      ctx.rotate(start + arc / 2);
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#18240a';
+      const maxChars = names.length > 18 ? 9 : names.length > 10 ? 13 : 18;
+      const label = name.length > maxChars ? name.slice(0, maxChars - 1) + '…' : name;
+      ctx.font = `700 ${names.length > 18 ? 16 : 21}px "Space Grotesk", sans-serif`;
+      ctx.fillText(label, r - 26, 0);
+      ctx.restore();
+    });
+    ctx.beginPath(); ctx.arc(c, c, 44, 0, Math.PI * 2);
+    ctx.fillStyle = '#12211d'; ctx.fill();
+    ctx.strokeStyle = '#d7ff3f'; ctx.lineWidth = 4; ctx.stroke();
+    ctx.fillStyle = '#d7ff3f'; ctx.font = '700 20px "Space Grotesk", sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('SPIN', c, c);
+  }
+
+  function renderSpin() {
+    const names = getSpinNames();
+    $('spin-count').textContent = `${names.length} / ${SPIN_MAX} nama`;
+    $('spin-name-list').innerHTML = names.length
+      ? names.map((n, i) => `<div class="spin-name-item"><span class="spin-index">${i + 1}</span><span class="spin-name">${escapeHtml(n)}</span><button class="chip-remove" data-spin-remove="${i}" aria-label="Hapus ${escapeHtml(n)}">×</button></div>`).join('')
+      : '<div class="spin-empty">Belum ada nama. Tambahkan lewat kolom di atas.</div>';
+    drawWheel(wheelRotation);
+    const last = state.spin?.history?.[0];
+    if (last?.name) $('spin-result').innerHTML = `Terakhir keluar: <strong>${escapeHtml(last.name)}</strong>`;
+    else $('spin-result').textContent = 'Tambahkan nama lalu putar roda.';
+    const hist = $('spin-history');
+    if (state.spin?.history?.length) {
+      hist.classList.remove('hidden');
+      hist.innerHTML = '<div class="spin-history-head"><span>Riwayat</span><button class="btn btn-ghost btn-sm" data-action="clear-history">Hapus riwayat</button></div>'
+        + state.spin.history.map(h => `<div class="spin-history-item"><b>${escapeHtml(h.name)}</b><time>${escapeHtml(new Date(h.at).toLocaleString('id-ID', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: 'short' }))}</time></div>`).join('');
+    } else {
+      hist.classList.add('hidden');
+      hist.innerHTML = '';
+    }
+    $('btn-spin').disabled = spinning || !names.length;
+  }
+
+  function spinWheel() {
+    const names = getSpinNames();
+    if (spinning) return;
+    if (!names.length) { toast('Tambahkan minimal satu nama.'); return; }
+    spinning = true;
+    $('btn-spin').disabled = true;
+    $('spin-result').textContent = 'Memutar...';
+    const winner = Math.floor(Math.random() * names.length);
+    const arc = Math.PI * 2 / names.length;
+    const current = ((wheelRotation % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+    const target = ((-(winner + 0.5) * arc + (Math.random() - 0.5) * arc * 0.5) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+    const delta = (target - current + Math.PI * 2) % (Math.PI * 2);
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const turns = reduceMotion ? 1 : 5 + Math.floor(Math.random() * 3);
+    const from = wheelRotation;
+    const to = from + Math.PI * 2 * turns + delta;
+    const duration = reduceMotion ? 400 : 3600;
+    const startAt = performance.now();
+    if (spinAnim) cancelAnimationFrame(spinAnim);
+    const frame = (now) => {
+      const p = Math.min(1, (now - startAt) / duration);
+      const eased = 1 - Math.pow(1 - p, 4);
+      wheelRotation = from + (to - from) * eased;
+      drawWheel(wheelRotation);
+      if (p < 1) {
+        spinAnim = requestAnimationFrame(frame);
+        return;
+      }
+      wheelRotation = to % (Math.PI * 2);
+      spinAnim = null;
+      spinning = false;
+      const picked = names[winner];
+      state.spin.history.unshift({ name: picked, at: Date.now() });
+      state.spin.history = state.spin.history.slice(0, 8);
+      saveSpin(); renderSpin();
+      $('spin-result').innerHTML = `Hasil undian: <strong>${escapeHtml(picked)}</strong>`;
+      toast(`Terpilih: ${picked}`);
+    };
+    spinAnim = requestAnimationFrame(frame);
+  }
+
   // ---------- Rendering ----------
   function render() {
     const session = getSession();
+    const spinOpen = !!state.ui?.spinOpen;
+    $('view-spin').classList.toggle('hidden', !spinOpen);
+    if (spinOpen) {
+      $('view-setup').classList.add('hidden');
+      $('view-session').classList.add('hidden');
+      $('btn-reset-session').classList.add('hidden');
+      $('btn-share-link').classList.add('hidden');
+      const shareMatchSpin = $('btn-share-match');
+      if (shareMatchSpin) shareMatchSpin.classList.add('hidden');
+      renderSpin();
+      return;
+    }
     $('btn-reset-session').classList.toggle('hidden', !session);
     const canShare = !!session;
     $('btn-share-link').classList.toggle('hidden', !canShare);
@@ -1452,7 +1634,9 @@
     if (sync.ref) { sync.ref.off(); sync.ref = null; }
     sync.sessionId = null;
     history.replaceState(null, '', location.pathname + location.search);
+    const spin = state.spin;
     state = defaultState();
+    state.spin = spin;
     state._setupPlayers = setup;
     state._setupPairs = setupPairs;
     saveState(); render();
@@ -1509,6 +1693,20 @@
 
     $('btn-reset-session').addEventListener('click', resetSession);
 
+    $('btn-spin-open').addEventListener('click', () => { state.ui.spinOpen = true; saveState(); render(); });
+    $('btn-spin-back').addEventListener('click', () => { state.ui.spinOpen = false; saveState(); render(); });
+    $('btn-add-spin-name').addEventListener('click', addSpinName);
+    $('spin-name-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addSpinName(); } });
+    $('spin-name-list').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-spin-remove]');
+      if (btn) removeSpinName(Number(btn.dataset.spinRemove));
+    });
+    $('btn-spin-clear').addEventListener('click', clearSpinNames);
+    $('spin-history').addEventListener('click', (e) => {
+      if (e.target.closest('[data-action="clear-history"]')) { state.spin.history = []; saveSpin(); renderSpin(); }
+    });
+    $('btn-spin').addEventListener('click', spinWheel);
+
     $('btn-sync-config').addEventListener('click', () => {
       const cfg = getSyncConfig();
       $('sync-config-input').value = cfg ? JSON.stringify(cfg, null, 2) : '';
@@ -1537,6 +1735,7 @@
   }
 
   // ---------- Init ----------
+  state.spin = loadSpin();
   setSetupPlayers(state._setupPlayers || []);
   bindEvents();
   const hashId = getHashSessionId();
@@ -1552,5 +1751,27 @@
     subscribeSession(state.session.sharedId);
   }
   render();
+
+  // ---------- Installable app (PWA) ----------
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(err => console.warn('Service worker gagal didaftarkan:', err));
+    });
+  }
+  const btnInstall = $('btn-install');
+  if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone) btnInstall.classList.add('hidden');
+  let deferredInstall = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstall = e;
+    btnInstall.classList.remove('hidden');
+  });
+  btnInstall.addEventListener('click', async () => {
+    if (!deferredInstall) return;
+    deferredInstall.prompt();
+    try { await deferredInstall.userChoice; } catch {}
+    deferredInstall = null;
+    btnInstall.classList.add('hidden');
+  });
 })();
 

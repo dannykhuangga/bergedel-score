@@ -4,6 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Bergedel Score - Padel Scoring</title>
+  <meta name="theme-color" content="#0f1a17">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -22,6 +27,8 @@
         </div>
       </div>
       <div class="topbar-actions">
+        <button id="btn-install" class="btn btn-primary btn-sm hidden">Install App</button>
+        <button id="btn-spin-open" class="btn btn-ghost btn-sm">Roda Spin</button>
         <button id="btn-share-link" class="btn btn-ghost btn-sm hidden">Salin Link</button>
         <button id="btn-sync-config" class="btn btn-ghost btn-sm">Sync Online</button>
         <button id="btn-reset-session" class="btn btn-ghost btn-sm hidden">Sesi Baru</button>
@@ -229,6 +236,42 @@
             <div id="fixed-pair-list" class="pair-list"></div>
           </div>
           <div id="session-player-list" class="session-player-list"></div>
+        </div>
+      </section>
+
+      <!-- SPIN WHEEL -->
+      <section id="view-spin" class="view hidden">
+        <div class="spin-grid">
+          <div class="panel">
+            <div class="panel-head row-between wrap">
+              <div>
+                <p class="eyebrow">Acak</p>
+                <h2>Spin Wheel</h2>
+                <p class="muted small">Isi nama peserta manual, lalu putar rodanya. Cocok untuk undian, pembagian court, atau pilih siapa yang mulai.</p>
+              </div>
+              <button id="btn-spin-back" class="btn btn-ghost btn-sm">Kembali</button>
+            </div>
+
+            <div class="add-player-row">
+              <input id="spin-name-input" type="text" placeholder="Nama peserta" maxlength="32">
+              <button id="btn-add-spin-name" class="btn btn-primary">Tambah</button>
+            </div>
+            <div class="row-between wrap">
+              <span class="muted small" id="spin-count">0 / 30 nama</span>
+              <button id="btn-spin-clear" class="btn btn-ghost btn-sm">Kosongkan</button>
+            </div>
+            <div id="spin-name-list" class="spin-name-list"></div>
+          </div>
+
+          <div class="panel spin-stage">
+            <div class="wheel-wrap">
+              <div class="wheel-pointer"></div>
+              <canvas id="spin-canvas" width="600" height="600" aria-label="Roda undian"></canvas>
+            </div>
+            <button id="btn-spin" class="btn btn-primary btn-lg">Putar Roda</button>
+            <div id="spin-result" class="spin-result" aria-live="polite">Tambahkan nama lalu putar roda.</div>
+            <div id="spin-history" class="spin-history hidden"></div>
+          </div>
         </div>
       </section>
     </main>
