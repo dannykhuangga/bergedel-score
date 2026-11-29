@@ -64,6 +64,11 @@
     if (state.session && !state.session.sharedId && currentUser) {
       state.session.sharedId = 'me_' + currentUser.uid.slice(0, 6) + '_' + uid();
     }
+    if (state.session && currentUser && !state.session.ownerUid) {
+      state.session.ownerUid = currentUser.uid;
+      state.session.ownerEmail = currentUser.email || currentUser.displayName || '';
+    }
+    if (state.session && !Array.isArray(state.session.coHosts)) state.session.coHosts = [];
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     pushSession();
     pushPersonal();
@@ -102,6 +107,23 @@
 
   // ---------- Fixed Partner ----------
   function getFixedPairs(session) { return Array.isArray(session.fixedPairs) ? session.fixedPairs : []; }
+
+  function getCoHosts(session) { return Array.isArray(session.coHosts) ? session.coHosts : []; }
+  function isSessionOwner(session) {
+    if (!currentUser || !session) return false;
+    if (session.ownerUid) return session.ownerUid === currentUser.uid;
+    return !session.ownerEmail;
+  }
+  function canManageCoHosts(session) { return isSessionOwner(session); }
+  function isCoHost(session) {
+    if (!currentUser || !session) return false;
+    if (isSessionOwner(session)) return true;
+    const email = (currentUser.email || '').trim().toLowerCase();
+    return getCoHosts(session).some(c =>
+      (c?.uid && c.uid === currentUser.uid) ||
+      (c?.email && String(c.email).trim().toLowerCase() === email && !!email)
+    );
+  }
 
   function fixedPartnerMap(session) {
     const map = new Map();
@@ -706,6 +728,9 @@
       plannedRounds: format === 'americano' ? roundsCount : null,
       players,
       rounds: [],
+      ownerUid: currentUser?.uid || null,
+      ownerEmail: currentUser ? (currentUser.email || currentUser.displayName || '') : '',
+      coHosts: [],
       createdAt: Date.now()
     };
     state.session = session;
@@ -1404,7 +1429,8 @@
     const modeLabel = (session.scoringMode || 'points') === 'tennis' ? `Tenis ${tennisFormatLabel(session)}` : `${session.pointsPerMatch} poin / match`;
     $('session-meta').textContent = FORMATS[session.format].label;
     const pairInfo = getFixedPairs(session).length ? ` • ${getFixedPairs(session).length} pasangan tetap` : '';
-    $('session-submeta').textContent = `${modeLabel} • ${session.courts} court • ${session.players.length} pemain terdaftar${pairInfo}`;
+    const role = isSessionOwner(session) ? ' • Host utama' : (isCoHost(session) ? ' • Host tambahan' : '');
+    $('session-submeta').textContent = `${modeLabel} • ${session.courts} court • ${session.players.length} pemain terdaftar${pairInfo}${role}`;
     $('stat-round').textContent = String(session.rounds.length);
     $('stat-courts').textContent = String(session.courts);
     $('stat-active').textContent = String(activePlayers(session).length);
@@ -1448,18 +1474,19 @@
       const winner = tennisMatchWinner(m, session);
       if (winner) { t1win = winner === 1; t2win = winner === 2; }
       else if ((t.games1 + t.games2) > 0) { t1win = t.games1 > t.games2; t2win = t.games2 > t.games1; }
-      input1Html = `<input class="score-input tennis-game-input" type="number" min="0" max="99" inputmode="numeric" aria-label="Skor game team 1" data-round="${roundIdx}" data-match="${m.id}" data-team="1" data-scoretype="tennis" value="${t.games1}" placeholder="0">`;
-      input2Html = `<input class="score-input tennis-game-input" type="number" min="0" max="99" inputmode="numeric" aria-label="Skor game team 2" data-round="${roundIdx}" data-match="${m.id}" data-team="2" data-scoretype="tennis" value="${t.games2}" placeholder="0">`;
       const winTarget = tennisTargetWins(session);
-      hintHtml = `<div class="score-hint">${tennisFormatLabel(session)} • Isi skor game langsung, contoh: ${winTarget}-${Math.max(0, winTarget - 2)}.</div>`;
+      input1Html = `<input class="score-input tennis-game-input" type="number" min="0" max="${winTarget}" inputmode="numeric" aria-label="Skor game team 1" data-round="${roundIdx}" data-match="${m.id}" data-team="1" data-scoretype="tennis" value="${t.games1}" placeholder="0">`;
+      input2Html = `<input class="score-input tennis-game-input" type="number" min="0" max="${winTarget}" inputmode="numeric" aria-label="Skor game team 2" data-round="${roundIdx}" data-match="${m.id}" data-team="2" data-scoretype="tennis" value="${t.games2}" placeholder="0">`;
+      hintHtml = `<div class="score-hint">${tennisFormatLabel(session)} • Isi satu sisi, sisi lawan otomatis jadi sisa target ${winTarget} game.</div>`;
     } else {
       const s1 = m.score1 === '' ? '' : Number(m.score1);
       const s2 = m.score2 === '' ? '' : Number(m.score2);
       t1win = complete && Number(s1) > Number(s2);
       t2win = complete && Number(s2) > Number(s1);
-      input1Html = `<input class="score-input" type="number" min="0" max="99" inputmode="numeric" aria-label="Skor team 1" data-round="${roundIdx}" data-match="${m.id}" data-team="1" value="${m.score1 === '' ? '' : escapeHtml(m.score1)}" placeholder="0">`;
-      input2Html = `<input class="score-input" type="number" min="0" max="99" inputmode="numeric" aria-label="Skor team 2" data-round="${roundIdx}" data-match="${m.id}" data-team="2" value="${m.score2 === '' ? '' : escapeHtml(m.score2)}" placeholder="0">`;
-      hintHtml = `<div class="score-hint">Target ${session.pointsPerMatch} poin total. Contoh: ${session.pointsPerMatch}-${Math.max(0, session.pointsPerMatch - 4)}.</div>`;
+      const pointTarget = Number(session.pointsPerMatch) || 21;
+      input1Html = `<input class="score-input" type="number" min="0" max="${pointTarget}" inputmode="numeric" aria-label="Skor team 1" data-round="${roundIdx}" data-match="${m.id}" data-team="1" value="${m.score1 === '' ? '' : escapeHtml(m.score1)}" placeholder="0">`;
+      input2Html = `<input class="score-input" type="number" min="0" max="${pointTarget}" inputmode="numeric" aria-label="Skor team 2" data-round="${roundIdx}" data-match="${m.id}" data-team="2" value="${m.score2 === '' ? '' : escapeHtml(m.score2)}" placeholder="0">`;
+      hintHtml = `<div class="score-hint">Target ${pointTarget} poin total. Isi satu sisi, sisi lawan otomatis jadi sisa target.</div>`;
     }
 
     const swapKey = `${roundIdx}:${m.id}`;
@@ -1637,8 +1664,61 @@
     });
   }
 
+  function renderCoHosts(session) {
+    const list = $('co-host-list');
+    const input = $('co-host-email');
+    const btn = $('btn-add-co-host');
+    if (!list || !input || !btn) return;
+    const canManage = canManageCoHosts(session);
+    input.disabled = !canManage;
+    btn.disabled = !canManage;
+    const hosts = getCoHosts(session);
+    if (!hosts.length) {
+      list.innerHTML = `<div class="muted small">${canManage ? 'Belum ada host tambahan.' : 'Host tambahan diatur oleh host utama.'}</div>`;
+      return;
+    }
+    list.innerHTML = hosts.map((h, i) => `<div class="session-player-item">
+      <div class="session-player-info">
+        <div class="avatar">${escapeHtml((String(h.email || 'H').trim()[0] || 'H').toUpperCase())}</div>
+        <div style="min-width:0">
+          <div class="session-player-name">${escapeHtml(h.email || h.uid || 'Host tambahan')}</div>
+          <div class="session-player-meta">${h.uid ? 'Akun terhubung' : 'Menunggu login dengan email ini'}</div>
+        </div>
+        <span class="pill active">Host</span>
+      </div>
+      ${canManage ? `<div class="session-player-actions"><button class="btn btn-danger btn-sm" data-co-remove="${i}">Hapus</button></div>` : ''}
+    </div>`).join('');
+  }
+
+  function addCoHost() {
+    const session = getSession();
+    if (!session) return;
+    if (!canManageCoHosts(session)) { toast('Hanya host utama yang bisa menambah host tambahan. Masuk dengan akun host utama.'); return; }
+    const input = $('co-host-email');
+    const email = (input.value || '').trim().toLowerCase();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { toast('Masukkan email akun yang valid.'); return; }
+    if (currentUser && email === (currentUser.email || '').trim().toLowerCase()) { toast('Itu akun host utama sendiri.'); return; }
+    if (getCoHosts(session).some(h => String(h.email || '').trim().toLowerCase() === email)) { toast('Email itu sudah menjadi host tambahan.'); return; }
+    session.coHosts = getCoHosts(session).concat([{ email, uid: null }]);
+    input.value = '';
+    saveState(); render();
+    toast(`${email} ditambahkan sebagai host tambahan. Minta akun itu membuka link sesi.`);
+  }
+
+  function removeCoHost(index) {
+    const session = getSession();
+    if (!session || !canManageCoHosts(session)) { toast('Hanya host utama yang bisa mengubah host tambahan.'); return; }
+    const list = getCoHosts(session);
+    if (!list[index]) return;
+    const removed = list[index];
+    session.coHosts = list.filter((_, i) => i !== index);
+    saveState(); render();
+    toast(`${removed.email || removed.uid || 'Host tambahan'} dihapus.`);
+  }
+
   function renderPlayers(session) {
     renderFixedPairs(session);
+    renderCoHosts(session);
     const wrap = $('session-player-list');
     wrap.innerHTML = '';
     const standings = computeStandings(session);
@@ -1680,14 +1760,26 @@
     const match = round.matches.find(m => m.id === matchId);
     if (!match) return;
     const raw = t.value;
-    const val = raw === '' ? 0 : Math.max(0, Math.min(99, parseInt(raw, 10) || 0));
-    if (t.dataset.scoretype === 'tennis') {
+    const isTennis = t.dataset.scoretype === 'tennis';
+    const target = isTennis ? tennisTargetWins(session) : (Number(session.pointsPerMatch) || 21);
+    if (isTennis) {
       const ten = ensureTennisMatch(match);
-      if (team === '1') ten.games1 = val; else ten.games2 = val;
       ten.p1 = 0; ten.p2 = 0; // direct game score entry resets point-by-point state
+      if (raw === '') {
+        ten.games1 = 0; ten.games2 = 0;
+      } else {
+        const val = Math.max(0, Math.min(target, parseInt(raw, 10) || 0));
+        if (team === '1') { ten.games1 = val; ten.games2 = target - val; }
+        else { ten.games2 = val; ten.games1 = target - val; }
+      }
     } else {
-      if (team === '1') match.score1 = raw === '' ? '' : val;
-      else match.score2 = raw === '' ? '' : val;
+      if (raw === '') {
+        match.score1 = ''; match.score2 = '';
+      } else {
+        const val = Math.max(0, Math.min(target, parseInt(raw, 10) || 0));
+        if (team === '1') { match.score1 = val; match.score2 = target - val; }
+        else { match.score2 = val; match.score1 = target - val; }
+      }
     }
     saveState();
     renderMatches(session);
@@ -2079,6 +2171,12 @@
     $('fixed-pair-list').addEventListener('click', (e) => {
       const btn = e.target.closest('[data-action="remove-pair"]');
       if (btn) removeSessionPair(btn.dataset.id);
+    });
+    $('btn-add-co-host').addEventListener('click', addCoHost);
+    $('co-host-email').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addCoHost(); } });
+    $('co-host-list').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-co-remove]');
+      if (btn) removeCoHost(Number(btn.dataset.coRemove));
     });
 
     $('btn-reset-session').addEventListener('click', resetSession);

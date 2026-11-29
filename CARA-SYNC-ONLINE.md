@@ -55,6 +55,15 @@ Contoh bentuk config:
 5. Sesi yang kamu buat/ubah tersimpan di `users/{UID}/sessions/{id}` dan bisa dibuka lagi lewat menu **Akun → Sesi Tersimpan**.
 6. Tombol **Salin Link** tetap berfungsi untuk input skor bareng lewat `sessions/{id}`.
 
+## Langkah 2c - Host Tambahan (bisa input skor dengan akun berbeda)
+1. Host utama harus **login** dengan akun yang membuat sesi.
+2. Buka tab **Pemain → Host Tambahan**, masukkan email akun yang ingin diberi akses, lalu klik **Tambah Host**.
+3. Akun tersebut login dengan email yang didaftarkan, lalu buka **link sesi** yang dibagikan host utama (atau buka lewat **Akun → Sesi Tersimpan** setelah link dibuka satu kali).
+4. Di header sesi akan tertera **Host tambahan**. Akun itu bisa mengubah skor seperti host utama; perubahan tetap tersimpan di `sessions/{id}` dan di akun masing-masing.
+5. Host utama bisa menghapus akses kapan saja dari daftar **Host Tambahan**.
+
+> Catatan: aturan `sessions` di atas masih terbuka, jadi siapa pun yang punya link sebenarnya bisa input skor. Daftar **Host Tambahan** dipakai untuk identifikasi akun dan penyimpanan sesi per akun. Kalau ingin hanya host terdaftar yang bisa menulis, kunci rules `sessions/$sessionId` dengan `auth != null` dan daftar UID host di data sesi.
+
 ## Langkah 3 - Hubungkan di Bergedel Score
 1. Buka aplikasi Bergedel Score.
 2. Klik tombol **Sync Online**.
