@@ -50,9 +50,10 @@ Contoh bentuk config:
 ## Langkah 2b - Aktifkan Akun (opsional, untuk simpan per user)
 1. Firebase Console → **Build** > **Authentication** → tab **Sign-in method**.
 2. Aktifkan **Email/Password** dan **Google**, lalu simpan. Untuk Google, ikuti petunjuk OAuth consent screen jika diminta.
-3. Di aplikasi, klik tombol **Masuk** → daftar/masuk dengan email atau Google.
-4. Sesi yang kamu buat/ubah tersimpan di `users/{UID}/sessions/{id}` dan bisa dibuka lagi lewat menu **Akun → Sesi Tersimpan**.
-5. Tombol **Salin Link** tetap berfungsi untuk input skor bareng lewat `sessions/{id}`.
+3. Masih di **Authentication**, buka tab **Settings → Authorized domains** dan tambahkan `dannykhuangga.github.io` agar login Google bisa dipakai dari situs GitHub Pages. (`localhost` sudah otomatis ada untuk uji lokal.)
+4. Di aplikasi, klik tombol **Masuk** → daftar/masuk dengan email atau Google.
+5. Sesi yang kamu buat/ubah tersimpan di `users/{UID}/sessions/{id}` dan bisa dibuka lagi lewat menu **Akun → Sesi Tersimpan**.
+6. Tombol **Salin Link** tetap berfungsi untuk input skor bareng lewat `sessions/{id}`.
 
 ## Langkah 3 - Hubungkan di Bergedel Score
 1. Buka aplikasi Bergedel Score.

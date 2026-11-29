@@ -144,19 +144,22 @@ select option { background: #162621; color: var(--text); }
 .match-status.done { background: rgba(126,224,129,0.14); color: var(--win); }
 .match-status.pending { background: rgba(255,255,255,0.06); color: var(--muted); }
 
-.match-body { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; }
-.team { padding: 12px; border-radius: 14px; background: rgba(0,0,0,0.12); min-width: 0; }
+.match-body { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: stretch; }
+.team { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 14px; background: rgba(0,0,0,0.12); min-width: 0; }
 .team.winner { outline: 1px solid rgba(126,224,129,0.35); background: rgba(126,224,129,0.06); }
-.team-names { font-weight: 600; font-size: 0.95rem; line-height: 1.4; word-break: break-word; }
+.team-names { flex: 1 1 auto; font-weight: 600; font-size: 0.95rem; line-height: 1.4; word-break: break-word; }
 .team-names span { display: block; }
-.vs { color: var(--muted); font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+.team-score { flex: 0 0 auto; }
+.vs { color: var(--muted); font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; align-self: center; }
 
-.score-row { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; margin-top: 14px; }
 .score-input {
-  text-align: center; font-size: 1.4rem; font-weight: 700; padding: 10px 8px; border-radius: 12px;
+  width: 58px; text-align: center; font-size: 1.35rem; font-weight: 700; padding: 9px 6px; border-radius: 12px;
 }
-.score-sep { color: var(--muted); font-weight: 700; font-size: 1.2rem; }
-.score-hint { margin-top: 10px; font-size: 0.78rem; color: var(--muted); text-align: center; }
+.score-hint { margin-top: 12px; font-size: 0.78rem; color: var(--muted); text-align: center; }
+
+.court-name-list { display: grid; gap: 8px; max-height: 220px; overflow: auto; }
+.court-name-row { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 10px; }
+.court-name-row span { font-size: 0.82rem; font-weight: 600; color: var(--muted); }
 
 .sitout-box {
   margin-top: 16px; padding: 14px 16px; border-radius: 14px; background: rgba(255,255,255,0.03);

@@ -508,6 +508,51 @@
     $('field-americano-rounds').classList.toggle('hidden', !showRounds);
   }
 
+  function courtName(session, court) {
+    const custom = session?.courtNames?.[Number(court) - 1];
+    return (typeof custom === 'string' && custom.trim()) ? custom.trim() : `Court ${court}`;
+  }
+
+  function courtNameInputs(values, editable) {
+    return Array.from({ length: Math.max(1, Math.min(50, values.length)) }, (_, i) => {
+      const val = escapeHtml(values[i] || '');
+      return `<label class="field court-name-row"><span>Court ${i + 1}</span><input type="text" maxlength="24" data-court-name="${i}" placeholder="${editable ? `Court ${i + 1}` : 'Hitam / Biru / Pink'}" value="${val}"></label>`;
+    }).join('');
+  }
+
+  function readCourtNameInputs(wrap) {
+    if (!wrap) return [];
+    return [...wrap.querySelectorAll('[data-court-name]')]
+      .sort((a, b) => Number(a.dataset.courtName) - Number(b.dataset.courtName))
+      .map(i => i.value.trim().slice(0, 24));
+  }
+
+  function renderSetupCourtNames() {
+    const wrap = $('setup-court-names');
+    if (!wrap) return;
+    const count = Math.max(1, Math.min(50, parseInt($('session-courts').value, 10) || 1));
+    const values = Array.from({ length: count }, (_, i) => state._courtNames?.[i] || '');
+    wrap.innerHTML = courtNameInputs(values, false);
+  }
+
+  function renderCourtNameModal() {
+    const session = getSession();
+    const wrap = $('court-name-inputs');
+    if (!session || !wrap) return;
+    const values = Array.from({ length: session.courts }, (_, i) => session.courtNames?.[i] || '');
+    wrap.innerHTML = courtNameInputs(values, true);
+  }
+
+  function saveCourtNames() {
+    const session = getSession();
+    if (!session) return;
+    session.courtNames = readCourtNameInputs($('court-name-inputs'));
+    saveState();
+    render();
+    $('court-modal').classList.add('hidden');
+    toast('Nama court diperbarui.');
+  }
+
   function getSetupPlayers() {
     return (state._setupPlayers || []);
   }
@@ -639,6 +684,7 @@
     const tennisFormat = readTennisFormat();
     const courts = Math.max(1, Math.min(50, parseInt($('session-courts').value, 10) || 1));
     const roundsCount = Math.max(1, Math.min(50, parseInt($('session-rounds').value, 10) || 6));
+    const courtNames = readCourtNameInputs($('setup-court-names'));
     const names = getSetupPlayers();
     if (names.length < 4) { toast('Minimal 4 pemain untuk mulai sesi.'); return; }
 
@@ -656,6 +702,7 @@
       tennisFormat,
       fixedPairs,
       courts,
+      courtNames,
       plannedRounds: format === 'americano' ? roundsCount : null,
       players,
       rounds: [],
@@ -1344,6 +1391,7 @@
       renderFormatNote();
       syncScoreModeUI();
       syncFormatUI();
+      renderSetupCourtNames();
       return;
     }
     $('view-setup').classList.add('hidden');
@@ -1390,7 +1438,7 @@
     const scoringMode = session.scoringMode || 'points';
     const complete = isMatchComplete(m, session);
     let t1win = false, t2win = false;
-    let scoreHtml = '';
+    let input1Html = '', input2Html = '';
     let hintHtml = '';
 
     if (scoringMode === 'tennis') {
@@ -1398,12 +1446,8 @@
       const winner = tennisMatchWinner(m, session);
       if (winner) { t1win = winner === 1; t2win = winner === 2; }
       else if ((t.games1 + t.games2) > 0) { t1win = t.games1 > t.games2; t2win = t.games2 > t.games1; }
-      scoreHtml = `
-        <div class="score-row">
-          <input class="score-input tennis-game-input" type="number" min="0" max="99" inputmode="numeric" data-round="${roundIdx}" data-match="${m.id}" data-team="1" data-scoretype="tennis" value="${t.games1}" placeholder="0">
-          <div class="score-sep">-</div>
-          <input class="score-input tennis-game-input" type="number" min="0" max="99" inputmode="numeric" data-round="${roundIdx}" data-match="${m.id}" data-team="2" data-scoretype="tennis" value="${t.games2}" placeholder="0">
-        </div>`;
+      input1Html = `<input class="score-input tennis-game-input" type="number" min="0" max="99" inputmode="numeric" aria-label="Skor game team 1" data-round="${roundIdx}" data-match="${m.id}" data-team="1" data-scoretype="tennis" value="${t.games1}" placeholder="0">`;
+      input2Html = `<input class="score-input tennis-game-input" type="number" min="0" max="99" inputmode="numeric" aria-label="Skor game team 2" data-round="${roundIdx}" data-match="${m.id}" data-team="2" data-scoretype="tennis" value="${t.games2}" placeholder="0">`;
       const winTarget = tennisTargetWins(session);
       hintHtml = `<div class="score-hint">${tennisFormatLabel(session)} • Isi skor game langsung, contoh: ${winTarget}-${Math.max(0, winTarget - 2)}.</div>`;
     } else {
@@ -1411,12 +1455,8 @@
       const s2 = m.score2 === '' ? '' : Number(m.score2);
       t1win = complete && Number(s1) > Number(s2);
       t2win = complete && Number(s2) > Number(s1);
-      scoreHtml = `
-        <div class="score-row">
-          <input class="score-input" type="number" min="0" max="99" inputmode="numeric" data-round="${roundIdx}" data-match="${m.id}" data-team="1" value="${m.score1 === '' ? '' : escapeHtml(m.score1)}" placeholder="0">
-          <div class="score-sep">-</div>
-          <input class="score-input" type="number" min="0" max="99" inputmode="numeric" data-round="${roundIdx}" data-match="${m.id}" data-team="2" value="${m.score2 === '' ? '' : escapeHtml(m.score2)}" placeholder="0">
-        </div>`;
+      input1Html = `<input class="score-input" type="number" min="0" max="99" inputmode="numeric" aria-label="Skor team 1" data-round="${roundIdx}" data-match="${m.id}" data-team="1" value="${m.score1 === '' ? '' : escapeHtml(m.score1)}" placeholder="0">`;
+      input2Html = `<input class="score-input" type="number" min="0" max="99" inputmode="numeric" aria-label="Skor team 2" data-round="${roundIdx}" data-match="${m.id}" data-team="2" value="${m.score2 === '' ? '' : escapeHtml(m.score2)}" placeholder="0">`;
       hintHtml = `<div class="score-hint">Target ${session.pointsPerMatch} poin total. Contoh: ${session.pointsPerMatch}-${Math.max(0, session.pointsPerMatch - 4)}.</div>`;
     }
 
@@ -1446,15 +1486,14 @@
     card.className = 'match-card';
     card.innerHTML = `
       <div class="match-head">
-        <div class="court-name">Court ${m.court}</div>
+        <div class="court-name">${escapeHtml(courtName(session, m.court))}</div>
         <div class="match-status ${complete ? 'done' : 'pending'}">${complete ? 'Selesai' : 'Belum skor'}</div>
       </div>
       <div class="match-body">
-        <div class="team ${t1win ? 'winner' : ''}"><div class="team-names"><span>${escapeHtml(t1[0])}</span><span>${escapeHtml(t1[1])}</span></div></div>
+        <div class="team ${t1win ? 'winner' : ''}"><div class="team-score">${input1Html}</div><div class="team-names"><span>${escapeHtml(t1[0])}</span><span>${escapeHtml(t1[1])}</span></div></div>
         <div class="vs">VS</div>
-        <div class="team ${t2win ? 'winner' : ''}"><div class="team-names"><span>${escapeHtml(t2[0])}</span><span>${escapeHtml(t2[1])}</span></div></div>
+        <div class="team ${t2win ? 'winner' : ''}"><div class="team-names"><span>${escapeHtml(t2[0])}</span><span>${escapeHtml(t2[1])}</span></div><div class="team-score">${input2Html}</div></div>
       </div>
-      ${scoreHtml}
       ${hintHtml}
       ${swapHtml}
     `;
@@ -1640,7 +1679,10 @@
     renderLeaderboard(session);
     const sel = `.score-input[data-round="${roundIdx}"][data-match="${matchId}"][data-team="${team}"]${t.dataset.scoretype === 'tennis' ? '[data-scoretype="tennis"]' : ':not([data-scoretype="tennis"])'}`;
     const next = document.querySelector(sel);
-    if (next) { next.focus(); next.selectionStart = next.selectionEnd = next.value.length; }
+    if (next) {
+      next.focus();
+      try { if (next.type !== 'number') next.setSelectionRange(next.value.length, next.value.length); } catch {}
+    }
   }
 
   function findPlayerInRound(round, playerId) {
@@ -1880,6 +1922,13 @@
       if (btn) removeSetupPair(Number(btn.dataset.removeSetupPair));
     });
     $('btn-start-session').addEventListener('click', startSession);
+    $('session-courts').addEventListener('input', renderSetupCourtNames);
+    $('session-courts').addEventListener('change', renderSetupCourtNames);
+    $('setup-court-names').addEventListener('input', () => { state._courtNames = readCourtNameInputs($('setup-court-names')); });
+    $('btn-edit-court-names').addEventListener('click', () => { renderCourtNameModal(); $('court-modal').classList.remove('hidden'); });
+    $('btn-close-court').addEventListener('click', () => $('court-modal').classList.add('hidden'));
+    $('court-modal').addEventListener('click', (e) => { if (e.target.id === 'court-modal') $('court-modal').classList.add('hidden'); });
+    $('btn-save-court-names').addEventListener('click', saveCourtNames);
 
     document.querySelectorAll('.tab').forEach(tab => {
       tab.addEventListener('click', () => { state.ui.tab = tab.dataset.tab; saveState(); render(); });
