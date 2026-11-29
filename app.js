@@ -711,7 +711,7 @@
     state.session = session;
     state.ui.tab = 'matches';
     state.ui.viewingRound = 0;
-    const initialRounds = format === 'americano' ? roundsCount : 1;
+    const initialRounds = 1;
     for (let i = 0; i < initialRounds; i++) {
       if (!generateNextRound(session, { silent: true })) break;
     }
@@ -1573,9 +1573,16 @@
 
     $('btn-prev-round').classList.toggle('hidden', isAmericanoAll);
     $('btn-next-round').classList.toggle('hidden', isAmericanoAll);
-    $('btn-add-round').classList.toggle('hidden', !isAmericanoAll);
-    $('round-eyebrow').textContent = isAmericanoAll ? `Total ${session.rounds.length} ronde` : `Ronde ${getViewingRound(session)?.number || '-'}`;
-    $('matches-title').textContent = isAmericanoAll ? 'Semua Ronde' : 'Input Skor';
+    if (isAmericanoAll) {
+      const remaining = Math.max(0, (session.plannedRounds || 0) - session.rounds.length);
+      $('btn-add-round').classList.toggle('hidden', remaining <= 0);
+      $('btn-add-round').textContent = `Tambah Ronde (${remaining})`;
+      $('round-eyebrow').textContent = `Ronde ${session.rounds.length} dari ${session.plannedRounds || session.rounds.length}`;
+    } else {
+      $('btn-add-round').classList.add('hidden');
+      $('round-eyebrow').textContent = `Ronde ${getViewingRound(session)?.number || '-'}`;
+    }
+    $('matches-title').textContent = 'Input Skor';
 
     if (!session.rounds.length) {
       container.innerHTML = '<div class="muted">Belum ada ronde.</div>';
@@ -1849,6 +1856,9 @@
   function nextRound() {
     const session = getSession();
     if (!session) return;
+    if (session.plannedRounds && session.rounds.length >= session.plannedRounds) {
+      toast('Semua ronde sesuai rencana sudah dibuat.'); return;
+    }
     const isLast = state.ui.viewingRound === session.rounds.length - 1;
     if (!isLast) {
       state.ui.viewingRound = session.rounds.length - 1;
@@ -1867,6 +1877,9 @@
   function addRound() {
     const session = getSession();
     if (!session) return;
+    if (session.plannedRounds && session.rounds.length >= session.plannedRounds) {
+      toast('Semua ronde sesuai rencana sudah dibuat.'); return;
+    }
     if (activePlayers(session).length < 4) { toast('Butuh minimal 4 pemain aktif.'); return; }
     const created = generateNextRound(session);
     if (created) { saveState(); render(); toast(`Ronde ${session.rounds.length} ditambahkan.`); }
@@ -1919,22 +1932,57 @@
   function releasePlayersFromCurrentRound(session, ids) {
     const round = getViewingRound(session);
     if (!round) return 0;
+    const leaving = new Set(ids);
+    const partner = fixedPartnerMap(session);
     let changed = 0;
     for (const m of round.matches) {
       if (isMatchComplete(m, session)) continue;
-      for (const pid of ids) {
-        if (fixedPartnerMap(session).get(pid)) continue;
-        const slot = m.team1.includes(pid) ? m.team1 : (m.team2.includes(pid) ? m.team2 : null);
-        if (!slot) continue;
-        const replacement = (round.sitOutIds || []).find(candidate => {
-          const cp = playerById(session, candidate);
-          return cp && cp.active && !ids.includes(candidate) && !fixedPartnerMap(session).get(candidate);
-        });
-        if (!replacement) continue;
-        slot[slot.indexOf(pid)] = replacement;
-        round.sitOutIds = round.sitOutIds.filter(x => x !== replacement);
-        round.sitOutIds.push(pid);
+      const slots = [];
+      for (const team of [m.team1, m.team2]) {
+        team.forEach((id, idx) => { if (leaving.has(id)) slots.push({ team, idx, pid: id }); });
+      }
+      if (!slots.length) continue;
+      const sitPool = (round.sitOutIds || []).filter(id => {
+        const p = playerById(session, id);
+        return p && p.active && !leaving.has(id);
+      });
+      const used = new Set();
+      const replaced = [];
+      const taken = new Set();
+      const takePair = () => {
+        for (const id of sitPool) {
+          const mate = partner.get(id);
+          if (mate && sitPool.includes(mate) && !used.has(id) && !used.has(mate)) return [id, mate];
+        }
+        const singles = sitPool.filter(id => !used.has(id) && !partner.get(id));
+        return singles.length >= 2 ? singles.slice(0, 2) : null;
+      };
+      for (const slot of slots) {
+        if (taken.has(slot)) continue;
+        const mateId = partner.get(slot.pid);
+        const mateSlot = mateId && leaving.has(mateId) ? slots.find(s => s.pid === mateId) : null;
+        if (mateSlot) {
+          const pair = takePair();
+          if (!pair) continue;
+          slot.team[slot.idx] = pair[0];
+          mateSlot.team[mateSlot.idx] = pair[1];
+          pair.forEach(id => used.add(id));
+          replaced.push(slot.pid, mateSlot.pid);
+          taken.add(slot); taken.add(mateSlot);
+          changed += 2;
+          continue;
+        }
+        if (mateId) continue;
+        const candidate = sitPool.find(id => !used.has(id) && !partner.get(id));
+        if (!candidate) continue;
+        slot.team[slot.idx] = candidate;
+        used.add(candidate);
+        replaced.push(slot.pid);
         changed++;
+      }
+      if (used.size) {
+        round.sitOutIds = (round.sitOutIds || []).filter(id => !used.has(id));
+        replaced.forEach(id => { if (!round.sitOutIds.includes(id)) round.sitOutIds.push(id); });
       }
     }
     return changed;
