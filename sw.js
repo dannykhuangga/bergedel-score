@@ -1,9 +1,9 @@
-const CACHE = 'bergedel-score-v9';
+const CACHE = 'bergedel-score-v10';
 const SHELL = [
   './',
   './index.html',
-  './styles.css?v=9',
-  './app.js?v=9',
+  './styles.css?v=10',
+  './app.js?v=10',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png'

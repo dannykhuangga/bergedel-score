@@ -684,10 +684,15 @@
       : `Race to ${target} game — yang pertama capai ${target} game.`;
   }
 
+  function tennisTotalGames(session) {
+    const tf = session.tennisFormat || { type: 'race', target: 5 };
+    return clampInt(tf.target, TENNIS_MIN, TENNIS_MAX, 5);
+  }
+
   function tennisTargetWins(session) {
     const tf = session.tennisFormat || { type: 'race', target: 5 };
-    const target = clampInt(tf.target, TENNIS_MIN, TENNIS_MAX, 5);
-    return tf.type === 'bestof' ? Math.floor(target / 2) + 1 : target;
+    const total = tennisTotalGames(session);
+    return tf.type === 'bestof' ? Math.floor(total / 2) + 1 : total;
   }
 
   function tennisFormatLabel(session) {
@@ -784,7 +789,7 @@
 
   function addTennisPoint(m, session, team) {
     const t = ensureTennisMatch(m);
-    if (tennisMatchWinner(m, session)) return;
+    if (t.games1 + t.games2 >= tennisTotalGames(session)) return;
     const isT1 = team === 1;
     let a = isT1 ? t.p1 : t.p2;
     let b = isT1 ? t.p2 : t.p1;
@@ -838,7 +843,7 @@
   function computeStandings(session) {
     const stats = new Map();
     for (const p of session.players) {
-      stats.set(p.id, { id: p.id, name: p.name, active: p.active, played: 0, wins: 0, draws: 0, losses: 0, pointsFor: 0, pointsAgainst: 0, diff: 0 });
+      stats.set(p.id, { id: p.id, name: p.name, active: p.active, played: 0, wins: 0, draws: 0, losses: 0, pointsFor: 0, pointsAgainst: 0, diff: 0, comp: 0, points: 0 });
     }
     for (const round of session.rounds) {
       for (const m of round.matches) {
@@ -857,9 +862,18 @@
         }
       }
     }
-    for (const st of stats.values()) st.diff = st.pointsFor - st.pointsAgainst;
-    return [...stats.values()].sort((a, b) =>
-      b.pointsFor - a.pointsFor || b.diff - a.diff || b.wins - a.wins || a.name.localeCompare(b.name)
+    const all = [...stats.values()];
+    const maxPlayed = all.reduce((m, st) => Math.max(m, st.played), 0);
+    const totalPoints = all.reduce((sum, st) => sum + st.pointsFor, 0);
+    const totalPlayed = all.reduce((sum, st) => sum + st.played, 0);
+    const avgPoints = totalPlayed ? totalPoints / totalPlayed : 0;
+    for (const st of all) {
+      st.diff = st.pointsFor - st.pointsAgainst;
+      st.comp = maxPlayed > st.played ? Math.round((maxPlayed - st.played) * avgPoints) : 0;
+      st.points = st.pointsFor + st.comp;
+    }
+    return all.sort((a, b) =>
+      b.points - a.points || b.diff - a.diff || b.wins - a.wins || a.name.localeCompare(b.name)
     );
   }
 
@@ -1475,9 +1489,10 @@
       if (winner) { t1win = winner === 1; t2win = winner === 2; }
       else if ((t.games1 + t.games2) > 0) { t1win = t.games1 > t.games2; t2win = t.games2 > t.games1; }
       const winTarget = tennisTargetWins(session);
-      input1Html = `<input class="score-input tennis-game-input" type="number" min="0" max="${winTarget}" inputmode="numeric" aria-label="Skor game team 1" data-round="${roundIdx}" data-match="${m.id}" data-team="1" data-scoretype="tennis" value="${t.games1}" placeholder="0">`;
-      input2Html = `<input class="score-input tennis-game-input" type="number" min="0" max="${winTarget}" inputmode="numeric" aria-label="Skor game team 2" data-round="${roundIdx}" data-match="${m.id}" data-team="2" data-scoretype="tennis" value="${t.games2}" placeholder="0">`;
-      hintHtml = `<div class="score-hint">${tennisFormatLabel(session)} • Isi satu sisi, sisi lawan otomatis jadi sisa target ${winTarget} game.</div>`;
+      const totalGames = tennisTotalGames(session);
+      input1Html = `<input class="score-input tennis-game-input" type="number" min="0" max="${totalGames}" inputmode="numeric" aria-label="Skor game team 1" data-round="${roundIdx}" data-match="${m.id}" data-team="1" data-scoretype="tennis" value="${t.games1}" placeholder="0">`;
+      input2Html = `<input class="score-input tennis-game-input" type="number" min="0" max="${totalGames}" inputmode="numeric" aria-label="Skor game team 2" data-round="${roundIdx}" data-match="${m.id}" data-team="2" data-scoretype="tennis" value="${t.games2}" placeholder="0">`;
+      hintHtml = `<div class="score-hint">${tennisFormatLabel(session)} • Isi satu sisi, sisi lawan otomatis jadi sisa ${totalGames} game (boleh 4-1).</div>`;
     } else {
       const s1 = m.score1 === '' ? '' : Number(m.score1);
       const s2 = m.score2 === '' ? '' : Number(m.score2);
@@ -1621,7 +1636,7 @@
     const standings = computeStandings(session);
     tbody.innerHTML = '';
     if (!standings.length) {
-      tbody.innerHTML = '<tr class="empty-row"><td colspan="8">Belum ada pemain.</td></tr>';
+      tbody.innerHTML = '<tr class="empty-row"><td colspan="6">Belum ada pemain.</td></tr>';
       return;
     }
     standings.forEach((s, i) => {
@@ -1632,10 +1647,8 @@
         <td class="rank ${i < 3 ? 'top' : ''}">${i + 1}</td>
         <td class="player-cell">${escapeHtml(s.name)}${!s.active ? ' <span class="muted small">(istirahat)</span>' : ''}</td>
         <td>${s.played}</td>
-        <td>${s.wins}</td>
-        <td>${s.draws}</td>
-        <td>${s.losses}</td>
-        <td><strong>${s.pointsFor}</strong></td>
+        <td>${s.wins}/${s.draws}/${s.losses}</td>
+        <td><strong>${s.points}</strong>${s.comp ? ` <span class="muted small">(+${s.comp})</span>` : ''}</td>
         <td class="${diffClass}">${diffText}</td>
       `;
       tbody.appendChild(tr);
@@ -1761,7 +1774,7 @@
     if (!match) return;
     const raw = t.value;
     const isTennis = t.dataset.scoretype === 'tennis';
-    const target = isTennis ? tennisTargetWins(session) : (Number(session.pointsPerMatch) || 21);
+    const target = isTennis ? tennisTotalGames(session) : (Number(session.pointsPerMatch) || 21);
     if (isTennis) {
       const ten = ensureTennisMatch(match);
       ten.p1 = 0; ten.p2 = 0; // direct game score entry resets point-by-point state
