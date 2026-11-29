@@ -3,6 +3,19 @@
 
   const STORAGE_KEY = 'bergedel-score-v1';
   const SYNC_CONFIG_KEY = 'bergedel-score-firebase-config';
+  // Config Firebase sengaja ditanam di aplikasi supaya tombol Salin Link langsung
+  // berfungsi tanpa perlu input manual. Config client memang publik; keamanan
+  // data dijaga oleh Firebase Rules, bukan kerahasiaan config ini.
+  const DEFAULT_FIREBASE_CONFIG = {
+    apiKey: "AIzaSyDqjJrcmA6fjuifsbBn38xkcg_psHwC9Us",
+    authDomain: "bergedel-score.firebaseapp.com",
+    databaseURL: "https://bergedel-score-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "bergedel-score",
+    storageBucket: "bergedel-score.firebasestorage.app",
+    messagingSenderId: "984424032937",
+    appId: "1:984424032937:web:12b7eba50b58bfb54f97b8",
+    measurementId: "G-JXDRP6B52G"
+  };
   const SPIN_KEY = 'bergedel-score-spin-v1';
   const SPIN_MAX = 30;
   const WHEEL_COLORS = ['#d7ff3f', '#4ec4a0', '#f6c76b', '#7aa7ff', '#ff8fa3', '#b79cff'];
@@ -220,7 +233,10 @@
 
   // ---------- Sync (Firebase) ----------
   function getSyncConfig() {
-    try { return JSON.parse(localStorage.getItem(SYNC_CONFIG_KEY) || 'null'); } catch { return null; }
+    try {
+      const saved = JSON.parse(localStorage.getItem(SYNC_CONFIG_KEY) || 'null');
+      return saved || DEFAULT_FIREBASE_CONFIG;
+    } catch { return DEFAULT_FIREBASE_CONFIG; }
   }
   function setSyncConfig(cfg) {
     if (cfg) localStorage.setItem(SYNC_CONFIG_KEY, JSON.stringify(cfg));
@@ -363,9 +379,12 @@
     const session = getSession();
     if (!session) { toast('Buat sesi dulu.'); return; }
     if (!sync.enabled || !sync.ready) {
-      syncStatus('Untuk bagikan link live, hubungkan Firebase dulu. Tempel config lalu Simpan & Hubungkan.');
-      $('sync-modal').classList.remove('hidden');
-      return;
+      // Config sudah tanam di aplikasi: coba sambung ulang otomatis dulu.
+      if (!initFirebaseIfConfigured()) {
+        syncStatus('Sync online belum aktif. Buka Sync Online untuk menghubungkan kembali.');
+        $('sync-modal').classList.remove('hidden');
+        return;
+      }
     }
     if (!sync.sessionId) {
       const sid = session.sharedId || ('sess_' + uid());
@@ -375,7 +394,7 @@
     }
     const link = shareLink();
     if (!link) { toast('Link belum siap.'); return; }
-    try { await navigator.clipboard.writeText(link); toast('Link live disalin. Bagikan ke pemain lain.'); }
+    try { await navigator.clipboard.writeText(link); $('sync-modal').classList.add('hidden'); toast('Link live disalin. Bagikan ke pemain lain.'); }
     catch { prompt('Salin link ini:', link); }
   }
 

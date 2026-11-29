@@ -65,10 +65,9 @@ Contoh bentuk config:
 > Catatan: aturan `sessions` di atas masih terbuka, jadi siapa pun yang punya link sebenarnya bisa input skor. Daftar **Host Tambahan** dipakai untuk identifikasi akun dan penyimpanan sesi per akun. Kalau ingin hanya host terdaftar yang bisa menulis, kunci rules `sessions/$sessionId` dengan `auth != null` dan daftar UID host di data sesi.
 
 ## Langkah 3 - Hubungkan di Bergedel Score
-1. Buka aplikasi Bergedel Score.
-2. Klik tombol **Sync Online**.
-3. Tempel `firebaseConfig` ke kotak yang tersedia.
-4. Klik **Simpan & Hubungkan**.
+Config Firebase sudah ditanam di aplikasi, jadi **tidak perlu input config lagi**.
+1. Buka aplikasi Bergedel Score — sync otomatis terhubung.
+2. Tombol **Sync Online** hanya dipakai kalau ingin mengganti project Firebase atau menyambung ulang setelah menekan **Putuskan**.
 
 ## Langkah 4 - Bagikan Link
 1. Buat sesi seperti biasa.
