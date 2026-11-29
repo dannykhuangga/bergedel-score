@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=14">
+  <link rel="stylesheet" href="styles.css?v=15">
 </head>
 <body>
   <div class="bg-orb orb-a"></div>
@@ -146,6 +146,11 @@
             <div class="reclub-import">
               <input id="reclub-url-input" type="url" placeholder="Tempel link ReClub: https://reclub.co/m/XXXXXX" aria-label="Link ReClub">
               <button id="btn-import-reclub" class="btn btn-ghost btn-sm">Impor Nama</button>
+            </div>
+            <div class="reclub-status" id="reclub-status">
+              <span id="reclub-status-text" class="muted small">Belum ada link ReClub. Tempel link di atas untuk mengimpor nama &amp; gender otomatis.</span>
+              <label class="reclub-auto"><input type="checkbox" id="reclub-auto" checked> Auto-refresh</label>
+              <button id="btn-reclub-refresh" class="btn btn-ghost btn-sm" type="button">Refresh</button>
             </div>
             <p class="muted small" id="player-hint">Minimal 4 pemain untuk mulai. Gender diisi manual atau otomatis dari link ReClub; bisa diedit di chip pemain. Format mix butuh minimal 2 M + 2 F.</p>
 
@@ -423,6 +428,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="app.js?v=14"></script>
+  <script src="app.js?v=15"></script>
 </body>
 </html>

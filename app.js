@@ -17,6 +17,10 @@
     measurementId: "G-JXDRP6B52G"
   };
   const SPIN_KEY = 'bergedel-score-spin-v1';
+  const RECLUB_CACHE_KEY = 'bergedel-score-reclub-cache-v1';
+  const RECLUB_TIMEOUT_MS = 8000;
+  const RECLUB_AUTO_MS = 60000;
+  const RECLUB_CACHE_MS = 45000;
   const SPIN_MAX = 30;
   const WHEEL_COLORS = ['#d7ff3f', '#4ec4a0', '#f6c76b', '#7aa7ff', '#ff8fa3', '#b79cff'];
   const TENNIS_MIN = 1;
@@ -109,6 +113,9 @@
   let sync = { app: null, db: null, auth: null, authUnsub: null, personalRef: null, ref: null, sessionId: null, enabled: false, applyingRemote: false, ready: false, selfTokens: new Set() };
   let currentUser = null;
   let mySessions = [];
+  let reclubInflight = new Map();
+  let reclubBusy = false;
+  let reclubUrlTimer = null;
 
   function emptySpin() { return { names: [], history: [] }; }
 
@@ -839,7 +846,15 @@
     const list = getSetupPlayers();
     const removed = list[idx];
     list.splice(idx, 1);
-    if (removed) removeSetupGender(removed);
+    if (removed) {
+      removeSetupGender(removed);
+      // Jangan langsung muncul lagi saat auto-refresh ReClub berjalan.
+      const key = setupGenderKey(removed);
+      const info = state._reclub;
+      if (info && Array.isArray(info.seen) && info.seen.includes(key) && Array.isArray(info.ignored)) {
+        if (!info.ignored.includes(key)) info.ignored.push(key);
+      }
+    }
     setSetupPlayers(list);
     renderSetupPlayers();
     saveState();
@@ -915,31 +930,93 @@
     return '';
   }
 
-  async function fetchReClubHtml(target) {
-    const encoded = encodeURIComponent(target);
-    const encodedHttp = encodeURIComponent(target.replace(/^https:\/\//, 'http://'));
-    const bare = target.replace(/^https?:\/\//, '');
-    const urls = [
-      `https://api.allorigins.win/raw?url=${encoded}`,
-      `https://api.allorigins.win/raw?url=${encodedHttp}`,
-      `https://api.codetabs.com/v1/proxy?quest=${encoded}`,
-      `https://r.jina.ai/http://${bare}`,
-      `https://api.allorigins.win/raw?url=${encoded}`
-    ];
-    for (const url of urls) {
-      for (let attempt = 0; attempt < 2; attempt++) {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 15000);
-        try {
-          const res = await fetch(url, { cache: 'no-store', signal: controller.signal });
-          if (!res.ok) continue;
-          const text = await res.text();
-          if (text && text.length > 200) return text;
-        } catch {}
-        finally { clearTimeout(timer); }
+  function readReclubCache() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(RECLUB_CACHE_KEY) || '{}');
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch { return {}; }
+  }
+
+  function writeReclubCache(cache) {
+    try { localStorage.setItem(RECLUB_CACHE_KEY, JSON.stringify(cache)); } catch {}
+  }
+
+  function cachedReClubHtml(target, maxAge = RECLUB_CACHE_MS) {
+    const hit = readReclubCache()[target];
+    if (!hit?.html || !hit.at) return '';
+    return Date.now() - hit.at <= maxAge ? hit.html : '';
+  }
+
+  function fetchOneProxy(url, signal) {
+    return new Promise((resolve) => {
+      const controller = new AbortController();
+      const onAbort = () => controller.abort();
+      if (signal) {
+        if (signal.aborted) controller.abort();
+        else signal.addEventListener('abort', onAbort);
+      }
+      const timer = setTimeout(() => controller.abort(), RECLUB_TIMEOUT_MS);
+      fetch(url, { cache: 'no-store', signal: controller.signal })
+        .then(res => res.ok ? res.text() : Promise.reject(new Error('HTTP ' + res.status)))
+        .then(text => resolve(text && text.length > 200 ? text : ''))
+        .catch(() => resolve(''))
+        .finally(() => {
+          clearTimeout(timer);
+          if (signal) signal.removeEventListener('abort', onAbort);
+        });
+    });
+  }
+
+  // Tembak semua proxy bersamaan dan pakai respons valid pertama. Kalau ada
+  // yang sukses, request lain langsung dibatalkan supaya tidak menunggu 150 detik.
+  async function fetchReClubHtml(target, opts = {}) {
+    if (!opts.force) {
+      const fresh = cachedReClubHtml(target);
+      if (fresh) {
+        // Stale-while-revalidate: pakai cache instan, perbarui di belakang.
+        fetchReClubHtml(target, { force: true, background: true });
+        return fresh;
       }
     }
-    return '';
+    if (reclubInflight.has(target)) return reclubInflight.get(target);
+
+    const task = (async () => {
+      const encoded = encodeURIComponent(target);
+      const encodedHttp = encodeURIComponent(target.replace(/^https:\/\//, 'http://'));
+      const bare = target.replace(/^https?:\/\//, '');
+      const cb = '_=' + Date.now();
+      const urls = [
+        `https://api.allorigins.win/raw?url=${encoded}&${cb}`,
+        `https://api.codetabs.com/v1/proxy?quest=${encoded}&${cb}`,
+        `https://r.jina.ai/http://${bare}`,
+        `https://api.allorigins.win/raw?url=${encodedHttp}&${cb}`
+      ];
+      const controller = new AbortController();
+      const attempts = urls.map(url => fetchOneProxy(url, controller.signal));
+      const html = await new Promise((resolve) => {
+        let done = false;
+        const finish = (text) => { if (!done && text) { done = true; controller.abort(); resolve(text); } };
+        attempts.forEach(p => p.then(finish));
+        Promise.all(attempts).then(() => { if (!done) resolve(''); });
+      });
+      return html;
+    })().then((html) => {
+      reclubInflight.delete(target);
+      if (html) {
+        const cache = readReclubCache();
+        cache[target] = { html, at: Date.now() };
+        // Simpan hanya beberapa link terakhir agar localStorage tidak membengkak.
+        const keys = Object.keys(cache).slice(-8);
+        writeReclubCache(Object.fromEntries(keys.map(k => [k, cache[k]])));
+      }
+      return html;
+    }).catch(() => {
+      reclubInflight.delete(target);
+      return '';
+    });
+
+    reclubInflight.set(target, task);
+    return task;
   }
 
   function nuxtResolve(data, value, depth = 0) {
@@ -997,38 +1074,172 @@
     return rows.map(el => ({ name: cleanReClubName(el.textContent), gender: '' })).filter(p => p.name);
   }
 
-  async function importReClubNames() {
-    const input = $('reclub-url-input');
-    const target = reClubTargetUrl(input?.value);
-    if (!target) { toast('Tempel link ReClub, misalnya https://reclub.co/m/XXXXXX'); return; }
-    toast('Mengambil daftar pemain dari ReClub...');
-    const html = await fetchReClubHtml(target);
-    if (!html) { toast('Gagal mengambil halaman ReClub. Coba link /m/ atau periksa koneksi.'); return; }
-    let people = parseReClubNuxt(html);
-    let source = 'ReClub';
-    if (!people.length) { people = parseReClubDom(html); source = 'halaman ReClub'; }
-    if (!people.length) { toast('Daftar nama tidak ditemukan di link tersebut.'); return; }
+  function reclubInfo() {
+    if (!state._reclub || typeof state._reclub !== 'object') {
+      state._reclub = { url: '', target: '', auto: true, ignored: [], seen: [], lastAt: 0, count: 0 };
+    }
+    const info = state._reclub;
+    if (!Array.isArray(info.ignored)) info.ignored = [];
+    if (!Array.isArray(info.seen)) info.seen = [];
+    if (typeof info.auto !== 'boolean') info.auto = true;
+    return info;
+  }
 
+  function timeLabel(ts) {
+    if (!ts) return '-';
+    try { return new Date(ts).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }); } catch { return '-'; }
+  }
+
+  function renderReclubStatus(override) {
+    const el = $('reclub-status-text');
+    const toggle = $('reclub-auto');
+    const info = reclubInfo();
+    if (toggle) toggle.checked = info.auto !== false;
+    const input = $('reclub-url-input');
+    if (input && !input.value && info.url) input.value = info.url;
+    if (!el) return;
+    el.classList.toggle('busy', !!override?.busy);
+    if (override?.text) { el.textContent = override.text; return; }
+    if (!info.url) {
+      el.textContent = 'Belum ada link ReClub. Tempel link di atas untuk mengimpor nama & gender otomatis.';
+      return;
+    }
+    const mode = info.auto === false ? 'Auto-refresh mati' : 'Auto-refresh aktif';
+    const last = info.lastAt ? `diperbarui ${timeLabel(info.lastAt)}` : 'belum berhasil';
+    el.textContent = `${mode} · ${info.count || 0} nama dari ReClub · ${last}`;
+  }
+
+  function applyReClubPeople(people) {
+    const info = reclubInfo();
+    const ignored = new Set(info.ignored);
+    const names = getSetupPlayers();
+    const genders = getSetupGenders();
+    const seen = new Set(info.seen);
     const unique = new Map();
+    let added = 0, genderFilled = 0;
     for (const p of people) {
       const key = setupGenderKey(p.name);
       if (!key) continue;
+      seen.add(key);
       if (!unique.has(key)) unique.set(key, p);
       else if (p.gender && !unique.get(key).gender) unique.get(key).gender = p.gender;
     }
-    const names = getSetupPlayers();
-    const genders = getSetupGenders();
-    let added = 0, genderFilled = 0;
-    for (const p of unique.values()) {
-      if (!names.some(n => setupGenderKey(n) === setupGenderKey(p.name))) { names.push(p.name); added++; }
-      if (p.gender && !genders[setupGenderKey(p.name)]) { genders[setupGenderKey(p.name)] = p.gender; genderFilled++; }
+    for (const [key, p] of unique) {
+      if (ignored.has(key)) continue;
+      if (!names.some(n => setupGenderKey(n) === key)) { names.push(p.name); added++; }
+      if (p.gender && !genders[key]) { genders[key] = p.gender; genderFilled++; }
     }
     setSetupPlayers(names);
     setSetupGenders(genders);
+    info.seen = Array.from(seen);
+    info.count = unique.size;
+    info.lastAt = Date.now();
     renderSetupPlayers();
     saveState();
-    if (input) input.value = '';
-    toast(`Import dari ${source}: ${added} nama baru, ${genderFilled} gender terisi. Gender bisa diedit manual.`);
+    renderReclubStatus();
+    return { added, genderFilled, total: unique.size };
+  }
+
+  async function refreshReClub(opts = {}) {
+    const info = reclubInfo();
+    const raw = opts.url || info.url || $('reclub-url-input')?.value;
+    const target = reClubTargetUrl(raw);
+    if (!target) {
+      if (!opts.silent) toast('Tempel link ReClub, misalnya https://reclub.co/m/XXXXXX');
+      return null;
+    }
+    if (reclubBusy) return null;
+    reclubBusy = true;
+    renderReclubStatus({ busy: true, text: 'Mengambil daftar pemain dari ReClub...' });
+    try {
+      const html = await fetchReClubHtml(target, { force: !!opts.force });
+      if (!html) {
+        if (!opts.silent) toast('Gagal mengambil halaman ReClub. Coba tombol Refresh.');
+        return null;
+      }
+      let people = parseReClubNuxt(html);
+      let source = 'ReClub';
+      if (!people.length) { people = parseReClubDom(html); source = 'halaman ReClub'; }
+      if (!people.length) {
+        if (!opts.silent) toast('Daftar nama tidak ditemukan di link tersebut.');
+        return null;
+      }
+      info.url = String(raw).trim();
+      info.target = target;
+      if (opts.auto !== undefined) info.auto = !!opts.auto;
+      const result = applyReClubPeople(people);
+      if (result.added) {
+        toast(`ReClub: ${result.added} nama baru ditambahkan${result.genderFilled ? `, ${result.genderFilled} gender terisi` : ''}.`);
+      } else if (!opts.silent) {
+        toast(`ReClub sudah sinkron (${result.total} nama).`);
+      }
+      return { source, ...result };
+    } finally {
+      reclubBusy = false;
+      renderReclubStatus();
+    }
+  }
+
+  async function importReClubNames() {
+    const input = $('reclub-url-input');
+    const raw = input?.value;
+    const target = reClubTargetUrl(raw);
+    if (!target) { toast('Tempel link ReClub, misalnya https://reclub.co/m/XXXXXX'); return; }
+    const info = reclubInfo();
+    info.url = String(raw).trim();
+    info.target = target;
+    info.auto = $('reclub-auto')?.checked !== false;
+    await refreshReClub({ url: raw, force: false, auto: info.auto });
+  }
+
+  function startReclubAutoRefresh() {
+    const info = reclubInfo();
+    const toggle = $('reclub-auto');
+    if (toggle) {
+      toggle.checked = info.auto !== false;
+      toggle.addEventListener('change', () => {
+        info.auto = toggle.checked;
+        saveState();
+        renderReclubStatus();
+        if (info.auto && info.url) refreshReClub({ silent: true, force: true });
+        toast(info.auto ? 'Auto-refresh ReClub aktif.' : 'Auto-refresh ReClub dimatikan.');
+      });
+    }
+    const refreshBtn = $('btn-reclub-refresh');
+    if (refreshBtn) refreshBtn.addEventListener('click', () => refreshReClub({ force: true }));
+
+    const urlInput = $('reclub-url-input');
+    if (urlInput) {
+      urlInput.addEventListener('input', () => {
+        clearTimeout(reclubUrlTimer);
+        const target = reClubTargetUrl(urlInput.value);
+        if (!target) return;
+        reclubUrlTimer = setTimeout(() => {
+          const current = reclubInfo();
+          if (current.target === target && current.lastAt) return;
+          importReClubNames();
+        }, 900);
+      });
+    }
+
+    renderReclubStatus();
+
+    setInterval(() => {
+      if (document.hidden || reclubBusy) return;
+      const current = reclubInfo();
+      if (!current.url || current.auto === false) return;
+      refreshReClub({ silent: true, force: true });
+    }, RECLUB_AUTO_MS);
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden || reclubBusy) return;
+      const current = reclubInfo();
+      if (!current.url || current.auto === false) return;
+      if (Date.now() - (current.lastAt || 0) < RECLUB_CACHE_MS) return;
+      refreshReClub({ silent: true, force: true });
+    });
+
+    if (info.url && info.auto !== false) refreshReClub({ silent: true, force: false });
   }
 
   function clampInt(value, min, max, fallback) {
@@ -1985,6 +2196,7 @@
       syncScoreModeUI();
       syncFormatUI();
       renderSetupCourtNames();
+      renderReclubStatus();
       return;
     }
     $('view-setup').classList.add('hidden');
@@ -2931,6 +3143,7 @@
   }
   render();
   renderAccountUI();
+  startReclubAutoRefresh();
 
   // ---------- Installable app (PWA) ----------
   if ('serviceWorker' in navigator) {
