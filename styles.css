@@ -89,6 +89,15 @@ select option { background: #162621; color: var(--text); }
 .add-player-row { display: flex; gap: 10px; margin-bottom: 10px; }
 .add-player-row input { flex: 1; }
 .add-player-row.compact { margin-bottom: 0; min-width: min(320px, 100%); }
+.add-player-row select { width: auto; min-width: 88px; flex: 0 0 auto; }
+.reclub-import { display: flex; gap: 10px; margin-bottom: 10px; }
+.reclub-import input { flex: 1; min-width: 0; }
+.gender-select { width: auto !important; min-width: 62px; padding: 6px 8px; border-radius: 9px; font-size: 0.82rem; flex: 0 0 auto; }
+.gender-badge {
+  display: inline-block; margin-left: 4px; padding: 1px 5px; border-radius: 6px; font-size: 0.68rem;
+  font-weight: 800; letter-spacing: 0.04em; color: var(--accent); background: rgba(215,255,63,0.12);
+  vertical-align: middle;
+}
 
 .btn {
   appearance: none; border: 1px solid transparent; border-radius: 12px; padding: 11px 16px;
@@ -226,8 +235,9 @@ select option { background: #162621; color: var(--text); }
   .app-shell { width: min(100% - 20px, 1240px); padding-top: 16px; }
   .panel, .tab-panel { padding: 18px; border-radius: 16px; }
   .form-grid { grid-template-columns: 1fr; }
-  .add-player-row { flex-direction: column; }
+  .add-player-row, .reclub-import { flex-direction: column; }
   .add-player-row.compact { min-width: 0; width: 100%; }
+  .add-player-row select, .reclub-import select { width: 100%; }
   .tab-bar { width: 100%; }
   .tab { flex: 1; padding: 10px 8px; font-size: 0.88rem; }
   .match-card { padding: 12px; }

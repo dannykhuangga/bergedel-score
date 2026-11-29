@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=12">
+  <link rel="stylesheet" href="styles.css?v=13">
 </head>
 <body>
   <div class="bg-orb orb-a"></div>
@@ -57,7 +57,9 @@
                 <span>Format permainan</span>
                 <select id="session-format">
                   <option value="americano">Americano - rotasi partner/lawan</option>
+                  <option value="mixamericano">Mix Americano - partner wajib M + F</option>
                   <option value="mexicano">Mexicano - pairing berdasarkan ranking</option>
+                  <option value="mixicano">Mixicano - Mexicano, partner wajib M + F</option>
                   <option value="king">King of The Hill - naik/turun court</option>
                 </select>
               </label>
@@ -104,12 +106,12 @@
               </label>
 
               <label class="field" id="field-americano-rounds">
-                <span>Jumlah ronde (Americano)</span>
+                <span>Jumlah ronde (Americano / Mix)</span>
                 <input id="session-rounds" type="number" min="1" max="50" value="6">
               </label>
 
               <label class="field" id="field-winner-gap">
-                <span>Jeda partner winner (Americano)</span>
+                <span>Jeda partner winner (Americano / Mix)</span>
                 <select id="session-winner-gap">
                   <option value="0">Ronde langsung berikutnya</option>
                   <option value="1" selected>Setelah jeda 1 ronde</option>
@@ -134,9 +136,18 @@
 
             <div class="add-player-row">
               <input id="player-name-input" type="text" placeholder="Nama pemain" maxlength="32">
+              <select id="player-gender-input" aria-label="Gender pemain">
+                <option value="">Gender</option>
+                <option value="M">M</option>
+                <option value="F">F</option>
+              </select>
               <button id="btn-add-player" class="btn btn-primary">Tambah</button>
             </div>
-            <p class="muted small" id="player-hint">Minimal 4 pemain untuk mulai. Kamu bisa tambah/istirahatkan pemain saat sesi berjalan.</p>
+            <div class="reclub-import">
+              <input id="reclub-url-input" type="url" placeholder="Tempel link ReClub: https://reclub.co/m/XXXXXX" aria-label="Link ReClub">
+              <button id="btn-import-reclub" class="btn btn-ghost btn-sm">Impor Nama</button>
+            </div>
+            <p class="muted small" id="player-hint">Minimal 4 pemain untuk mulai. Gender diisi manual atau otomatis dari link ReClub; bisa diedit di chip pemain. Format mix butuh minimal 2 M + 2 F.</p>
 
             <div id="setup-player-list" class="player-chips"></div>
 
@@ -206,7 +217,7 @@
           <div class="panel-head">
             <p class="eyebrow">Klasemen</p>
             <h3>Leaderboard</h3>
-            <p class="muted small">Poin dihitung dari skor tim di setiap match, ditambah kompensasi untuk pemain yang main lebih sedikit. M/S/K = menang/seri/kalah.</p>
+            <p class="muted small">Poin dihitung dari skor tim di setiap match, ditambah kompensasi untuk pemain yang main lebih sedikit. W/L/D = win/lose/draw.</p>
           </div>
           <div class="table-wrap">
             <table class="leaderboard-table">
@@ -215,7 +226,7 @@
                   <th>#</th>
                   <th>Pemain</th>
                   <th>Main</th>
-                  <th>M/S/K</th>
+                  <th>W/L/D</th>
                   <th>Poin</th>
                   <th>Selisih</th>
                 </tr>
@@ -234,6 +245,11 @@
             </div>
             <div class="add-player-row compact">
               <input id="session-player-input" type="text" placeholder="Nama pemain baru" maxlength="32">
+              <select id="session-player-gender-input" aria-label="Gender pemain baru">
+                <option value="">Gender</option>
+                <option value="M">M</option>
+                <option value="F">F</option>
+              </select>
               <button id="btn-add-session-player" class="btn btn-primary btn-sm">Tambah</button>
             </div>
           </div>
@@ -402,6 +418,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="app.js?v=12"></script>
+  <script src="app.js?v=13"></script>
 </body>
 </html>

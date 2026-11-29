@@ -30,11 +30,71 @@
       label: 'Mexicano',
       note: 'Ronde 1 acak. Ronde berikutnya dipasangkan berdasarkan ranking: grup 4 pemain per court, dipasangkan 1&4 vs 2&3 agar lebih seimbang.'
     },
+    mixamericano: {
+      label: 'Mix Americano',
+      note: 'Americano dengan partner wajib 1 pria + 1 wanita. Gender bisa diisi manual atau diimpor dari link ReClub. Rotasi dan winner cross-partner tetap berlaku.'
+    },
+    mixicano: {
+      label: 'Mixicano',
+      note: 'Mixicano/Mexicano dengan partner wajib 1 pria + 1 wanita. Grup dan lawan tetap berbasis ranking, tapi setiap pasangan campur.'
+    },
     king: {
       label: 'King of The Hill',
       note: 'Pemenang naik ke court lebih tinggi, yang kalah turun. Court 1 adalah court tertinggi. Partner diacak ulang tiap ronde.'
     }
   };
+
+  const isAmericanoFamily = (fmt) => fmt === 'americano' || fmt === 'mixamericano';
+  const isMexicanoFamily = (fmt) => fmt === 'mexicano' || fmt === 'mixicano';
+  const isMixedFormat = (fmt) => fmt === 'mixamericano' || fmt === 'mixicano';
+  const modeIsMixed = (mode) => typeof mode === 'string' && mode.endsWith('-mixed');
+  const modeBase = (mode) => String(mode || '').replace(/-mixed$/, '');
+  const formatMode = (session, base) => (isMixedFormat(session?.format) ? `${base}-mixed` : base);
+
+  function normalizeGender(value) {
+    const g = String(value || '').trim().toUpperCase();
+    if (g === 'M' || g === 'MALE' || g === 'PRIA' || g === 'LAKI-LAKI') return 'M';
+    if (g === 'F' || g === 'FEMALE' || g === 'WANITA' || g === 'PEREMPUAN') return 'F';
+    return '';
+  }
+
+  function genderMapFor(session) {
+    const map = new Map();
+    for (const p of (session?.players || [])) map.set(p.id, normalizeGender(p.gender));
+    return map;
+  }
+
+  function teamIsMixed(genderMap, ids) {
+    if (!Array.isArray(ids) || ids.length !== 2) return false;
+    const a = genderMap?.get(ids[0]);
+    const b = genderMap?.get(ids[1]);
+    return (a === 'M' && b === 'F') || (a === 'F' && b === 'M');
+  }
+
+  function quadIsPairable(genderMap, ids) {
+    if (!Array.isArray(ids) || ids.length !== 4) return false;
+    const genders = ids.map(id => genderMap?.get(id));
+    return genders.filter(g => g === 'M').length === 2 && genders.filter(g => g === 'F').length === 2;
+  }
+
+  function setupGenderKey(name) { return String(name || '').trim().toLowerCase(); }
+  function getSetupGenders() { return (state._setupGenders && typeof state._setupGenders === 'object') ? state._setupGenders : {}; }
+  function setSetupGenders(map) { state._setupGenders = map || {}; }
+  function getSetupGender(name) { return normalizeGender(getSetupGenders()[setupGenderKey(name)]); }
+  function setSetupGender(name, gender) {
+    const key = setupGenderKey(name);
+    if (!key) return;
+    const map = getSetupGenders();
+    const g = normalizeGender(gender);
+    if (g) map[key] = g;
+    else delete map[key];
+    setSetupGenders(map);
+  }
+  function removeSetupGender(name) {
+    const map = getSetupGenders();
+    delete map[setupGenderKey(name)];
+    setSetupGenders(map);
+  }
 
   const $ = (id) => document.getElementById(id);
   const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
@@ -46,7 +106,7 @@
   let wheelRotation = 0;
   let spinAnim = null;
   let spinning = false;
-  let sync = { app: null, db: null, auth: null, authUnsub: null, personalRef: null, ref: null, sessionId: null, enabled: false, applyingRemote: false, ready: false };
+  let sync = { app: null, db: null, auth: null, authUnsub: null, personalRef: null, ref: null, sessionId: null, enabled: false, applyingRemote: false, ready: false, selfTokens: new Set() };
   let currentUser = null;
   let mySessions = [];
 
@@ -164,7 +224,7 @@
   }
 
   function winnerGapFor(session) {
-    if (!session || session.format !== 'americano') return 0;
+    if (!session || !isAmericanoFamily(session.format)) return 0;
     return Math.max(0, Math.min(3, Number(session.winnerGap ?? 1) || 0));
   }
 
@@ -186,6 +246,7 @@
 
   // Pemenang court berpasangan silang: A&B menang court 1, C&D menang court 2
   // → A&C dan B&D jadi partner di ronde yang ditentukan jedanya.
+  // Untuk format mix, lawan jenisnya yang dipasangkan supaya tetap M+F.
   function winnerPairsForRound(session, targetIdx) {
     const gap = winnerGapFor(session);
     const srcIdx = targetIdx - gap - 1;
@@ -196,33 +257,48 @@
     const winners = src.matches
       .map(m => matchWinnerTeam(m, session))
       .filter(t => t && t.length === 2 && t.every(id => activeIds.has(id)));
+    const mixed = isMixedFormat(session.format);
+    const gm = mixed ? genderMapFor(session) : null;
     const pairs = [];
     for (let i = 0; i + 1 < winners.length; i += 2) {
-      const a = shuffle(winners[i]);
-      const b = shuffle(winners[i + 1]);
-      pairs.push([a[0], b[0]], [a[1], b[1]]);
+      const a = winners[i], b = winners[i + 1];
+      if (mixed) {
+        const aM = a.find(id => gm.get(id) === 'M') || a[0];
+        const aF = a.find(id => gm.get(id) === 'F') || a[1];
+        const bM = b.find(id => gm.get(id) === 'M') || b[0];
+        const bF = b.find(id => gm.get(id) === 'F') || b[1];
+        const crossed = shuffle([[aM, bF], [aF, bM]]);
+        pairs.push(...crossed);
+      } else {
+        const sa = shuffle(a);
+        const sb = shuffle(b);
+        pairs.push([sa[0], sb[0]], [sa[1], sb[1]]);
+      }
     }
     if (winners.length % 2 === 1) pairs.push(winners[winners.length - 1].slice());
-    return pairs;
+    return mixed ? pairs.filter(p => teamIsMixed(gm, p)) : pairs;
   }
 
   function partnerUnitsForRound(session, targetIdx) {
     const activeIds = new Set(activePlayers(session).map(p => p.id));
     const fixed = activeFixedPairs(session);
     const fixedOwners = new Set(fixed.flat());
+    const mixed = isMixedFormat(session?.format);
+    const gm = mixed ? genderMapFor(session) : null;
     const seen = new Set();
     const units = [];
     const add = pair => {
       if (!Array.isArray(pair) || pair.length !== 2) return;
       const [a, b] = pair;
       if (!activeIds.has(a) || !activeIds.has(b) || a === b) return;
+      if (mixed && !teamIsMixed(gm, [a, b])) return;
       const key = [a, b].sort().join('|');
       if (seen.has(key)) return;
       seen.add(key);
       units.push([a, b]);
     };
     fixed.forEach(add);
-    if (session.format === 'americano') {
+    if (isAmericanoFamily(session?.format)) {
       winnerPairsForRound(session, targetIdx).forEach(pair => {
         if (fixedOwners.has(pair[0]) || fixedOwners.has(pair[1])) return;
         add(pair);
@@ -327,10 +403,16 @@
     if (!sync.enabled || !sync.ready || !sync.sessionId || sync.applyingRemote) return;
     if (!state.session) return;
     try {
+      // Token unik supaya echo dari write kita sendiri tidak merender ulang
+      // kartu skor (yang bisa menghilangkan fokus saat mengetik).
+      const pushToken = uid();
+      sync.selfTokens.add(pushToken);
+      if (sync.selfTokens.size > 60) sync.selfTokens.delete(sync.selfTokens.values().next().value);
       sync.db.ref('sessions/' + sync.sessionId).set({
         session: state.session,
         spin: state.spin,
-        updatedAt: Date.now()
+        updatedAt: Date.now(),
+        pushToken
       });
     } catch (e) { console.error(e); }
   }
@@ -346,6 +428,13 @@
       if (!val || !val.session) {
         // if we have local session with same id, push it
         if (state.session && state.session.sharedId === id) pushSession();
+        return;
+      }
+      // Echo dari perangkat ini sudah tersimpan lokal; jangan timpa state yang
+      // mungkin sudah berubah, dan jangan render ulang saat sedang mengetik.
+      if (val.pushToken && sync.selfTokens.has(val.pushToken)) {
+        sync.selfTokens.delete(val.pushToken);
+        syncStatus('Sinkron aktif. Link ini bisa dipakai bareng.');
         return;
       }
       sync.applyingRemote = true;
@@ -613,7 +702,7 @@
 
   function syncFormatUI() {
     const fmt = $('session-format').value;
-    const showRounds = fmt === 'americano';
+    const showRounds = isAmericanoFamily(fmt);
     $('field-americano-rounds').classList.toggle('hidden', !showRounds);
     $('field-winner-gap').classList.toggle('hidden', !showRounds);
   }
@@ -670,15 +759,25 @@
     state._setupPlayers = players;
   }
 
+  function genderOptionsHtml(selected) {
+    const g = normalizeGender(selected);
+    return [
+      `<option value="" ${g ? '' : 'selected'}>-</option>`,
+      `<option value="M" ${g === 'M' ? 'selected' : ''}>M</option>`,
+      `<option value="F" ${g === 'F' ? 'selected' : ''}>F</option>`
+    ].join('');
+  }
+
   function renderSetupPlayers() {
     const list = getSetupPlayers();
     $('player-count').textContent = String(list.length);
     const wrap = $('setup-player-list');
     wrap.innerHTML = '';
     list.forEach((name, idx) => {
+      const g = getSetupGender(name);
       const chip = document.createElement('div');
       chip.className = 'player-chip';
-      chip.innerHTML = `<span>${escapeHtml(name)}</span><button class="chip-remove" data-idx="${idx}" title="Hapus">&times;</button>`;
+      chip.innerHTML = `<span>${escapeHtml(name)}</span><select class="gender-select" data-setup-gender="${idx}" title="Gender pemain">${genderOptionsHtml(g)}</select><button class="chip-remove" data-idx="${idx}" title="Hapus">&times;</button>`;
       wrap.appendChild(chip);
     });
     renderSetupPairs();
@@ -691,17 +790,22 @@
     const list = getSetupPlayers();
     if (list.some(n => n.toLowerCase() === name.toLowerCase())) { toast('Nama pemain sudah ada.'); return; }
     list.push(name);
+    setSetupGenders(Object.assign(getSetupGenders(), { [setupGenderKey(name)]: normalizeGender($('player-gender-input')?.value) }));
     setSetupPlayers(list);
     input.value = '';
     input.focus();
     renderSetupPlayers();
+    saveState();
   }
 
   function removeSetupPlayer(idx) {
     const list = getSetupPlayers();
+    const removed = list[idx];
     list.splice(idx, 1);
+    if (removed) removeSetupGender(removed);
     setSetupPlayers(list);
     renderSetupPlayers();
+    saveState();
   }
 
   function getSetupPairs() { return Array.isArray(state._setupPairs) ? state._setupPairs : []; }
@@ -713,11 +817,19 @@
     const names = getSetupPlayers();
     if (!a || !b || a === b) { toast('Pilih dua pemain berbeda.'); return; }
     if (!names.includes(a) || !names.includes(b)) { toast('Pemain belum terdaftar.'); return; }
+    if (isMixedFormat($('session-format').value)) {
+      const ga = getSetupGender(a), gb = getSetupGender(b);
+      if (!ga || !gb || ga === gb) {
+        toast('Format mix butuh pasangan M + F. Isi gender kedua pemain.');
+        return;
+      }
+    }
     const pairs = getSetupPairs();
     if (pairs.some(p => p.includes(a) || p.includes(b))) { toast('Pemain sudah masuk pasangan lain.'); return; }
     pairs.push([a, b]);
     setSetupPairs(pairs);
     renderSetupPlayers();
+    saveState();
     toast(`${a} + ${b} dikunci sebagai pasangan.`);
   }
 
@@ -736,7 +848,10 @@
     $('setup-pair-count').textContent = String(pairs.length);
     const aSel = $('setup-pair-a'), bSel = $('setup-pair-b');
     const oldA = aSel.value, oldB = bSel.value;
-    const options = names.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+    const options = names.map(n => {
+      const g = getSetupGender(n);
+      return `<option value="${escapeHtml(n)}">${escapeHtml(n)}${g ? ` (${g})` : ''}</option>`;
+    }).join('');
     aSel.innerHTML = '<option value="">Pilih pemain A...</option>' + options;
     bSel.innerHTML = '<option value="">Pilih pemain B...</option>' + options;
     if (names.includes(oldA)) aSel.value = oldA;
@@ -749,6 +864,134 @@
       chip.innerHTML = `<span>${escapeHtml(p[0])} + ${escapeHtml(p[1])}</span><button class="chip-remove" data-remove-setup-pair="${idx}" title="Lepas pasangan">&times;</button>`;
       list.appendChild(chip);
     });
+  }
+
+  function reClubTargetUrl(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return '';
+    let m = s.match(/reclub\.co\/(?:[a-z]{2}\/)?m\/([A-Za-z0-9]+)/i);
+    if (m) return `https://reclub.co/m/${m[1]}`;
+    m = s.match(/discover\.reclub\.co\/meet\/([A-Za-z0-9]+)/i);
+    if (m) return `https://discover.reclub.co/meet/${m[1]}`;
+    m = s.match(/reclub\.co\/meet\/([A-Za-z0-9]+)/i);
+    if (m) return `https://discover.reclub.co/meet/${m[1]}`;
+    return '';
+  }
+
+  async function fetchReClubHtml(target) {
+    const encoded = encodeURIComponent(target);
+    const encodedHttp = encodeURIComponent(target.replace(/^https:\/\//, 'http://'));
+    const bare = target.replace(/^https?:\/\//, '');
+    const urls = [
+      `https://api.allorigins.win/raw?url=${encoded}`,
+      `https://api.allorigins.win/raw?url=${encodedHttp}`,
+      `https://api.codetabs.com/v1/proxy?quest=${encoded}`,
+      `https://r.jina.ai/http://${bare}`,
+      `https://api.allorigins.win/raw?url=${encoded}`
+    ];
+    for (const url of urls) {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 15000);
+        try {
+          const res = await fetch(url, { cache: 'no-store', signal: controller.signal });
+          if (!res.ok) continue;
+          const text = await res.text();
+          if (text && text.length > 200) return text;
+        } catch {}
+        finally { clearTimeout(timer); }
+      }
+    }
+    return '';
+  }
+
+  function nuxtResolve(data, value, depth = 0) {
+    if (depth > 10) return '';
+    if (typeof value === 'number') {
+      if (!Number.isInteger(value) || value < 0 || !Object.prototype.hasOwnProperty.call(data, value)) return '';
+      return nuxtResolve(data, data[value], depth + 1);
+    }
+    if (Array.isArray(value)) {
+      if (['Reactive', 'ShallowReactive', 'Ref'].includes(value[0])) return nuxtResolve(data, value[1], depth + 1);
+      return value.map(v => nuxtResolve(data, v, depth + 1));
+    }
+    if (value && typeof value === 'object') {
+      const out = {};
+      for (const [k, v] of Object.entries(value)) out[k] = nuxtResolve(data, v, depth + 1);
+      return out;
+    }
+    return value;
+  }
+
+  function cleanReClubName(value) {
+    const name = String(value || '').replace(/\s+/g, ' ').trim().slice(0, 32);
+    if (!name || /more players|^\+|\S@\S/.test(name)) return '';
+    return name;
+  }
+
+  function parseReClubNuxt(html) {
+    const match = String(html).match(/<script[^>]*id="__NUXT_DATA__"[^>]*>([\s\S]*?)<\/script>/i);
+    if (!match) return [];
+    let data;
+    try { data = JSON.parse(match[1]); } catch { return []; }
+    if (!Array.isArray(data)) return [];
+    const out = [];
+    for (const item of data) {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+      if (!Object.prototype.hasOwnProperty.call(item, 'userId')) continue;
+      if (!Object.prototype.hasOwnProperty.call(item, 'name') || !Object.prototype.hasOwnProperty.call(item, 'gender')) continue;
+      const name = cleanReClubName(nuxtResolve(data, item.name));
+      if (!name) continue;
+      out.push({ name, gender: normalizeGender(nuxtResolve(data, item.gender)) });
+    }
+    return out;
+  }
+
+  function parseReClubDom(html) {
+    if (typeof DOMParser === 'undefined') return [];
+    const doc = new DOMParser().parseFromString(String(html), 'text/html');
+    const heading = Array.from(doc.querySelectorAll('h2,h3')).find(el => /who.?s joining/i.test(el.textContent || ''));
+    if (!heading) return [];
+    const section = heading.closest('section') || heading.parentElement;
+    const rows = Array.from(section.querySelectorAll('div')).filter(el => {
+      const cls = String(el.className || '');
+      return cls.includes('text-xs') && cls.includes('font-semibold');
+    });
+    return rows.map(el => ({ name: cleanReClubName(el.textContent), gender: '' })).filter(p => p.name);
+  }
+
+  async function importReClubNames() {
+    const input = $('reclub-url-input');
+    const target = reClubTargetUrl(input?.value);
+    if (!target) { toast('Tempel link ReClub, misalnya https://reclub.co/m/XXXXXX'); return; }
+    toast('Mengambil daftar pemain dari ReClub...');
+    const html = await fetchReClubHtml(target);
+    if (!html) { toast('Gagal mengambil halaman ReClub. Coba link /m/ atau periksa koneksi.'); return; }
+    let people = parseReClubNuxt(html);
+    let source = 'ReClub';
+    if (!people.length) { people = parseReClubDom(html); source = 'halaman ReClub'; }
+    if (!people.length) { toast('Daftar nama tidak ditemukan di link tersebut.'); return; }
+
+    const unique = new Map();
+    for (const p of people) {
+      const key = setupGenderKey(p.name);
+      if (!key) continue;
+      if (!unique.has(key)) unique.set(key, p);
+      else if (p.gender && !unique.get(key).gender) unique.get(key).gender = p.gender;
+    }
+    const names = getSetupPlayers();
+    const genders = getSetupGenders();
+    let added = 0, genderFilled = 0;
+    for (const p of unique.values()) {
+      if (!names.some(n => setupGenderKey(n) === setupGenderKey(p.name))) { names.push(p.name); added++; }
+      if (p.gender && !genders[setupGenderKey(p.name)]) { genders[setupGenderKey(p.name)] = p.gender; genderFilled++; }
+    }
+    setSetupPlayers(names);
+    setSetupGenders(genders);
+    renderSetupPlayers();
+    saveState();
+    if (input) input.value = '';
+    toast(`Import dari ${source}: ${added} nama baru, ${genderFilled} gender terisi. Gender bisa diedit manual.`);
   }
 
   function clampInt(value, min, max, fallback) {
@@ -803,12 +1046,23 @@
     const courtNames = readCourtNameInputs($('setup-court-names'));
     const names = getSetupPlayers();
     if (names.length < 4) { toast('Minimal 4 pemain untuk mulai sesi.'); return; }
+    if (isMixedFormat(format)) {
+      const genders = names.map(n => getSetupGender(n));
+      const men = genders.filter(g => g === 'M').length;
+      const women = genders.filter(g => g === 'F').length;
+      if (men < 2 || women < 2) {
+        toast('Mix butuh minimal 2 pria dan 2 wanita. Isi gender pemain di daftar.');
+        return;
+      }
+    }
 
-    const players = names.map(n => ({ id: uid(), name: n, active: true }));
+    const players = names.map(n => ({ id: uid(), name: n, gender: getSetupGender(n), active: true }));
     const nameToId = new Map(players.map(p => [p.name, p.id]));
+    const gm = genderMapFor({ players });
     const fixedPairs = getSetupPairs()
       .map(p => ({ id: uid(), playerIds: [nameToId.get(p[0]), nameToId.get(p[1])] }))
-      .filter(p => p.playerIds.every(Boolean));
+      .filter(p => p.playerIds.every(Boolean))
+      .filter(p => !isMixedFormat(format) || teamIsMixed(gm, p.playerIds));
     const session = {
       id: uid(),
       name,
@@ -819,8 +1073,8 @@
       fixedPairs,
       courts,
       courtNames,
-      winnerGap: format === 'americano' ? winnerGap : 0,
-      plannedRounds: format === 'americano' ? roundsCount : null,
+      winnerGap: isAmericanoFamily(format) ? winnerGap : 0,
+      plannedRounds: isAmericanoFamily(format) ? roundsCount : null,
       players,
       rounds: [],
       ownerUid: currentUser?.uid || null,
@@ -831,7 +1085,7 @@
     state.session = session;
     state.ui.tab = 'matches';
     state.ui.viewingRound = 0;
-    const initialRounds = format === 'americano' ? roundsCount : 1;
+    const initialRounds = isAmericanoFamily(format) ? roundsCount : 1;
     for (let i = 0; i < initialRounds; i++) {
       if (!generateNextRound(session, { silent: true })) break;
     }
@@ -982,12 +1236,26 @@
     let matches = [];
     let sitOutIds = [];
 
-    if (session.format === 'americano') {
+    if (isMixedFormat(session.format)) {
+      const gm = genderMapFor(session);
+      const men = players.filter(id => gm.get(id) === 'M').length;
+      const women = players.filter(id => gm.get(id) === 'F').length;
+      if (men < 2 || women < 2) {
+        if (!opts.silent) toast('Format mix butuh minimal 2 pria dan 2 wanita aktif.');
+        return false;
+      }
+    }
+
+    if (isAmericanoFamily(session.format)) {
       ({ matches, sitOutIds } = generateAmericano(session, players));
-    } else if (session.format === 'mexicano') {
+    } else if (isMexicanoFamily(session.format)) {
       ({ matches, sitOutIds } = generateMexicano(session, players));
     } else {
       ({ matches, sitOutIds } = generateKing(session, players));
+    }
+    if (!matches.length) {
+      if (!opts.silent) toast('Tidak ada court yang bisa dibuat dari pemain aktif.');
+      return false;
     }
 
     session.rounds.push({ number: roundNum, matches, sitOutIds });
@@ -1012,11 +1280,20 @@
   }
 
   function generateAmericano(session, shuffledIds) {
+    const mixed = isMixedFormat(session.format);
+    const gm = mixed ? genderMapFor(session) : null;
     const n = shuffledIds.length;
-    const courtCount = Math.min(session.courts, Math.floor(n / 4));
+    let courtCount = Math.min(session.courts, Math.floor(n / 4));
+    if (mixed) {
+      const men = shuffledIds.filter(id => gm.get(id) === 'M').length;
+      const women = shuffledIds.filter(id => gm.get(id) === 'F').length;
+      courtCount = Math.min(courtCount, Math.floor(men / 2), Math.floor(women / 2));
+    }
+    if (courtCount < 1) return { matches: [], sitOutIds: shuffledIds.slice() };
     const usable = courtCount * 4;
     const counts = playCounts(session);
     const units = partnerUnitsForRound(session, session.rounds.length);
+    const mode = formatMode(session, 'americano');
 
     // Prioritize players with fewer games played; shuffle ties.
     const ranked = shuffledIds.slice().sort((a,b) => {
@@ -1024,7 +1301,7 @@
       if (da !== db) return da - db;
       return Math.random() - 0.5;
     });
-    const picked = selectWithFixedPairs(ranked, usable, units);
+    const picked = selectWithFixedPairs(ranked, usable, units, session);
     const playing = picked.playing;
     const sitOutIds = picked.sitOutIds.slice();
 
@@ -1032,15 +1309,16 @@
     const groups = [];
     let pool = playing.slice();
     while (pool.length >= 4 && groups.length < courtCount) {
-      const group = pickBestGroup(pool, history, units);
+      const group = pickBestGroup(pool, history, units, session, gm);
+      if (!group || group.length < 4) break;
       groups.push(group);
       pool = pool.filter(id => !group.includes(id));
     }
     while (pool.length >= 4 && groups.length < courtCount) {
       const group = pool.splice(0, 4);
-      groups.push(splitFourForMatch(group, history, units, 'americano'));
+      groups.push(splitFourForMatch(group, history, units, mode, gm));
     }
-    reconcilePairsInGroups(groups, units, history);
+    reconcilePairsInGroups(groups, units, history, session, gm);
 
     return { matches: buildMatchesFromGroups(groups, session), sitOutIds: sitOutIds.concat(pool) };
   }
@@ -1075,40 +1353,54 @@
     return counts;
   }
 
-  function selectWithFixedPairs(ordered, usable, units) {
-    const partner = new Map();
-    for (const [a, b] of units || []) { partner.set(a, b); partner.set(b, a); }
-    const queue = ordered.slice();
+  function selectWithFixedPairs(ordered, usable, units, session) {
+    const mixed = isMixedFormat(session?.format);
+    const gm = mixed ? genderMapFor(session) : null;
+    const needPerGender = Math.floor(usable / 2);
+    const available = new Set(ordered);
     const selected = [];
     const selectedSet = new Set();
-    const skipped = [];
-    while (selected.length < usable && queue.length) {
-      const id = queue.shift();
-      if (selectedSet.has(id)) continue;
-      const mate = partner.get(id);
-      if (mate && !selectedSet.has(mate)) {
-        if (selected.length + 2 <= usable && queue.includes(mate)) {
-          selected.push(id, mate);
-          selectedSet.add(id); selectedSet.add(mate);
-          queue.splice(queue.indexOf(mate), 1);
-        } else {
-          skipped.push(id);
-        }
-        continue;
-      }
+    let countM = 0, countF = 0;
+    const canTake = (g) => !mixed || (!!g && (g === 'M' ? countM < needPerGender : countF < needPerGender));
+    const take = (id) => {
       selected.push(id);
       selectedSet.add(id);
+      if (mixed) { if (gm.get(id) === 'M') countM++; else countF++; }
+    };
+    // Pasangan wajib (fixed/winner) dipilih lebih dulu supaya tidak kalah oleh
+    // prioritas play-count pemain yang sedang istirahat.
+    for (const [a, b] of shuffle(units || [])) {
+      if (!available.has(a) || !available.has(b)) continue;
+      if (selectedSet.has(a) || selectedSet.has(b)) continue;
+      if (selected.length + 2 > usable) continue;
+      if (mixed && (!teamIsMixed(gm, [a, b]) || countM >= needPerGender || countF >= needPerGender)) continue;
+      take(a); take(b);
     }
-    for (const id of skipped) {
+    for (const id of ordered) {
       if (selected.length >= usable) break;
-      const mate = partner.get(id);
-      if (mate && !selectedSet.has(mate)) continue;
-      if (!selectedSet.has(id)) { selected.push(id); selectedSet.add(id); }
+      if (selectedSet.has(id)) continue;
+      if (!canTake(mixed ? gm.get(id) : '')) continue;
+      take(id);
     }
     return { playing: selected, sitOutIds: ordered.filter(id => !selectedSet.has(id)) };
   }
 
-  function reconcilePairsInGroups(groups, units, history) {
+  function permutations4(arr) {
+    const out = [];
+    const used = new Array(arr.length).fill(false);
+    const cur = [];
+    const walk = () => {
+      if (cur.length === 4) { out.push(cur.slice()); return; }
+      for (let i = 0; i < arr.length; i++) {
+        if (used[i]) continue;
+        used[i] = true; cur.push(arr[i]); walk(); cur.pop(); used[i] = false;
+      }
+    };
+    walk();
+    return out;
+  }
+
+  function reconcilePairsInGroups(groups, units, history, session, gm) {
     const partner = new Map();
     for (const [a, b] of units || []) { partner.set(a, b); partner.set(b, a); }
     for (const [a, b] of units || []) {
@@ -1154,6 +1446,31 @@
       g[freeIdx] = b;
       g[ib] = other;
     }
+    // Format mix: setiap tim harus M+F. Cari permutasi terbaik yang tetap
+    // menjaga unit (fixed/winner) dalam satu sisi.
+    if (isMixedFormat(session?.format) && gm) {
+      const respectsUnits = (p) => (units || []).every(([a, b]) => {
+        if (!p.includes(a) || !p.includes(b)) return true;
+        const ia = p.indexOf(a), ib = p.indexOf(b);
+        return (ia < 2 && ib < 2) || (ia >= 2 && ib >= 2);
+      });
+      for (const g of groups) {
+        if (g.length < 4) continue;
+        if (teamIsMixed(gm, [g[0], g[1]]) && teamIsMixed(gm, [g[2], g[3]])) continue;
+        let best = null, bestScore = Infinity;
+        const seen = new Set();
+        for (const p of permutations4(g)) {
+          const key = p.join('|');
+          if (seen.has(key)) continue;
+          seen.add(key);
+          if (!teamIsMixed(gm, [p[0], p[1]]) || !teamIsMixed(gm, [p[2], p[3]])) continue;
+          if (!respectsUnits(p)) continue;
+          const score = history ? history.partner(p[0], p[1]) + history.partner(p[2], p[3]) : 0;
+          if (score < bestScore) { bestScore = score; best = p; }
+        }
+        if (best) for (let i = 0; i < 4; i++) g[i] = best[i];
+      }
+    }
     return groups;
   }
 
@@ -1187,39 +1504,55 @@
     return { courts, sitOut: leftovers };
   }
 
-  function rankPairingScore(t1, t2, history, mode, g) {
+  function rankPairingScore(t1, t2, history, mode, g, gm) {
+    const penalty = modeIsMixed(mode) && (!teamIsMixed(gm, t1) || !teamIsMixed(gm, t2)) ? 1000000 : 0;
     const partnerScore = history.partner(t1[0], t1[1]) + history.partner(t2[0], t2[1]);
     let oppScore = 0;
     for (const a of t1) for (const b of t2) oppScore += history.opponent(a, b);
-    if (mode === 'mexicano') {
+    if (modeBase(mode) === 'mexicano') {
       const rank = new Map(g.map((id, i) => [id, i + 1]));
       const balance = Math.abs((rank.get(t1[0]) + rank.get(t1[1])) - (rank.get(t2[0]) + rank.get(t2[1])));
-      return partnerScore * 12 + oppScore * 2 + balance;
+      return penalty + partnerScore * 12 + oppScore * 2 + balance;
     }
     // Americano: hindari pengulangan pasangan seminimal mungkin. Bobot besar
     // membuat split dengan pasangan baru selalu menang atas split yang mengulang.
-    return partnerScore * 1000 + oppScore;
+    return penalty + partnerScore * 1000 + oppScore;
   }
 
-  function splitFourForMatch(g, history, units, mode) {
-    const pairs = (units || []).filter(([a, b]) => g.includes(a) && g.includes(b));
+  function splitFourForMatch(g, history, units, mode, gm) {
+    const mixed = modeIsMixed(mode);
+    const base = modeBase(mode);
+    let pairs = (units || []).filter(([a, b]) => g.includes(a) && g.includes(b));
+    if (mixed) pairs = pairs.filter(p => teamIsMixed(gm, p));
     if (pairs.length >= 2) {
       return [...shuffle(pairs[0].slice()), ...shuffle(pairs[1].slice())];
     }
     if (pairs.length === 1) {
       const others = g.filter(id => !pairs[0].includes(id));
-      if (others.length === 2) return [...pairs[0], ...shuffle(others)];
+      if (others.length === 2 && (!mixed || teamIsMixed(gm, others))) {
+        return [...pairs[0], ...shuffle(others)];
+      }
     }
-    if (mode === 'king' || !history) return shuffle(g);
-    const splits = [
+    if (base === 'king' || !history) {
+      if (mixed && gm) {
+        const valid = permutations4(g).filter(p => teamIsMixed(gm, [p[0], p[1]]) && teamIsMixed(gm, [p[2], p[3]]));
+        if (valid.length) return valid[0];
+      }
+      return shuffle(g);
+    }
+    let splits = [
       [[g[0], g[1]], [g[2], g[3]]],
       [[g[0], g[2]], [g[1], g[3]]],
       [[g[0], g[3]], [g[1], g[2]]]
     ];
-    let best = mode === 'mexicano' ? splits[2] : splits[0];
+    if (mixed) {
+      const valid = splits.filter(([t1, t2]) => teamIsMixed(gm, t1) && teamIsMixed(gm, t2));
+      if (valid.length) splits = valid;
+    }
+    let best = base === 'mexicano' ? splits[splits.length - 1] : splits[0];
     let bestScore = Infinity;
     for (const [t1, t2] of splits) {
-      const score = rankPairingScore(t1, t2, history, mode, g);
+      const score = rankPairingScore(t1, t2, history, mode, g, gm);
       if (score < bestScore) { bestScore = score; best = [t1, t2]; }
     }
     return [...best[0], ...best[1]];
@@ -1235,36 +1568,66 @@
     return out;
   }
 
-  function pickBestGroup(pool, history, units) {
-    if (pool.length <= 4) return splitFourForMatch(pool, history, units, 'americano');
+  function pickBestGroup(pool, history, units, session, gm) {
+    const mode = formatMode(session, 'americano');
+    if (pool.length <= 4) return splitFourForMatch(pool, history, units, mode, gm);
     const arr = shuffle(pool);
-    let combos = arr.length <= 16
-      ? fourCombinations(arr)
-      : Array.from({ length: 600 }, () => shuffle(arr).slice(0, 4));
+    let combos;
+    if (modeIsMixed(mode)) {
+      const men = arr.filter(id => gm.get(id) === 'M');
+      const women = arr.filter(id => gm.get(id) === 'F');
+      combos = [];
+      if (men.length >= 2 && women.length >= 2) {
+        for (let i = 0; i < men.length - 1; i++) {
+          for (let j = i + 1; j < men.length; j++) {
+            for (let k = 0; k < women.length - 1; k++) {
+              for (let l = k + 1; l < women.length; l++) {
+                combos.push([men[i], men[j], women[k], women[l]]);
+              }
+            }
+          }
+        }
+      } else {
+        combos = [arr.slice(0, 4)];
+      }
+    } else {
+      combos = arr.length <= 16
+        ? fourCombinations(arr)
+        : Array.from({ length: 600 }, () => shuffle(arr).slice(0, 4));
+    }
     // Jika terlalu banyak kombinasi, ambil sebagian secara acak agar tetap ringan.
     if (combos.length > 1200) combos = shuffle(combos).slice(0, 1200);
     let best = null;
     let bestScore = Infinity;
     for (const combo of combos) {
-      const arranged = splitFourForMatch(combo, history, units, 'americano');
+      const arranged = splitFourForMatch(combo, history, units, mode, gm);
       const score = rankPairingScore(
         [arranged[0], arranged[1]],
         [arranged[2], arranged[3]],
         history,
-        'americano',
-        combo
+        mode,
+        combo,
+        gm
       ) + Math.random() * 0.001; // tie-break acak supaya tidak terlalu deterministik
       if (score < bestScore) { bestScore = score; best = arranged; }
     }
-    return best || splitFourForMatch(arr.slice(0, 4), history, units, 'americano');
+    return best || splitFourForMatch(arr.slice(0, 4), history, units, mode, gm);
   }
 
-  function bestPairingForFour(g, history, units) { return splitFourForMatch(g, history, units, 'americano'); }
-  function bestMexicanoPairing(g, history, units) { return splitFourForMatch(g, history, units, 'mexicano'); }
+  function bestPairingForFour(g, history, units, session, gm) { return splitFourForMatch(g, history, units, formatMode(session, 'americano'), gm); }
+  function bestMexicanoPairing(g, history, units, session, gm) { return splitFourForMatch(g, history, units, formatMode(session, 'mexicano'), gm); }
 
   function generateMexicano(session, shuffledIds) {
+    const mixed = isMixedFormat(session.format);
+    const gm = mixed ? genderMapFor(session) : null;
     const n = shuffledIds.length;
-    const courtCount = Math.min(session.courts, Math.floor(n / 4));
+    let courtCount = Math.min(session.courts, Math.floor(n / 4));
+    if (mixed) {
+      const men = shuffledIds.filter(id => gm.get(id) === 'M').length;
+      const women = shuffledIds.filter(id => gm.get(id) === 'F').length;
+      courtCount = Math.min(courtCount, Math.floor(men / 2), Math.floor(women / 2));
+    }
+    if (courtCount < 1) return { matches: [], sitOutIds: shuffledIds.slice() };
     const usable = courtCount * 4;
     const counts = playCounts(session);
     const history = pairHistory(session);
@@ -1281,17 +1644,29 @@
         return (counts.get(a)||0) - (counts.get(b)||0);
       });
     }
-    const units = activeFixedPairs(session);
-    const picked = selectWithFixedPairs(ordered, usable, units);
+    const units = mixed
+      ? activeFixedPairs(session).filter(p => teamIsMixed(gm, p))
+      : activeFixedPairs(session);
+    const picked = selectWithFixedPairs(ordered, usable, units, session);
     const playing = picked.playing;
     const sitOutIds = picked.sitOutIds.slice();
     const groups = [];
-    for (let i = 0; i < playing.length; i += 4) {
-      const g = playing.slice(i, i + 4);
-      if (g.length < 4) { sitOutIds.push(...g); continue; }
-      groups.push(bestMexicanoPairing(g, history, units));
+    if (mixed) {
+      const men = playing.filter(id => gm.get(id) === 'M');
+      const women = playing.filter(id => gm.get(id) === 'F');
+      for (let i = 0; i < courtCount; i++) {
+        const g = [...men.slice(i * 2, i * 2 + 2), ...women.slice(i * 2, i * 2 + 2)];
+        if (g.length < 4 || !quadIsPairable(gm, g)) { sitOutIds.push(...g); continue; }
+        groups.push(bestMexicanoPairing(g, history, units, session, gm));
+      }
+    } else {
+      for (let i = 0; i < playing.length; i += 4) {
+        const g = playing.slice(i, i + 4);
+        if (g.length < 4) { sitOutIds.push(...g); continue; }
+        groups.push(bestMexicanoPairing(g, history, units, session, gm));
+      }
     }
-    reconcilePairsInGroups(groups, units, history);
+    reconcilePairsInGroups(groups, units, history, session, gm);
     return { matches: buildMatchesFromGroups(groups, session), sitOutIds };
   }
 
@@ -1585,7 +1960,7 @@
     const modeLabel = (session.scoringMode || 'points') === 'tennis' ? `Tenis ${tennisFormatLabel(session)}` : `${session.pointsPerMatch} poin / match`;
     $('session-meta').textContent = FORMATS[session.format].label;
     const pairInfo = getFixedPairs(session).length ? ` • ${getFixedPairs(session).length} pasangan tetap` : '';
-    const winnerInfo = session.format === 'americano' ? ` • Winner jeda ${winnerGapFor(session)} ronde` : '';
+    const winnerInfo = isAmericanoFamily(session.format) ? ` • Winner jeda ${winnerGapFor(session)} ronde` : '';
     const role = isSessionOwner(session) ? ' • Host utama' : (isCoHost(session) ? ' • Host tambahan' : '');
     $('session-submeta').textContent = `${modeLabel} • ${session.courts} court • ${session.players.length} pemain terdaftar${pairInfo}${winnerInfo}${role}`;
     $('stat-round').textContent = String(session.rounds.length);
@@ -1612,14 +1987,20 @@
 
   function playerOptionsHtml(session, selectedId) {
     const placeholder = selectedId === '' ? '<option value="" selected disabled>Pilih pemain...</option>' : '';
-    return placeholder + session.players.map(p => `<option value="${p.id}" ${p.id === selectedId ? 'selected' : ''}>${escapeHtml(p.name)}${!p.active ? ' (istirahat)' : ''}</option>`).join('');
+    return placeholder + session.players.map(p => {
+      const g = normalizeGender(p.gender);
+      return `<option value="${p.id}" ${p.id === selectedId ? 'selected' : ''}>${escapeHtml(p.name)}${g ? ` (${g})` : ''}${!p.active ? ' (istirahat)' : ''}</option>`;
+    }).join('');
   }
 
   function renderMatchCard(session, round, roundIdx, m) {
     const t1Ids = m.team1.slice();
     const t2Ids = m.team2.slice();
-    const t1 = t1Ids.map(id => playerById(session, id)?.name || '?');
-    const t2 = t2Ids.map(id => playerById(session, id)?.name || '?');
+    const nameHtml = (id) => {
+      const p = playerById(session, id);
+      const g = normalizeGender(p?.gender);
+      return `${escapeHtml(p?.name || '?')}${g ? ` <span class="gender-badge">${g}</span>` : ''}`;
+    };
     const scoringMode = session.scoringMode || 'points';
     const complete = isMatchComplete(m, session);
     let t1win = false, t2win = false;
@@ -1633,8 +2014,8 @@
       else if ((t.games1 + t.games2) > 0) { t1win = t.games1 > t.games2; t2win = t.games2 > t.games1; }
       const winTarget = tennisTargetWins(session);
       const totalGames = tennisTotalGames(session);
-      input1Html = `<input class="score-input tennis-game-input" type="number" min="0" max="${totalGames}" inputmode="numeric" aria-label="Skor game team 1" data-round="${roundIdx}" data-match="${m.id}" data-team="1" data-scoretype="tennis" value="${t.games1}" placeholder="0">`;
-      input2Html = `<input class="score-input tennis-game-input" type="number" min="0" max="${totalGames}" inputmode="numeric" aria-label="Skor game team 2" data-round="${roundIdx}" data-match="${m.id}" data-team="2" data-scoretype="tennis" value="${t.games2}" placeholder="0">`;
+      input1Html = `<input class="score-input tennis-game-input" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Skor game team 1" data-round="${roundIdx}" data-match="${m.id}" data-team="1" data-scoretype="tennis" value="${t.games1}" placeholder="0">`;
+      input2Html = `<input class="score-input tennis-game-input" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Skor game team 2" data-round="${roundIdx}" data-match="${m.id}" data-team="2" data-scoretype="tennis" value="${t.games2}" placeholder="0">`;
       hintHtml = `<div class="score-hint">${tennisFormatLabel(session)} • Isi satu sisi, sisi lawan otomatis jadi sisa ${totalGames} game (boleh 4-1).</div>`;
     } else {
       const s1 = m.score1 === '' ? '' : Number(m.score1);
@@ -1642,8 +2023,8 @@
       t1win = complete && Number(s1) > Number(s2);
       t2win = complete && Number(s2) > Number(s1);
       const pointTarget = Number(session.pointsPerMatch) || 21;
-      input1Html = `<input class="score-input" type="number" min="0" max="${pointTarget}" inputmode="numeric" aria-label="Skor team 1" data-round="${roundIdx}" data-match="${m.id}" data-team="1" value="${m.score1 === '' ? '' : escapeHtml(m.score1)}" placeholder="0">`;
-      input2Html = `<input class="score-input" type="number" min="0" max="${pointTarget}" inputmode="numeric" aria-label="Skor team 2" data-round="${roundIdx}" data-match="${m.id}" data-team="2" value="${m.score2 === '' ? '' : escapeHtml(m.score2)}" placeholder="0">`;
+      input1Html = `<input class="score-input" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Skor team 1" data-round="${roundIdx}" data-match="${m.id}" data-team="1" value="${m.score1 === '' ? '' : escapeHtml(m.score1)}" placeholder="0">`;
+      input2Html = `<input class="score-input" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Skor team 2" data-round="${roundIdx}" data-match="${m.id}" data-team="2" value="${m.score2 === '' ? '' : escapeHtml(m.score2)}" placeholder="0">`;
       hintHtml = `<div class="score-hint">Target ${pointTarget} poin total. Isi satu sisi, sisi lawan otomatis jadi sisa target.</div>`;
     }
 
@@ -1677,9 +2058,9 @@
         <div class="match-status ${complete ? 'done' : 'pending'}">${complete ? 'Selesai' : 'Belum skor'}</div>
       </div>
       <div class="match-body">
-        <div class="team ${t1win ? 'winner' : ''}"><div class="team-score">${input1Html}</div><div class="team-names"><span class="player-name-swap" data-swap-toggle="${swapKey}" data-swap-player="${t1Ids[0]}" title="Klik untuk ganti pemain">${escapeHtml(t1[0])}</span><span class="player-name-swap" data-swap-toggle="${swapKey}" data-swap-player="${t1Ids[1]}" title="Klik untuk ganti pemain">${escapeHtml(t1[1])}</span></div></div>
+        <div class="team ${t1win ? 'winner' : ''}"><div class="team-score">${input1Html}</div><div class="team-names"><span class="player-name-swap" data-swap-toggle="${swapKey}" data-swap-player="${t1Ids[0]}" title="Klik untuk ganti pemain">${nameHtml(t1Ids[0])}</span><span class="player-name-swap" data-swap-toggle="${swapKey}" data-swap-player="${t1Ids[1]}" title="Klik untuk ganti pemain">${nameHtml(t1Ids[1])}</span></div></div>
         <div class="vs">VS</div>
-        <div class="team ${t2win ? 'winner' : ''}"><div class="team-names"><span class="player-name-swap" data-swap-toggle="${swapKey}" data-swap-player="${t2Ids[0]}" title="Klik untuk ganti pemain">${escapeHtml(t2[0])}</span><span class="player-name-swap" data-swap-toggle="${swapKey}" data-swap-player="${t2Ids[1]}" title="Klik untuk ganti pemain">${escapeHtml(t2[1])}</span></div><div class="team-score">${input2Html}</div></div>
+        <div class="team ${t2win ? 'winner' : ''}"><div class="team-names"><span class="player-name-swap" data-swap-toggle="${swapKey}" data-swap-player="${t2Ids[0]}" title="Klik untuk ganti pemain">${nameHtml(t2Ids[0])}</span><span class="player-name-swap" data-swap-toggle="${swapKey}" data-swap-player="${t2Ids[1]}" title="Klik untuk ganti pemain">${nameHtml(t2Ids[1])}</span></div><div class="team-score">${input2Html}</div></div>
       </div>
       ${hintHtml}
       ${swapHtml}
@@ -1712,7 +2093,7 @@
     const container = $('matches-container');
     const allContainer = $('all-rounds-container');
     const sitout = $('sitout-container');
-    const isAmericanoAll = session.format === 'americano';
+    const isAmericanoAll = isAmericanoFamily(session.format);
 
     $('btn-prev-round').classList.toggle('hidden', isAmericanoAll);
     $('btn-next-round').classList.toggle('hidden', isAmericanoAll);
@@ -1790,7 +2171,7 @@
         <td class="rank ${i < 3 ? 'top' : ''}">${i + 1}</td>
         <td class="player-cell">${escapeHtml(s.name)}${!s.active ? ' <span class="muted small">(istirahat)</span>' : ''}</td>
         <td>${s.played}</td>
-        <td>${s.wins}/${s.draws}/${s.losses}</td>
+        <td>${s.wins}/${s.losses}/${s.draws}</td>
         <td><strong>${s.points}</strong>${s.comp ? ` <span class="muted small">(+${s.comp})</span>` : ''}</td>
         <td class="${diffClass}">${diffText}</td>
       `;
@@ -1803,7 +2184,10 @@
     $('fixed-pair-count').textContent = String(pairs.length);
     const aSel = $('pair-player-a'), bSel = $('pair-player-b');
     const oldA = aSel.value, oldB = bSel.value;
-    const options = session.players.map(p => `<option value="${p.id}">${escapeHtml(p.name)}${p.active ? '' : ' (istirahat)'}</option>`).join('');
+    const options = session.players.map(p => {
+      const g = normalizeGender(p.gender);
+      return `<option value="${p.id}">${escapeHtml(p.name)}${g ? ` (${g})` : ''}${p.active ? '' : ' (istirahat)'}</option>`;
+    }).join('');
     aSel.innerHTML = '<option value="">Pilih pemain A...</option>' + options;
     bSel.innerHTML = '<option value="">Pilih pemain B...</option>' + options;
     if (session.players.some(p => p.id === oldA)) aSel.value = oldA;
@@ -1894,6 +2278,7 @@
           <span class="pill ${p.active ? 'active' : 'sitout'}">${p.active ? 'Aktif' : 'Istirahat'}</span>
         </div>
         <div class="session-player-actions">
+          <select class="gender-select" data-session-gender="${p.id}" title="Gender pemain">${genderOptionsHtml(p.gender)}</select>
           <button class="btn btn-ghost btn-sm" data-action="toggle-player" data-id="${p.id}">${p.active ? 'Istirahatkan' : 'Aktifkan'}</button>
           <button class="btn btn-danger btn-sm" data-action="remove-player" data-id="${p.id}">Hapus</button>
         </div>
@@ -1903,6 +2288,36 @@
   }
 
   // ---------- Events / actions ----------
+  function scoreInputSelector(roundIdx, matchId, team, isTennis) {
+    return `.score-input[data-round="${roundIdx}"][data-match="${matchId}"][data-team="${team}"]${isTennis ? '[data-scoretype="tennis"]' : ':not([data-scoretype="tennis"])'}`;
+  }
+
+  function updateScoreUI(session, roundIdx, matchId, isTennis) {
+    const selector = (team) => scoreInputSelector(roundIdx, matchId, team, isTennis);
+    const inputs = Array.from(document.querySelectorAll(selector('1'))).concat(Array.from(document.querySelectorAll(selector('2'))));
+    const match = session.rounds[roundIdx]?.matches.find(m => m.id === matchId);
+    if (!match) return;
+    const { s1, s2 } = matchScores(match, session);
+    const values = { '1': s1, '2': s2 };
+    inputs.forEach(input => {
+      const val = values[input.dataset.team];
+      input.value = (val === '' || val === undefined || val === null) ? '' : String(val);
+    });
+    const complete = isMatchComplete(match, session);
+    const winner = complete && s1 > s2 ? 1 : complete && s2 > s1 ? 2 : 0;
+    const cards = new Set(inputs.map(i => i.closest('.match-card')).filter(Boolean));
+    cards.forEach(card => {
+      const status = card.querySelector('.match-status');
+      if (status) {
+        status.textContent = complete ? 'Selesai' : 'Belum skor';
+        status.className = `match-status ${complete ? 'done' : 'pending'}`;
+      }
+      const teams = card.querySelectorAll('.team');
+      if (teams[0]) teams[0].classList.toggle('winner', winner === 1);
+      if (teams[1]) teams[1].classList.toggle('winner', winner === 2);
+    });
+  }
+
   function onScoreInput(e) {
     const t = e.target;
     if (!t.classList.contains('score-input')) return;
@@ -1915,38 +2330,32 @@
     if (!round) return;
     const match = round.matches.find(m => m.id === matchId);
     if (!match) return;
-    const raw = t.value;
     const isTennis = t.dataset.scoretype === 'tennis';
     const target = isTennis ? tennisTotalGames(session) : (Number(session.pointsPerMatch) || 21);
+    const digits = String(t.value || '').replace(/\D/g, '').slice(0, String(target).length);
+    if (digits !== t.value) t.value = digits;
+    const val = digits === '' ? '' : Math.max(0, Math.min(target, parseInt(digits, 10) || 0));
     if (isTennis) {
       const ten = ensureTennisMatch(match);
       ten.p1 = 0; ten.p2 = 0; // direct game score entry resets point-by-point state
-      if (raw === '') {
+      if (val === '') {
         ten.games1 = 0; ten.games2 = 0;
       } else {
-        const val = Math.max(0, Math.min(target, parseInt(raw, 10) || 0));
         if (team === '1') { ten.games1 = val; ten.games2 = target - val; }
         else { ten.games2 = val; ten.games1 = target - val; }
       }
+    } else if (val === '') {
+      match.score1 = ''; match.score2 = '';
+    } else if (team === '1') {
+      match.score1 = val; match.score2 = target - val;
     } else {
-      if (raw === '') {
-        match.score1 = ''; match.score2 = '';
-      } else {
-        const val = Math.max(0, Math.min(target, parseInt(raw, 10) || 0));
-        if (team === '1') { match.score1 = val; match.score2 = target - val; }
-        else { match.score2 = val; match.score1 = target - val; }
-      }
+      match.score2 = val; match.score1 = target - val;
     }
-    maybeRebuildWinnerRounds(session, roundIdx);
+    const rebuilt = maybeRebuildWinnerRounds(session, roundIdx);
     saveState();
-    renderMatches(session);
+    if (rebuilt) renderMatches(session);
+    else updateScoreUI(session, roundIdx, matchId, isTennis);
     renderLeaderboard(session);
-    const sel = `.score-input[data-round="${roundIdx}"][data-match="${matchId}"][data-team="${team}"]${t.dataset.scoretype === 'tennis' ? '[data-scoretype="tennis"]' : ':not([data-scoretype="tennis"])'}`;
-    const next = document.querySelector(sel);
-    if (next) {
-      next.focus();
-      try { if (next.type !== 'number') next.setSelectionRange(next.value.length, next.value.length); } catch {}
-    }
   }
 
   function findPlayerInRound(round, playerId) {
@@ -2094,6 +2503,10 @@
     const b = $('pair-player-b').value;
     if (!a || !b || a === b) { toast('Pilih dua pemain berbeda.'); return; }
     if (!playerById(session, a) || !playerById(session, b)) { toast('Pemain tidak ditemukan.'); return; }
+    if (isMixedFormat(session.format) && !teamIsMixed(genderMapFor(session), [a, b])) {
+      toast('Format mix butuh pasangan M + F. Isi gender pemain di tab Pemain.');
+      return;
+    }
     if (getFixedPairs(session).some(p => (p.playerIds || []).includes(a) || (p.playerIds || []).includes(b))) {
       toast('Pemain sudah masuk pasangan lain.');
       return;
@@ -2118,7 +2531,8 @@
     const name = input.value.trim();
     if (!name) return;
     if (session.players.some(p => p.name.toLowerCase() === name.toLowerCase())) { toast('Nama pemain sudah ada.'); return; }
-    session.players.push({ id: uid(), name, active: true });
+    const gender = normalizeGender($('session-player-gender-input')?.value);
+    session.players.push({ id: uid(), name, gender, active: true });
     input.value = '';
     saveState(); render();
     toast(`${name} ditambahkan. Akan masuk di ronde berikutnya.`);
@@ -2198,14 +2612,14 @@
   // terbagi merata (mengutamakan yang paling sedikit main) tanpa mengubah
   // ronde yang sudah diisi skornya.
   function maybeRebuildWinnerRounds(session, roundIdx) {
-    if (!session || session.format !== 'americano') return 0;
+    if (!session || !isAmericanoFamily(session.format)) return 0;
     const round = session.rounds[roundIdx];
     if (!round || !roundComplete(round, session)) return 0;
     return rebuildFutureRounds(session, roundIdx);
   }
 
   function rebuildFutureRounds(session, fromIdx) {
-    if (session.format !== 'americano') return 0;
+    if (!isAmericanoFamily(session.format)) return 0;
     const idx = Math.max(0, Math.min(fromIdx, session.rounds.length - 1));
     const future = session.rounds.slice(idx + 1);
     if (!future.length || future.some(r => roundHasScores(r, session))) return 0;
@@ -2262,6 +2676,7 @@
     if (!confirm('Mulai sesi baru? Data sesi saat ini akan dihapus dari perangkat ini.')) return;
     const setup = state._setupPlayers || [];
     const setupPairs = getSetupPairs();
+    const setupGenders = getSetupGenders();
     if (sync.ref) { sync.ref.off(); sync.ref = null; }
     sync.sessionId = null;
     history.replaceState(null, '', location.pathname + location.search);
@@ -2270,6 +2685,7 @@
     state.spin = spin;
     state._setupPlayers = setup;
     state._setupPairs = setupPairs;
+    state._setupGenders = setupGenders;
     saveState(); render();
   }
 
@@ -2284,9 +2700,20 @@
     });
     $('btn-add-player').addEventListener('click', addSetupPlayer);
     $('player-name-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addSetupPlayer(); } });
+    $('btn-import-reclub').addEventListener('click', importReClubNames);
+    $('reclub-url-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); importReClubNames(); } });
     $('setup-player-list').addEventListener('click', (e) => {
       const btn = e.target.closest('.chip-remove');
       if (btn) removeSetupPlayer(Number(btn.dataset.idx));
+    });
+    $('setup-player-list').addEventListener('change', (e) => {
+      const sel = e.target.closest('[data-setup-gender]');
+      if (!sel) return;
+      const name = getSetupPlayers()[Number(sel.dataset.setupGender)];
+      if (!name) return;
+      setSetupGender(name, sel.value);
+      renderSetupPlayers();
+      saveState();
     });
     $('btn-add-setup-pair').addEventListener('click', addSetupPair);
     $('setup-pair-list').addEventListener('click', (e) => {
@@ -2315,10 +2742,23 @@
       saveState();
       renderMatches(getSession());
     });
-    $('matches-container').addEventListener('input', onScoreInput);
-    $('matches-container').addEventListener('click', onMatchesClick);
-    $('all-rounds-container').addEventListener('input', onScoreInput);
-    $('all-rounds-container').addEventListener('click', onMatchesClick);
+    ['matches-container', 'all-rounds-container'].forEach(id => {
+      const el = $(id);
+      el.addEventListener('input', onScoreInput);
+      el.addEventListener('click', onMatchesClick);
+      // Skor langsung tertapis semua saat disentuh, jadi angka lama tidak
+      // menghalangi ketikan pertama.
+      const selectOnFocus = (e) => {
+        const input = e.target.closest?.('.score-input');
+        if (!input) return;
+        // Browser menaruh kursor di ujung setelah focus; pilih lagi segera
+        // setelah event supaya Tab/klik selalu mengganti angka lama, bukan menyisip.
+        setTimeout(() => { if (document.activeElement === input) input.select(); }, 0);
+      };
+      el.addEventListener('focus', selectOnFocus, true);
+      el.addEventListener('focusin', selectOnFocus);
+      el.addEventListener('click', (e) => { if (e.target.classList?.contains('score-input')) e.target.select(); });
+    });
     $('btn-next-round').addEventListener('click', nextRound);
     $('btn-prev-round').addEventListener('click', prevRound);
     $('btn-add-round').addEventListener('click', addRound);
@@ -2331,6 +2771,16 @@
       const { action, id } = btn.dataset;
       if (action === 'toggle-player') togglePlayer(id);
       if (action === 'remove-player') removePlayer(id);
+    });
+    $('session-player-list').addEventListener('change', (e) => {
+      const sel = e.target.closest('[data-session-gender]');
+      if (!sel) return;
+      const session = getSession();
+      const p = playerById(session, sel.dataset.sessionGender);
+      if (!p) return;
+      p.gender = normalizeGender(sel.value);
+      saveState();
+      render();
     });
     $('btn-add-pair').addEventListener('click', addSessionPair);
     $('fixed-pair-list').addEventListener('click', (e) => {
@@ -2414,6 +2864,7 @@
   // ---------- Init ----------
   state.spin = loadSpin();
   setSetupPlayers(state._setupPlayers || []);
+  setSetupGenders(state._setupGenders || {});
   bindEvents();
   const hashId = getHashSessionId();
   const hasCfg = !!getSyncConfig();
