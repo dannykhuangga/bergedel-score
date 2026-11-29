@@ -44,7 +44,7 @@
       version: 1,
       session: null,
       spin: emptySpin(),
-      ui: { tab: 'matches', viewingRound: 0, swapOpen: null, spinOpen: false }
+      ui: { tab: 'matches', viewingRound: 0, swapOpen: null, swapPlayer: null, spinOpen: false }
     };
   }
 
@@ -838,6 +838,54 @@
     );
   }
 
+  // Rating gabungan poin per match dan win rate. Dipakai supaya pembagian tim
+  // tidak menumpuk pemain kuat di satu court.
+  function playerStrength(session) {
+    const map = new Map();
+    const target = session.scoringMode === 'tennis'
+      ? Math.max(1, tennisTargetWins(session))
+      : (Number(session.pointsPerMatch) || 21);
+    for (const st of computeStandings(session)) {
+      const played = Math.max(1, st.played);
+      const pointScore = Math.min(1, Math.max(0, (st.pointsFor / played) / target));
+      const winRate = Math.min(1, Math.max(0, st.wins / played));
+      map.set(st.id, { rating: pointScore * 0.6 + winRate * 0.4, pointScore, winRate, played });
+    }
+    return map;
+  }
+
+  function balancedCourts(ids, courtCount, session) {
+    const strength = playerStrength(session);
+    const used = new Set();
+    const units = [];
+    for (const [a, b] of activeFixedPairs(session)) {
+      if (!ids.includes(a) || !ids.includes(b) || used.has(a) || used.has(b)) continue;
+      const rating = ((strength.get(a)?.rating ?? 0.5) + (strength.get(b)?.rating ?? 0.5)) / 2;
+      units.push({ ids: [a, b], rating: rating + Math.random() * 0.01 });
+      used.add(a); used.add(b);
+    }
+    for (const id of ids) {
+      if (used.has(id)) continue;
+      units.push({ ids: [id], rating: (strength.get(id)?.rating ?? 0.5) + Math.random() * 0.01 });
+    }
+    units.sort((a, b) => b.rating - a.rating);
+    const courts = Array.from({ length: courtCount }, () => []);
+    const totals = new Array(courtCount).fill(0);
+    for (const unit of units) {
+      let best = -1, bestTotal = Infinity;
+      for (let c = 0; c < courtCount; c++) {
+        if (courts[c].length + unit.ids.length > 4) continue;
+        if (totals[c] < bestTotal || (totals[c] === bestTotal && Math.random() < 0.5)) {
+          best = c; bestTotal = totals[c];
+        }
+      }
+      if (best < 0) continue;
+      courts[best].push(...unit.ids);
+      totals[best] += unit.rating * unit.ids.length;
+    }
+    return courts;
+  }
+
   function roundComplete(round, session) {
     return round.matches.length > 0 && round.matches.every(m => isMatchComplete(m, session));
   }
@@ -899,20 +947,11 @@
     const sitOutIds = picked.sitOutIds.slice();
 
     const history = pairHistory(session);
-    const groups = [];
-    let pool = playing.slice();
-    while (pool.length >= 4 && groups.length < courtCount) {
-      const group = pickBestGroup(pool, history, session);
-      groups.push(group);
-      pool = pool.filter(id => !group.includes(id));
-    }
-    while (pool.length >= 4 && groups.length < courtCount) {
-      const group = pool.splice(0, 4);
-      groups.push(splitFourForMatch(group, history, session, 'americano'));
-    }
-    reconcilePairsInGroups(groups, session);
+    const courts = balancedCourts(playing, courtCount, session);
+    const groups = courts.filter(g => g.length === 4).map(g => splitFourForMatch(g, history, session, 'americano'));
+    const leftover = courts.filter(g => g.length !== 4).flat();
 
-    return { matches: buildMatchesFromGroups(groups, session), sitOutIds: sitOutIds.concat(pool) };
+    return { matches: buildMatchesFromGroups(groups, session), sitOutIds: sitOutIds.concat(leftover) };
   }
 
   function pairHistory(session) {
@@ -1028,16 +1067,18 @@
     return { courts, sitOut: leftovers };
   }
 
-  function rankPairingScore(t1, t2, history, mode, g) {
+  function rankPairingScore(t1, t2, history, mode, g, strength) {
     const partnerScore = history.partner(t1[0], t1[1]) + history.partner(t2[0], t2[1]);
     let oppScore = 0;
     for (const a of t1) for (const b of t2) oppScore += history.opponent(a, b);
+    const rating = (ids) => ids.reduce((sum, id) => sum + (strength.get(id)?.rating ?? 0.5), 0);
+    const balance = Math.abs(rating(t1) - rating(t2));
     if (mode === 'mexicano') {
       const rank = new Map(g.map((id, i) => [id, i + 1]));
-      const balance = Math.abs((rank.get(t1[0]) + rank.get(t1[1])) - (rank.get(t2[0]) + rank.get(t2[1])));
-      return partnerScore * 12 + oppScore * 2 + balance;
+      const rankBalance = Math.abs((rank.get(t1[0]) + rank.get(t1[1])) - (rank.get(t2[0]) + rank.get(t2[1])));
+      return partnerScore * 8 + oppScore * 2 + rankBalance * 1.5 + balance * 14;
     }
-    return partnerScore * 10 + oppScore;
+    return partnerScore * 8 + oppScore * 1.5 + balance * 14;
   }
 
   function splitFourForMatch(g, history, session, mode) {
@@ -1049,7 +1090,7 @@
       const others = g.filter(id => !pairs[0].includes(id));
       if (others.length === 2) return [...pairs[0], ...shuffle(others)];
     }
-    if (mode === 'king' || !history) return shuffle(g);
+    const strength = playerStrength(session);
     const splits = [
       [[g[0], g[1]], [g[2], g[3]]],
       [[g[0], g[2]], [g[1], g[3]]],
@@ -1058,7 +1099,7 @@
     let best = mode === 'mexicano' ? splits[2] : splits[0];
     let bestScore = Infinity;
     for (const [t1, t2] of splits) {
-      const score = rankPairingScore(t1, t2, history, mode, g);
+      const score = rankPairingScore(t1, t2, history, mode, g, strength);
       if (score < bestScore) { bestScore = score; best = [t1, t2]; }
     }
     return [...best[0], ...best[1]];
@@ -1114,10 +1155,25 @@
     return { matches: buildMatchesFromGroups(groups, session), sitOutIds };
   }
 
+  function kingMatchesFromCourts(courts, history, session) {
+    return courts.map((g, i) => {
+      const ordered = splitFourForMatch(g, history, session, 'king');
+      return {
+        id: uid(),
+        court: i + 1,
+        team1: [ordered[0], ordered[1]],
+        team2: [ordered[2], ordered[3]],
+        score1: '',
+        score2: ''
+      };
+    });
+  }
+
   function generateKing(session, shuffledIds) {
     const n = shuffledIds.length;
     const courtCount = Math.min(session.courts, Math.floor(n / 4));
     const usable = courtCount * 4;
+    const history = pairHistory(session);
     let courtsPlayers = []; // array of 4-player arrays per court
 
     if (session.rounds.length === 0) {
@@ -1206,27 +1262,13 @@
       while (courtsPlayers.length > courtCount) extraSit.push(...courtsPlayers.pop());
       const finalPlaying = courtsPlayers.flat();
       const sitOutIds = shuffledIds.filter(id => !finalPlaying.includes(id)).concat(extraSit, sit);
-      const matches = courtsPlayers.map((g, i) => ({
-        id: uid(),
-        court: i + 1,
-        team1: [g[0], g[1]],
-        team2: [g[2], g[3]],
-        score1: '',
-        score2: ''
-      }));
+      const matches = kingMatchesFromCourts(courtsPlayers, history, session);
       return { matches, sitOutIds: [...new Set(sitOutIds)] };
     }
 
     const playingIds = courtsPlayers.flat();
     const sitOutIds = shuffledIds.filter(id => !playingIds.includes(id));
-    const matches = courtsPlayers.map((g, i) => ({
-      id: uid(),
-      court: i + 1,
-      team1: [g[0], g[1]],
-      team2: [g[2], g[3]],
-      score1: '',
-      score2: ''
-    }));
+    const matches = kingMatchesFromCourts(courtsPlayers, history, session);
     return { matches, sitOutIds };
   }
 
@@ -1433,8 +1475,10 @@
   }
 
   function renderMatchCard(session, round, roundIdx, m) {
-    const t1 = m.team1.map(id => playerById(session, id)?.name || '?');
-    const t2 = m.team2.map(id => playerById(session, id)?.name || '?');
+    const t1Ids = m.team1.slice();
+    const t2Ids = m.team2.slice();
+    const t1 = t1Ids.map(id => playerById(session, id)?.name || '?');
+    const t2 = t2Ids.map(id => playerById(session, id)?.name || '?');
     const scoringMode = session.scoringMode || 'points';
     const complete = isMatchComplete(m, session);
     let t1win = false, t2win = false;
@@ -1465,22 +1509,22 @@
     const matchPlayerIds = [...m.team1, ...m.team2];
     const matchOptions = matchPlayerIds.map(id => {
       const p = playerById(session, id);
-      return `<option value="${id}">${escapeHtml(p?.name || '?')}</option>`;
+      return `<option value="${id}" ${id === state.ui.swapPlayer ? 'selected' : ''}>${escapeHtml(p?.name || '?')}</option>`;
     }).join('');
-    const swapHtml = `
+    const swapHtml = swapOpen ? `
       <div class="swap-wrap">
-        <button class="btn btn-ghost btn-sm swap-toggle" data-swap-toggle="${swapKey}">${swapOpen ? 'Tutup Ganti' : 'Ganti Pemain'}</button>
-        <div class="swap-panel ${swapOpen ? '' : 'hidden'}">
+        <div class="swap-panel">
           <div class="swap-grid">
             <label class="field"><span>Pemain yang diganti</span><select data-swap-a="${swapKey}">${matchOptions}</select></label>
             <label class="field"><span>Ganti dengan</span><select data-swap-b="${swapKey}">${playerOptionsHtml(session, '')}</select></label>
           </div>
           <div class="swap-actions">
             <button class="btn btn-primary btn-sm" data-swap-apply="${swapKey}">Terapkan Ganti</button>
+            <button class="btn btn-ghost btn-sm" data-swap-cancel="${swapKey}">Batal</button>
           </div>
-          <div class="score-hint">Ganti pemain di match ini. Jika pemain pengganti sedang di court/sit-out ronde ini, posisinya akan ditukar otomatis.</div>
+          <div class="score-hint">Klik nama pemain lain di kartu ini untuk mengganti pemain tersebut. Jika pengganti sedang di court/sit-out, posisinya ditukar otomatis.</div>
         </div>
-      </div>`;
+      </div>` : '';
 
     const card = document.createElement('div');
     card.className = 'match-card';
@@ -1490,9 +1534,9 @@
         <div class="match-status ${complete ? 'done' : 'pending'}">${complete ? 'Selesai' : 'Belum skor'}</div>
       </div>
       <div class="match-body">
-        <div class="team ${t1win ? 'winner' : ''}"><div class="team-score">${input1Html}</div><div class="team-names"><span>${escapeHtml(t1[0])}</span><span>${escapeHtml(t1[1])}</span></div></div>
+        <div class="team ${t1win ? 'winner' : ''}"><div class="team-score">${input1Html}</div><div class="team-names"><span class="player-name-swap" data-swap-toggle="${swapKey}" data-swap-player="${t1Ids[0]}" title="Klik untuk ganti pemain">${escapeHtml(t1[0])}</span><span class="player-name-swap" data-swap-toggle="${swapKey}" data-swap-player="${t1Ids[1]}" title="Klik untuk ganti pemain">${escapeHtml(t1[1])}</span></div></div>
         <div class="vs">VS</div>
-        <div class="team ${t2win ? 'winner' : ''}"><div class="team-names"><span>${escapeHtml(t2[0])}</span><span>${escapeHtml(t2[1])}</span></div><div class="team-score">${input2Html}</div></div>
+        <div class="team ${t2win ? 'winner' : ''}"><div class="team-names"><span class="player-name-swap" data-swap-toggle="${swapKey}" data-swap-player="${t2Ids[0]}" title="Klik untuk ganti pemain">${escapeHtml(t2[0])}</span><span class="player-name-swap" data-swap-toggle="${swapKey}" data-swap-player="${t2Ids[1]}" title="Klik untuk ganti pemain">${escapeHtml(t2[1])}</span></div><div class="team-score">${input2Html}</div></div>
       </div>
       ${hintHtml}
       ${swapHtml}
@@ -1539,6 +1583,8 @@
       allContainer.classList.add('hidden');
       allContainer.innerHTML = '';
       sitout.classList.add('hidden');
+      $('round-tabs').classList.add('hidden');
+      $('round-tabs').innerHTML = '';
       return;
     }
 
@@ -1547,12 +1593,22 @@
       container.innerHTML = '';
       sitout.classList.add('hidden');
       sitout.innerHTML = '';
+      const tabs = $('round-tabs');
+      const idx = Math.max(0, Math.min(state.ui.viewingRound, session.rounds.length - 1));
+      state.ui.viewingRound = idx;
+      tabs.classList.remove('hidden');
+      tabs.innerHTML = session.rounds.map((r, i) => {
+        const done = roundComplete(r, session);
+        return `<button class="round-tab ${i === idx ? 'active' : ''} ${done ? 'done' : ''}" data-round-idx="${i}">Ronde ${r.number}${done ? ' ✓' : ''}</button>`;
+      }).join('');
       allContainer.classList.remove('hidden');
       allContainer.innerHTML = '';
-      session.rounds.forEach((round, idx) => allContainer.appendChild(renderRoundBlock(session, round, idx)));
+      allContainer.appendChild(renderRoundBlock(session, session.rounds[idx], idx));
       return;
     }
 
+    $('round-tabs').classList.add('hidden');
+    $('round-tabs').innerHTML = '';
     allContainer.classList.add('hidden');
     allContainer.innerHTML = '';
     container.classList.remove('hidden');
@@ -1638,7 +1694,7 @@
           <div class="avatar">${escapeHtml(initial)}</div>
           <div style="min-width:0">
             <div class="session-player-name">${escapeHtml(p.name)}</div>
-            <div class="session-player-meta">${st ? `${st.played} match â€¢ ${st.pointsFor} poin` : 'Belum main'}</div>
+            <div class="session-player-meta">${st ? `${st.played} match • ${st.pointsFor} poin` : 'Belum main'}</div>
           </div>
           <span class="pill ${p.active ? 'active' : 'sitout'}">${p.active ? 'Aktif' : 'Istirahat'}</span>
         </div>
@@ -1737,6 +1793,7 @@
       toast('Pemain berhasil diganti.');
     }
     state.ui.swapOpen = null;
+    state.ui.swapPlayer = null;
     saveState();
     render();
   }
@@ -1745,9 +1802,16 @@
     const swapToggle = e.target.closest('[data-swap-toggle]');
     if (swapToggle) {
       const key = swapToggle.dataset.swapToggle;
-      state.ui.swapOpen = state.ui.swapOpen === key ? null : key;
+      const playerId = swapToggle.dataset.swapPlayer || null;
+      if (state.ui.swapOpen === key && state.ui.swapPlayer === playerId) {
+        state.ui.swapOpen = null; state.ui.swapPlayer = null;
+      } else {
+        state.ui.swapOpen = key; state.ui.swapPlayer = playerId;
+      }
       saveState(); render(); return;
     }
+    const swapCancel = e.target.closest('[data-swap-cancel]');
+    if (swapCancel) { state.ui.swapOpen = null; state.ui.swapPlayer = null; saveState(); renderMatches(getSession()); return; }
     const swapApply = e.target.closest('[data-swap-apply]');
     if (swapApply) {
       const [r, m] = swapApply.dataset.swapApply.split(':');
@@ -1852,6 +1916,30 @@
     toast(`${name} ditambahkan. Akan masuk di ronde berikutnya.`);
   }
 
+  function releasePlayersFromCurrentRound(session, ids) {
+    const round = getViewingRound(session);
+    if (!round) return 0;
+    let changed = 0;
+    for (const m of round.matches) {
+      if (isMatchComplete(m, session)) continue;
+      for (const pid of ids) {
+        if (fixedPartnerMap(session).get(pid)) continue;
+        const slot = m.team1.includes(pid) ? m.team1 : (m.team2.includes(pid) ? m.team2 : null);
+        if (!slot) continue;
+        const replacement = (round.sitOutIds || []).find(candidate => {
+          const cp = playerById(session, candidate);
+          return cp && cp.active && !ids.includes(candidate) && !fixedPartnerMap(session).get(candidate);
+        });
+        if (!replacement) continue;
+        slot[slot.indexOf(pid)] = replacement;
+        round.sitOutIds = round.sitOutIds.filter(x => x !== replacement);
+        round.sitOutIds.push(pid);
+        changed++;
+      }
+    }
+    return changed;
+  }
+
   function togglePlayer(id) {
     const session = getSession();
     const p = playerById(session, id);
@@ -1862,7 +1950,8 @@
       const ids = [id, ...(mate && mate.active ? [mate.id] : [])];
       if (activePlayers(session).length - ids.length < 4) { toast('Minimal 4 pemain aktif harus tetap ada.'); return; }
       ids.forEach(pid => { playerById(session, pid).active = false; });
-      toast(`${ids.map(pid => playerById(session, pid).name).join(' & ')} diistirahatkan bersama.`);
+      const replaced = releasePlayersFromCurrentRound(session, ids);
+      toast(`${ids.map(pid => playerById(session, pid).name).join(' & ')} diistirahatkan.${replaced ? ` ${replaced} slot ronde ini diganti dari pemain istirahat.` : ''}`);
     } else {
       p.active = true;
       if (mate && !mate.active) mate.active = true;
@@ -1934,6 +2023,15 @@
       tab.addEventListener('click', () => { state.ui.tab = tab.dataset.tab; saveState(); render(); });
     });
 
+    $('round-tabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-round-idx]');
+      if (!btn) return;
+      state.ui.viewingRound = Number(btn.dataset.roundIdx);
+      state.ui.swapOpen = null;
+      state.ui.swapPlayer = null;
+      saveState();
+      renderMatches(getSession());
+    });
     $('matches-container').addEventListener('input', onScoreInput);
     $('matches-container').addEventListener('click', onMatchesClick);
     $('all-rounds-container').addEventListener('input', onScoreInput);

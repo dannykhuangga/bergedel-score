@@ -230,8 +230,12 @@ select option { background: #162621; color: var(--text); }
   .add-player-row.compact { min-width: 0; width: 100%; }
   .tab-bar { width: 100%; }
   .tab { flex: 1; padding: 10px 8px; font-size: 0.88rem; }
-  .match-body { grid-template-columns: 1fr; }
-  .vs { text-align: center; }
+  .match-card { padding: 12px; }
+  .match-body { grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); gap: 6px; }
+  .team { padding: 8px 6px; gap: 5px; }
+  .team-names { font-size: 0.8rem; }
+  .score-input { width: 42px; font-size: 1.1rem; padding: 6px 4px; }
+  .vs { font-size: 0.68rem; }
   .session-player-item { flex-direction: column; align-items: stretch; }
   .session-player-actions { justify-content: stretch; }
   .session-player-actions .btn { flex: 1; }
@@ -258,6 +262,19 @@ select option { background: #162621; color: var(--text); }
   .tennis-points { grid-template-columns: 1fr; }
   .tennis-point-mid { display: none; }
 }
+
+.round-tabs { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 12px; margin-bottom: 4px; scrollbar-width: thin; }
+.round-tabs.hidden { display: none; }
+.round-tab {
+  flex: 0 0 auto; padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.08);
+  background: rgba(255,255,255,0.04); color: var(--muted); font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer;
+}
+.round-tab:hover { color: var(--text); }
+.round-tab.active { background: rgba(215,255,63,0.14); border-color: rgba(215,255,63,0.35); color: var(--accent); }
+.round-tab.done { color: var(--win); }
+
+.player-name-swap { cursor: pointer; text-decoration: underline dotted rgba(215,255,63,0.55); text-underline-offset: 3px; }
+.player-name-swap:hover { color: var(--accent); }
 
 .round-block { margin-bottom: 28px; }
 .round-block:last-child { margin-bottom: 0; }
