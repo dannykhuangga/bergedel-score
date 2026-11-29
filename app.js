@@ -734,22 +734,59 @@
     wrap.innerHTML = courtNameInputs(values, false);
   }
 
-  function renderCourtNameModal() {
+  function renderCourtNameModal(count = null, baseNames = null) {
     const session = getSession();
     const wrap = $('court-name-inputs');
     if (!session || !wrap) return;
-    const values = Array.from({ length: session.courts }, (_, i) => session.courtNames?.[i] || '');
+    const countInput = $('session-court-count-input');
+    const total = clampInt(count ?? countInput?.value ?? session.courts, 1, 50, session.courts);
+    if (countInput) countInput.value = total;
+    const base = baseNames || readCourtNameInputs(wrap);
+    const values = Array.from({ length: total }, (_, i) => base[i] ?? session.courtNames?.[i] ?? '');
     wrap.innerHTML = courtNameInputs(values, true);
+
+    const hint = $('court-count-hint');
+    if (hint) {
+      const active = activePlayers(session);
+      let max = Math.floor(active.length / 4);
+      if (isMixedFormat(session.format)) {
+        const gm = genderMapFor(session);
+        const men = active.filter(p => gm.get(p.id) === 'M').length;
+        const women = active.filter(p => gm.get(p.id) === 'F').length;
+        max = Math.min(max, Math.floor(men / 2), Math.floor(women / 2));
+      }
+      hint.textContent = max >= 1
+        ? `Dengan ${active.length} pemain aktif, maksimal ${max} court bisa terisi penuh.`
+        : 'Butuh minimal 4 pemain aktif untuk mengisi court.';
+    }
   }
 
-  function saveCourtNames() {
+  function saveCourtSettings() {
     const session = getSession();
     if (!session) return;
-    session.courtNames = readCourtNameInputs($('court-name-inputs'));
+    const count = clampInt($('session-court-count-input').value, 1, 50, session.courts);
+    const names = readCourtNameInputs($('court-name-inputs'));
+    const courtNames = Array.from({ length: count }, (_, i) => names[i] || '');
+    const changed = count !== session.courts;
+    session.courts = count;
+    session.courtNames = courtNames;
+
+    let rebuilt = 0;
+    if (changed && session.rounds.length) {
+      // Cari ronde pertama yang belum ada skornya setelah ronde terakhir yang
+      // sudah diisi. Semua ronde kosong itu disusun ulang sekaligus; ronde
+      // berskor tidak pernah diubah.
+      let lastScored = -1;
+      session.rounds.forEach((r, i) => { if (roundHasScores(r, session)) lastScored = i; });
+      rebuilt = rebuildRoundsFrom(session, lastScored + 1);
+    }
+
     saveState();
     render();
     $('court-modal').classList.add('hidden');
-    toast('Nama court diperbarui.');
+    toast(changed
+      ? `Jumlah court jadi ${count}.${rebuilt ? ` ${rebuilt} ronde disusun ulang.` : ' Ronde berjalan dipertahankan; jumlah baru dipakai di ronde berikutnya.'}`
+      : 'Nama court diperbarui.');
   }
 
   function getSetupPlayers() {
@@ -2172,7 +2209,7 @@
         <td class="player-cell">${escapeHtml(s.name)}${!s.active ? ' <span class="muted small">(istirahat)</span>' : ''}</td>
         <td>${s.played}</td>
         <td>${s.wins}/${s.losses}/${s.draws}</td>
-        <td><strong>${s.points}</strong>${s.comp ? ` <span class="muted small">(+${s.comp})</span>` : ''}</td>
+        <td><strong>${s.points}</strong>${s.comp ? ` <span class="leaderboard-comp muted small">(+${s.comp})</span>` : ''}</td>
         <td class="${diffClass}">${diffText}</td>
       `;
       tbody.appendChild(tr);
@@ -2618,20 +2655,26 @@
     return rebuildFutureRounds(session, roundIdx);
   }
 
-  function rebuildFutureRounds(session, fromIdx) {
-    if (!isAmericanoFamily(session.format)) return 0;
-    const idx = Math.max(0, Math.min(fromIdx, session.rounds.length - 1));
-    const future = session.rounds.slice(idx + 1);
-    if (!future.length || future.some(r => roundHasScores(r, session))) return 0;
-    const count = future.length;
+  // Susun ulang ronde mulai startIdx. Dipakai untuk pemain istirahat dan juga
+  // saat jumlah court diubah: ronde berskor tidak pernah disentuh.
+  function rebuildRoundsFrom(session, startIdx) {
+    if (!session || !isAmericanoFamily(session.format)) return 0;
+    if (startIdx < 0 || startIdx >= session.rounds.length) return 0;
+    const tail = session.rounds.slice(startIdx);
+    if (tail.some(r => roundHasScores(r, session))) return 0;
+    const count = tail.length;
     const viewing = state.ui.viewingRound;
-    session.rounds.length = idx + 1;
+    session.rounds.length = startIdx;
     let made = 0;
     for (let i = 0; i < count; i++) {
       if (generateNextRound(session, { silent: true, keepView: true })) made++;
     }
     state.ui.viewingRound = Math.min(viewing, session.rounds.length - 1);
     return made;
+  }
+
+  function rebuildFutureRounds(session, fromIdx) {
+    return rebuildRoundsFrom(session, fromIdx + 1);
   }
 
   function togglePlayer(id) {
@@ -2724,10 +2767,18 @@
     $('session-courts').addEventListener('input', renderSetupCourtNames);
     $('session-courts').addEventListener('change', renderSetupCourtNames);
     $('setup-court-names').addEventListener('input', () => { state._courtNames = readCourtNameInputs($('setup-court-names')); });
-    $('btn-edit-court-names').addEventListener('click', () => { renderCourtNameModal(); $('court-modal').classList.remove('hidden'); });
+    $('btn-edit-court-names').addEventListener('click', () => {
+      const session = getSession();
+      renderCourtNameModal(session?.courts, session?.courtNames || []);
+      $('court-modal').classList.remove('hidden');
+    });
+    $('session-court-count-input').addEventListener('change', () => {
+      const names = readCourtNameInputs($('court-name-inputs'));
+      renderCourtNameModal(Number($('session-court-count-input').value), names);
+    });
     $('btn-close-court').addEventListener('click', () => $('court-modal').classList.add('hidden'));
     $('court-modal').addEventListener('click', (e) => { if (e.target.id === 'court-modal') $('court-modal').classList.add('hidden'); });
-    $('btn-save-court-names').addEventListener('click', saveCourtNames);
+    $('btn-save-court-names').addEventListener('click', saveCourtSettings);
 
     document.querySelectorAll('.tab').forEach(tab => {
       tab.addEventListener('click', () => { state.ui.tab = tab.dataset.tab; saveState(); render(); });
