@@ -30,6 +30,12 @@ Contoh bentuk config:
 ```json
 {
   "rules": {
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
     "sessions": {
       "$sessionId": {
         ".read": true,
@@ -40,6 +46,13 @@ Contoh bentuk config:
 }
 ```
 5. Klik **Publish**.
+
+## Langkah 2b - Aktifkan Akun (opsional, untuk simpan per user)
+1. Firebase Console → **Build** > **Authentication** → tab **Sign-in method**.
+2. Aktifkan **Email/Password** dan **Google**, lalu simpan. Untuk Google, ikuti petunjuk OAuth consent screen jika diminta.
+3. Di aplikasi, klik tombol **Masuk** → daftar/masuk dengan email atau Google.
+4. Sesi yang kamu buat/ubah tersimpan di `users/{UID}/sessions/{id}` dan bisa dibuka lagi lewat menu **Akun → Sesi Tersimpan**.
+5. Tombol **Salin Link** tetap berfungsi untuk input skor bareng lewat `sessions/{id}`.
 
 ## Langkah 3 - Hubungkan di Bergedel Score
 1. Buka aplikasi Bergedel Score.
@@ -53,6 +66,8 @@ Contoh bentuk config:
 3. Bagikan link itu ke pemain lain. Semua yang buka link bisa input skor ke sesi yang sama.
 
 ## Catatan
-- Rules di atas untuk uji coba/mudah pakai. Siapa pun yang punya link/session ID bisa baca/tulis sesi itu.
-- Config Firebase disimpan di browser perangkat yang kamu pakai untuk setup. Perangkat lain cukup buka link sesi; jika diminta config, tempel config yang sama.
-- Untuk pemakaian lebih aman, rules bisa diperketat nanti.
+- **Tanpa akun:** data tersimpan di browser/perangkat itu (`localStorage`). Kalau ada link sesi, datanya juga ada di Firebase pada `sessions/{id}`.
+- **Dengan akun:** sesi dan Roda Spin tersimpan di Firebase pada `users/{UID}/sessions/{id}` dan `users/{UID}/spin`. Hanya pemilik UID yang bisa baca/tulis jika rules di atas dipakai.
+- Rules `sessions` di atas sengaja terbuka agar link bareng mudah dipakai. Siapa pun yang punya link/session ID bisa baca/tulis sesi itu.
+- Config Firebase disimpan di browser perangkat yang kamu pakai untuk setup. Perangkat lain cukup buka link sesi; jika diminta config, tempel config yang sama. Untuk fitur akun, setiap perangkat juga perlu config + login.
+- Kalau rules belum diperbarui, tombol masuk/daftar bisa gagal dengan pesan `permission-denied`. Publish rules dulu di Firebase Console.

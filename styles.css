@@ -310,3 +310,14 @@ code { background: rgba(255,255,255,0.08); padding: 1px 5px; border-radius: 4px;
 @media (max-width: 920px) { .spin-grid { grid-template-columns: 1fr; } }
 @media (max-width: 640px) { .spin-name-list { grid-template-columns: 1fr; } .wheel-wrap { width: min(100%, 340px); } }
 @media (prefers-reduced-motion: reduce) { .wheel-wrap canvas { transition: none; } }
+
+.session-library { display: grid; gap: 10px; margin-top: 16px; max-height: 52vh; overflow: auto; }
+.session-library-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 14px 16px; border-radius: 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.07);
+}
+.session-library-info { min-width: 0; }
+.session-library-title { font-weight: 700; word-break: break-word; }
+.session-library-meta { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+.session-library-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.session-library-empty { padding: 24px 6px; text-align: center; color: var(--muted); font-size: 0.92rem; }

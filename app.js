@@ -33,7 +33,9 @@
   let wheelRotation = 0;
   let spinAnim = null;
   let spinning = false;
-  let sync = { app: null, db: null, ref: null, sessionId: null, enabled: false, applyingRemote: false, ready: false };
+  let sync = { app: null, db: null, auth: null, authUnsub: null, personalRef: null, ref: null, sessionId: null, enabled: false, applyingRemote: false, ready: false };
+  let currentUser = null;
+  let mySessions = [];
 
   function emptySpin() { return { names: [], history: [] }; }
 
@@ -59,8 +61,12 @@
   }
 
   function saveState() {
+    if (state.session && !state.session.sharedId && currentUser) {
+      state.session.sharedId = 'me_' + currentUser.uid.slice(0, 6) + '_' + uid();
+    }
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     pushSession();
+    pushPersonal();
   }
 
   function loadSpin() {
@@ -78,7 +84,7 @@
 
   function saveSpin(push = true) {
     localStorage.setItem(SPIN_KEY, JSON.stringify(state.spin));
-    if (push) pushSession();
+    if (push) { pushSession(); pushPersonal(); pushPersonalSpin(); }
   }
 
   function toast(msg) {
@@ -158,17 +164,37 @@
       const cfgKey = JSON.stringify(cfg);
       if (sync.app && sync.cfgKey !== cfgKey) {
         try { if (sync.ref) sync.ref.off(); } catch {}
+        try { if (sync.personalRef) sync.personalRef.off(); } catch {}
+        try { if (sync.authUnsub) sync.authUnsub(); } catch {}
         try { sync.app.delete(); } catch {}
-        sync.app = null; sync.db = null; sync.ref = null;
+        sync.app = null; sync.db = null; sync.ref = null; sync.personalRef = null;
+        sync.auth = null; sync.authUnsub = null;
+        currentUser = null; mySessions = [];
       }
       if (!sync.app) {
         sync.app = firebase.initializeApp(cfg, 'bergedel-' + Date.now());
         sync.db = sync.app.database();
         sync.cfgKey = cfgKey;
+        if (typeof firebase.auth === 'function') {
+          sync.auth = sync.app.auth();
+          sync.authUnsub = sync.auth.onAuthStateChanged((user) => {
+            currentUser = user ? { uid: user.uid, email: user.email || '', displayName: user.displayName || '' } : null;
+            mySessions = [];
+            if (user) subscribeMySessions();
+            else if (sync.personalRef) { try { sync.personalRef.off(); } catch {} sync.personalRef = null; }
+            renderAccountUI();
+            syncStatus(currentUser
+              ? `Terhubung sebagai ${currentUser.email || currentUser.displayName}. Sesi tersimpan di akun ini.`
+              : 'Terhubung ke Firebase. Sesi bisa dibagikan lewat link.');
+            if (!$('account-modal').classList.contains('hidden')) renderMySessions();
+          });
+        }
       }
       sync.enabled = true;
       sync.ready = true;
-      syncStatus('Terhubung ke Firebase. Sesi bisa dibagikan lewat link.');
+      syncStatus(currentUser
+        ? `Terhubung sebagai ${currentUser.email || currentUser.displayName}. Sesi tersimpan di akun ini.`
+        : 'Terhubung ke Firebase. Sesi bisa dibagikan lewat link.');
       return true;
     } catch (e) {
       console.error(e);
@@ -229,6 +255,7 @@
         }
         if (typeof state.ui.viewingRound !== 'number') state.ui.viewingRound = Math.max(0, (state.session.rounds?.length || 1) - 1);
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        pushPersonal();
         render();
         syncStatus('Sinkron aktif. Link ini bisa dipakai bareng.');
       } finally {
@@ -264,12 +291,202 @@
 
   function disconnectSync() {
     if (sync.ref) { try { sync.ref.off(); } catch {} sync.ref = null; }
+    if (sync.personalRef) { try { sync.personalRef.off(); } catch {} sync.personalRef = null; }
+    if (sync.authUnsub) { try { sync.authUnsub(); } catch {} sync.authUnsub = null; }
     const app = sync.app;
-    sync.enabled = false; sync.ready = false; sync.sessionId = null; sync.app = null; sync.db = null; sync.cfgKey = null;
+    sync.enabled = false; sync.ready = false; sync.sessionId = null; sync.app = null;
+    sync.db = null; sync.auth = null; sync.cfgKey = null;
+    currentUser = null; mySessions = [];
     if (app) { try { app.delete(); } catch {} }
     setSyncConfig(null);
+    renderAccountUI();
     syncStatus('Sync diputuskan.');
     toast('Sync online diputuskan.');
+  }
+
+  function pushPersonal() {
+    if (!sync.db || !currentUser || !state.session || !state.session.sharedId) return;
+    try {
+      sync.db.ref('users/' + currentUser.uid + '/sessions/' + state.session.sharedId).set({
+        session: state.session,
+        spin: state.spin,
+        updatedAt: Date.now()
+      });
+    } catch (e) { console.error(e); }
+  }
+
+  function pushPersonalSpin() {
+    if (!sync.db || !currentUser || state.session) return;
+    try { sync.db.ref('users/' + currentUser.uid + '/spin').set(state.spin); }
+    catch (e) { console.error(e); }
+  }
+
+  function accountStatus(msg) { const el = $('account-status'); if (el) el.textContent = msg || ''; }
+  function authError(e) {
+    const messages = {
+      'auth/invalid-email': 'Email tidak valid.',
+      'auth/user-disabled': 'Akun ini dinonaktifkan.',
+      'auth/user-not-found': 'Email belum terdaftar.',
+      'auth/wrong-password': 'Password salah.',
+      'auth/email-already-in-use': 'Email sudah terdaftar.',
+      'auth/weak-password': 'Password minimal 6 karakter.',
+      'auth/popup-closed-by-user': 'Jendela Google ditutup.',
+      'auth/popup-blocked': 'Popup diblokir browser. Coba lagi atau izinkan popup.',
+      'auth/operation-not-allowed': 'Metode login ini belum diaktifkan di Firebase Console.',
+      'auth/network-request-failed': 'Gagal terhubung ke Firebase. Periksa internet.'
+    };
+    return messages[e?.code] || e?.message || 'Gagal memproses akun.';
+  }
+
+  function renderAccountUI() {
+    const btn = $('btn-account');
+    btn.textContent = currentUser ? (currentUser.email || currentUser.displayName || 'Akun').slice(0, 22) : 'Masuk';
+    btn.title = currentUser ? 'Kelola akun dan sesi tersimpan' : 'Masuk atau daftar akun';
+    const email = $('account-email');
+    if (email) email.textContent = currentUser ? `Login sebagai ${currentUser.email || currentUser.displayName}` : '';
+  }
+
+  function subscribeMySessions() {
+    if (!sync.db || !currentUser) return;
+    if (sync.personalRef) { try { sync.personalRef.off(); } catch {} sync.personalRef = null; }
+    sync.personalRef = sync.db.ref('users/' + currentUser.uid + '/sessions');
+    sync.personalRef.on('value', (snap) => {
+      const val = snap.val() || {};
+      mySessions = Object.entries(val).map(([id, item]) => ({
+        id,
+        session: item?.session || null,
+        spin: item?.spin || null,
+        updatedAt: Number(item?.updatedAt) || 0
+      })).filter(x => x.session).sort((a, b) => b.updatedAt - a.updatedAt);
+      if (!$('account-modal').classList.contains('hidden')) renderMySessions();
+    }, (err) => accountStatus('Gagal memuat sesi akun: ' + (err?.message || err)));
+
+    sync.db.ref('users/' + currentUser.uid + '/spin').once('value').then((snap) => {
+      const val = snap.val();
+      if (val && Array.isArray(val.names)) {
+        state.spin = {
+          names: val.names.map(n => String(n).slice(0, 32)).filter(Boolean).slice(0, SPIN_MAX),
+          history: Array.isArray(val.history) ? val.history.slice(0, 8) : []
+        };
+        localStorage.setItem(SPIN_KEY, JSON.stringify(state.spin));
+        if (state.ui?.spinOpen) renderSpin();
+      }
+    }).catch(() => {});
+  }
+
+  function renderMySessions() {
+    const box = $('my-session-list');
+    if (!currentUser) { box.innerHTML = '<div class="session-library-empty">Masuk dulu untuk melihat sesi.</div>'; return; }
+    if (!mySessions.length) {
+      box.innerHTML = '<div class="session-library-empty">Belum ada sesi di akun ini. Sesi akan tersimpan otomatis saat Anda membuat atau mengubah sesi.</div>';
+      return;
+    }
+    box.innerHTML = mySessions.map((item) => {
+      const s = item.session;
+      const date = item.updatedAt ? new Date(item.updatedAt).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '-';
+      const fmt = FORMATS[s.format]?.label || s.format || 'Sesi';
+      const safeId = escapeHtml(item.id);
+      return `<div class="session-library-item">
+        <div class="session-library-info">
+          <div class="session-library-title">${escapeHtml(s.name || 'Sesi tanpa nama')}</div>
+          <div class="session-library-meta">${escapeHtml(fmt)} • ${s.players?.length || 0} pemain • ${escapeHtml(date)}</div>
+        </div>
+        <div class="session-library-actions">
+          <button class="btn btn-primary btn-sm" data-my-action="open" data-my-id="${safeId}">Buka</button>
+          <button class="btn btn-danger btn-sm" data-my-action="delete" data-my-id="${safeId}">Hapus</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  async function openMySession(id) {
+    if (!currentUser || !sync.db) return;
+    accountStatus('Membuka sesi...');
+    try {
+      const snap = await sync.db.ref('users/' + currentUser.uid + '/sessions/' + id).once('value');
+      const val = snap.val();
+      if (!val?.session) { accountStatus('Sesi tidak ditemukan.'); return; }
+      if (sync.ref) { try { sync.ref.off(); } catch {} sync.ref = null; }
+      state.session = val.session;
+      if (val.spin && Array.isArray(val.spin.names)) {
+        state.spin = {
+          names: val.spin.names.map(n => String(n).slice(0, 32)).filter(Boolean).slice(0, SPIN_MAX),
+          history: Array.isArray(val.spin.history) ? val.spin.history.slice(0, 8) : []
+        };
+        localStorage.setItem(SPIN_KEY, JSON.stringify(state.spin));
+      }
+      if (!state.ui) state.ui = defaultState().ui;
+      state.ui.spinOpen = false;
+      state.ui.tab = 'matches';
+      state.ui.viewingRound = Math.max(0, (state.session.rounds?.length || 1) - 1);
+      state.ui.swapOpen = null;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (state.session.sharedId) subscribeSession(state.session.sharedId);
+      else sync.sessionId = null;
+      $('account-modal').classList.add('hidden');
+      render();
+      toast('Sesi dibuka dari akun.');
+    } catch (e) { accountStatus('Gagal membuka sesi: ' + (e.message || e)); }
+  }
+
+  async function deleteMySession(id) {
+    if (!currentUser || !sync.db) return;
+    if (!confirm('Hapus sesi ini dari akun?')) return;
+    try {
+      await sync.db.ref('users/' + currentUser.uid + '/sessions/' + id).remove();
+      accountStatus('Sesi dihapus dari akun.');
+    } catch (e) { accountStatus('Gagal menghapus: ' + (e.message || e)); }
+  }
+
+  function openAuthModal() {
+    if (!getSyncConfig() || !sync.enabled) {
+      syncStatus('Isi config Firebase dulu lewat tombol Sync Online sebelum membuat akun.');
+      const cfg = getSyncConfig();
+      $('sync-config-input').value = cfg ? JSON.stringify(cfg, null, 2) : '';
+      $('sync-modal').classList.remove('hidden');
+      return;
+    }
+    $('auth-status').textContent = currentUser ? `Sedang login sebagai ${currentUser.email || currentUser.displayName}.` : '';
+    $('auth-modal').classList.remove('hidden');
+  }
+
+  async function doLogin(register) {
+    if (!sync.auth) { $('auth-status').textContent = 'Firebase Auth belum siap.'; return; }
+    const email = $('auth-email').value.trim();
+    const password = $('auth-password').value;
+    if (!email || !password) { $('auth-status').textContent = 'Email dan password wajib diisi.'; return; }
+    $('auth-status').textContent = register ? 'Membuat akun...' : 'Masuk...';
+    try {
+      if (register) await sync.auth.createUserWithEmailAndPassword(email, password);
+      else await sync.auth.signInWithEmailAndPassword(email, password);
+      $('auth-modal').classList.add('hidden');
+      $('auth-password').value = '';
+      toast(register ? 'Akun berhasil dibuat.' : 'Berhasil masuk.');
+    } catch (e) { $('auth-status').textContent = authError(e); }
+  }
+
+  async function doGoogleLogin() {
+    if (!sync.auth || !window.firebase?.auth?.GoogleAuthProvider) {
+      $('auth-status').textContent = 'Firebase Auth belum siap.';
+      return;
+    }
+    $('auth-status').textContent = 'Membuka Google...';
+    try {
+      await sync.auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
+      $('auth-modal').classList.add('hidden');
+      toast('Berhasil masuk dengan Google.');
+    } catch (e) {
+      if (e?.code === 'auth/popup-blocked' || e?.code === 'auth/operation-not-supported-in-this-environment') {
+        try { await sync.auth.signInWithRedirect(new firebase.auth.GoogleAuthProvider()); return; } catch (err) { e = err; }
+      }
+      $('auth-status').textContent = authError(e);
+    }
+  }
+
+  async function doLogout() {
+    if (!sync.auth) return;
+    try { await sync.auth.signOut(); toast('Berhasil keluar.'); }
+    catch (e) { accountStatus('Gagal keluar: ' + (e.message || e)); }
   }
 
   // ---------- Setup ----------
@@ -1707,6 +1924,30 @@
     });
     $('btn-spin').addEventListener('click', spinWheel);
 
+    $('btn-account').addEventListener('click', () => {
+      if (currentUser) {
+        renderMySessions();
+        accountStatus('');
+        $('account-modal').classList.remove('hidden');
+      } else openAuthModal();
+    });
+    $('btn-close-auth').addEventListener('click', () => $('auth-modal').classList.add('hidden'));
+    $('auth-modal').addEventListener('click', (e) => { if (e.target.id === 'auth-modal') $('auth-modal').classList.add('hidden'); });
+    $('btn-login').addEventListener('click', () => doLogin(false));
+    $('btn-register').addEventListener('click', () => doLogin(true));
+    $('btn-google').addEventListener('click', doGoogleLogin);
+    $('auth-password').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); doLogin(false); } });
+    $('btn-close-account').addEventListener('click', () => $('account-modal').classList.add('hidden'));
+    $('account-modal').addEventListener('click', (e) => { if (e.target.id === 'account-modal') $('account-modal').classList.add('hidden'); });
+    $('btn-refresh-sessions').addEventListener('click', () => { accountStatus('Memuat ulang...'); subscribeMySessions(); renderMySessions(); accountStatus('Daftar sesi dimuat ulang.'); });
+    $('btn-logout').addEventListener('click', doLogout);
+    $('my-session-list').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-my-action]');
+      if (!btn) return;
+      if (btn.dataset.myAction === 'open') openMySession(btn.dataset.myId);
+      if (btn.dataset.myAction === 'delete') deleteMySession(btn.dataset.myId);
+    });
+
     $('btn-sync-config').addEventListener('click', () => {
       const cfg = getSyncConfig();
       $('sync-config-input').value = cfg ? JSON.stringify(cfg, null, 2) : '';
@@ -1751,6 +1992,7 @@
     subscribeSession(state.session.sharedId);
   }
   render();
+  renderAccountUI();
 
   // ---------- Installable app (PWA) ----------
   if ('serviceWorker' in navigator) {

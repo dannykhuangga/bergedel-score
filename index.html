@@ -27,6 +27,7 @@
         </div>
       </div>
       <div class="topbar-actions">
+        <button id="btn-account" class="btn btn-ghost btn-sm">Masuk</button>
         <button id="btn-install" class="btn btn-primary btn-sm hidden">Install App</button>
         <button id="btn-spin-open" class="btn btn-ghost btn-sm">Roda Spin</button>
         <button id="btn-share-link" class="btn btn-ghost btn-sm hidden">Salin Link</button>
@@ -302,8 +303,56 @@
     </div>
   </div>
 
+  <div id="auth-modal" class="modal hidden">
+    <div class="modal-card panel">
+      <div class="panel-head row-between">
+        <div>
+          <p class="eyebrow">Akun</p>
+          <h3>Masuk ke Bergedel</h3>
+        </div>
+        <button id="btn-close-auth" class="btn btn-ghost btn-sm">Tutup</button>
+      </div>
+      <p class="muted small">Dengan akun, sesi dan Roda Spin tersimpan di akun Anda. Tanpa akun, data tetap tersimpan di perangkat ini.</p>
+      <div class="form-grid" style="margin-top:16px;">
+        <label class="field"><span>Email</span><input id="auth-email" type="email" placeholder="nama@email.com" autocomplete="username"></label>
+        <label class="field"><span>Password</span><input id="auth-password" type="password" placeholder="Minimal 6 karakter" autocomplete="current-password"></label>
+      </div>
+      <div class="row gap wrap" style="margin-top:14px;">
+        <button id="btn-login" class="btn btn-primary btn-sm">Masuk</button>
+        <button id="btn-register" class="btn btn-ghost btn-sm">Daftar Akun</button>
+        <button id="btn-google" class="btn btn-ghost btn-sm">Lanjut dengan Google</button>
+      </div>
+      <p class="muted small" id="auth-status" style="margin-top:12px;"></p>
+      <div class="format-note" style="margin-top:14px;">
+        <strong>Perlu disiapkan di Firebase Console:</strong> aktifkan <code>Authentication → Sign-in Method</code> untuk <code>Email/Password</code> dan <code>Google</code>, lalu di <code>Realtime Database → Rules</code> izinkan <code>users/$uid</code> hanya untuk user yang login.
+      </div>
+    </div>
+  </div>
+
+  <div id="account-modal" class="modal hidden">
+    <div class="modal-card panel">
+      <div class="panel-head row-between">
+        <div>
+          <p class="eyebrow">Akun Saya</p>
+          <h3>Sesi Tersimpan</h3>
+        </div>
+        <button id="btn-close-account" class="btn btn-ghost btn-sm">Tutup</button>
+      </div>
+      <div class="row-between wrap">
+        <p class="muted small" id="account-email"></p>
+        <div class="row gap wrap">
+          <button id="btn-refresh-sessions" class="btn btn-ghost btn-sm">Muat Ulang</button>
+          <button id="btn-logout" class="btn btn-danger btn-sm">Keluar</button>
+        </div>
+      </div>
+      <div id="my-session-list" class="session-library"></div>
+      <p class="muted small" id="account-status" style="margin-top:12px;"></p>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <script src="app.js"></script>
 </body>
