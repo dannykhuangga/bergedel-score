@@ -1,15 +1,38 @@
-Bergedel Score
-Aplikasi ini saya buat awalnya hanya untuk memudahkan saya sebagai host padel di klub saya - Padel Bergedel
+# 🎾 Bergedel Score — Padel Scoring App
 
-Bisa di akses di https://bergedelscore.my.id
+> **Aplikasi pencatat skor padel gratis, praktis, dan tanpa ribet!**
 
+---
 
-Dikarenakan kami hanya main 1 minggu sekali, kami merasa sayang jika harus langganan apps premium. Maka dari itu saya coba buat sendiri untuk klub ini.
+### 🌐 Akses Aplikasi Langsung
+Klik tautan di bawah ini untuk mulai menggunakan aplikasi:
 
-Mohon support berupa feedback ya teman2. Bisa langsung ke email saya dannykhuangga@gmail.com
+👉 **[BUKA BERGEDEL SCORE (bergedelscore.my.id)](https://bergedelscore.my.id)**
 
+---
 
-Jika memang berkenan, bisa support saya beli kopi di https://saweria.co/doktergigigamer
+### 📖 Tentang Aplikasi
+Aplikasi ini awalnya saya buat khusus untuk memudahkan tugas saya sebagai *host* padel di klub **Padel Bergedel**. 
 
+Karena jadwal main kami hanya **1 minggu sekali**, rasanya cukup sayang jika harus berlangganan aplikasi *scoring* premium yang berbayar. Oleh karena itu, saya memutuskan untuk membangun aplikasi ini sendiri agar bisa digunakan bersama teman-teman di klub secara gratis.
 
-Terima kasih, matur nuwun sedulur2
+---
+
+### ✨ Fitur Unggulan
+* **Beragam Format Main:** Mendukung *Americano*, *Mix Americano*, *Mexicano*, *Mixicano*, hingga *King of The Hill*.
+* **Mode Skor Fleksibel:** Bisa menggunakan sistem poin angka (`16`, `21`, `24`, `32`) maupun format skor tenis (`0/15/30/40`).
+* **Impor Otomatis:** Mendukung impor nama dan *gender* pemain langsung dari link **ReClub**.
+* **Manajemen Dinamis:** Bisa menambah/mengistirahatkan pemain atau mengubah jumlah *court* di tengah sesi pertandingan.
+* **Fitur Ekstra:** Dilengkapi *Live Leaderboard*, *Spin Wheel* (roda undian), dan *Online Sync* untuk berbagi skor secara *real-time*.
+
+---
+
+### 📬 Feedback & Dukungan
+Aplikasi ini masih terus dikembangkan. Saya sangat mengharapkan masukan, saran, atau laporan *bug* dari teman-teman semua:
+
+* 📧 **Kirim Feedback via Email:** [dannykhuangga@gmail.com](mailto:dannykhuangga@gmail.com)
+* ☕ **Traktir Kopi via Saweria:** **[saweria.co/doktergigigamer](https://saweria.co/doktergigigamer)**
+
+---
+
+*Terima kasih, matur nuwun sedulur-sedulur!* 🙏🎾
