@@ -169,6 +169,11 @@ select option { background: #162621; color: var(--text); }
 .score-input {
   width: 58px; text-align: center; font-size: 1.35rem; font-weight: 700; padding: 9px 6px; border-radius: 12px;
 }
+.readonly-score {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 58px; min-height: 45px;
+  font-size: 1.35rem; font-weight: 700; color: var(--accent); letter-spacing: 0.02em;
+}
+.match-card.readonly { border-color: rgba(215,255,63,0.12); }
 .score-hint { margin-top: 12px; font-size: 0.78rem; color: var(--muted); text-align: center; }
 
 .court-name-list { display: grid; gap: 8px; max-height: 220px; overflow: auto; }

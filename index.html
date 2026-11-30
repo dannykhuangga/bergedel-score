@@ -8,12 +8,12 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icon-192.png?v=17">
-  <link rel="apple-touch-icon" href="icon-192.png?v=17">
+  <link rel="icon" href="icon-192.png?v=18">
+  <link rel="apple-touch-icon" href="icon-192.png?v=18">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=17">
+  <link rel="stylesheet" href="styles.css?v=18">
 </head>
 <body>
   <div class="bg-orb orb-a"></div>
@@ -21,7 +21,7 @@
   <div class="app-shell">
     <header class="topbar">
       <div class="brand">
-        <img class="brand-mark" src="icon-192.png?v=17" alt="Bergedel Score">
+        <img class="brand-mark" src="icon-192.png?v=18" alt="Bergedel Score">
         <div>
           <p class="brand-kicker">Padel Scoring</p>
           <h1>Bergedel Score</h1>
@@ -32,7 +32,6 @@
         <button id="btn-install" class="btn btn-primary btn-sm hidden">Install App</button>
         <button id="btn-spin-open" class="btn btn-ghost btn-sm">Roda Spin</button>
         <button id="btn-share-link" class="btn btn-ghost btn-sm hidden">Salin Link</button>
-        <button id="btn-sync-config" class="btn btn-ghost btn-sm">Sync Online</button>
         <button id="btn-reset-session" class="btn btn-ghost btn-sm hidden">Sesi Baru</button>
       </div>
     </header>
@@ -333,31 +332,6 @@
     </main>
   </div>
 
-  <div id="sync-modal" class="modal hidden">
-    <div class="modal-card panel">
-      <div class="panel-head row-between">
-        <div>
-          <p class="eyebrow">Online Sync</p>
-          <h3>Hubungkan Firebase</h3>
-        </div>
-        <button id="btn-close-sync" class="btn btn-ghost btn-sm">Tutup</button>
-      </div>
-      <p class="muted small">Config Firebase sudah tanam di aplikasi, jadi tombol <strong>Salin Link</strong> langsung berfungsi tanpa input apa pun. Panel ini hanya untuk mengganti project Firebase atau menyambung ulang setelah <strong>Putuskan</strong>.</p>
-      <label class="field" style="margin-top:14px;">
-        <span>Firebase Config (JSON)</span>
-        <textarea id="sync-config-input" rows="8" placeholder='{"apiKey":"...","authDomain":"...","databaseURL":"...","projectId":"...","storageBucket":"...","messagingSenderId":"...","appId":"..."}'></textarea>
-      </label>
-      <div class="row gap wrap" style="margin-top:14px;">
-        <button id="btn-save-sync" class="btn btn-primary btn-sm">Simpan & Hubungkan</button>
-        <button id="btn-clear-sync" class="btn btn-danger btn-sm">Putuskan</button>
-      </div>
-      <p class="muted small" id="sync-status" style="margin-top:12px;"></p>
-      <div class="format-note" style="margin-top:14px;">
-        <strong>Langkah cepat:</strong> Firebase Console → buat project → tambah Web app → salin config → Build &gt; Realtime Database → Create database → Rules uji coba: izinkan read/write di <code>sessions/$sessionId</code>.
-      </div>
-    </div>
-  </div>
-
   <div id="auth-modal" class="modal hidden">
     <div class="modal-card panel">
       <div class="panel-head row-between">
@@ -464,6 +438,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="app.js?v=17"></script>
+  <script src="app.js?v=18"></script>
 </body>
 </html>
