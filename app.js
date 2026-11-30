@@ -17,6 +17,7 @@
     measurementId: "G-JXDRP6B52G"
   };
   const SPIN_KEY = 'bergedel-score-spin-v1';
+  const HISTORY_CACHE_KEY = 'bergedel-score-history-v1';
   const RECLUB_CACHE_KEY = 'bergedel-score-reclub-cache-v1';
   const RECLUB_TIMEOUT_MS = 8000;
   const RECLUB_AUTO_MS = 60000;
@@ -110,9 +111,11 @@
   let wheelRotation = 0;
   let spinAnim = null;
   let spinning = false;
-  let sync = { app: null, db: null, auth: null, authUnsub: null, personalRef: null, ref: null, sessionId: null, enabled: false, applyingRemote: false, ready: false, selfTokens: new Set() };
+  let sync = { app: null, db: null, auth: null, authUnsub: null, personalRef: null, historyRef: null, ref: null, sessionId: null, authUid: null, enabled: false, applyingRemote: false, ready: false, autoRestoreFor: null, selfTokens: new Set() };
   let currentUser = null;
   let mySessions = [];
+  let myHistory = [];
+  let currentHistoryId = null;
   let reclubInflight = new Map();
   let reclubBusy = false;
   let reclubUrlTimer = null;
@@ -150,6 +153,10 @@
     }
     if (state.session && !Array.isArray(state.session.coHosts)) state.session.coHosts = [];
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    if (state.session && currentUser && state.session.sharedId && !sync.sessionId) {
+      sync.sessionId = state.session.sharedId;
+      subscribeSession(state.session.sharedId);
+    }
     pushSession();
     pushPersonal();
   }
@@ -354,11 +361,12 @@
       if (sync.app && sync.cfgKey !== cfgKey) {
         try { if (sync.ref) sync.ref.off(); } catch {}
         try { if (sync.personalRef) sync.personalRef.off(); } catch {}
+        try { if (sync.historyRef) sync.historyRef.off(); } catch {}
         try { if (sync.authUnsub) sync.authUnsub(); } catch {}
         try { sync.app.delete(); } catch {}
         sync.app = null; sync.db = null; sync.ref = null; sync.personalRef = null;
-        sync.auth = null; sync.authUnsub = null;
-        currentUser = null; mySessions = [];
+        sync.historyRef = null; sync.auth = null; sync.authUnsub = null;
+        currentUser = null; mySessions = []; myHistory = []; sync.authUid = null; sync.autoRestoreFor = null;
       }
       if (!sync.app) {
         sync.app = firebase.initializeApp(cfg, 'bergedel-' + Date.now());
@@ -367,15 +375,29 @@
         if (typeof firebase.auth === 'function') {
           sync.auth = sync.app.auth();
           sync.authUnsub = sync.auth.onAuthStateChanged((user) => {
+            const nextUid = user ? user.uid : null;
+            if (sync.authUid && sync.authUid !== nextUid) {
+              if (sync.ref) { try { sync.ref.off(); } catch {} sync.ref = null; }
+              sync.sessionId = null;
+            }
+            sync.authUid = nextUid;
             currentUser = user ? { uid: user.uid, email: user.email || '', displayName: user.displayName || '' } : null;
             mySessions = [];
-            if (user) subscribeMySessions();
-            else if (sync.personalRef) { try { sync.personalRef.off(); } catch {} sync.personalRef = null; }
+            myHistory = loadHistoryCache();
+            sync.autoRestoreFor = null;
+            if (sync.historyRef) { try { sync.historyRef.off(); } catch {} sync.historyRef = null; }
+            if (user) {
+              subscribeMySessions();
+              subscribeHistory();
+              const hashId = getHashSessionId();
+              if (hashId) subscribeSession(hashId);
+            } else if (sync.personalRef) { try { sync.personalRef.off(); } catch {} sync.personalRef = null; }
             renderAccountUI();
+            renderHistoryList();
             syncStatus(currentUser
-              ? `Terhubung sebagai ${currentUser.email || currentUser.displayName}. Sesi tersimpan di akun ini.`
+              ? `Terhubung sebagai ${currentUser.email || currentUser.displayName}. Sesi & riwayat tersimpan di akun ini.`
               : 'Terhubung ke Firebase. Sesi bisa dibagikan lewat link.');
-            if (!$('account-modal').classList.contains('hidden')) renderMySessions();
+            if (!$('account-modal').classList.contains('hidden')) { renderMySessions(); renderHistoryList(); }
           });
         }
       }
@@ -435,6 +457,19 @@
       if (!val || !val.session) {
         // if we have local session with same id, push it
         if (state.session && state.session.sharedId === id) pushSession();
+        return;
+      }
+      // Pertandingan sudah di-Selesai dari perangkat lain: jangan aktifkan lagi.
+      if (val.session.finishedAt) {
+        if (!sync.applyingRemote) {
+          if (state.session?.sharedId === id) {
+            state.session = null;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            render();
+          }
+          if (!myHistory.some(h => h.id === id)) archiveSnapshot(val.session, { silent: true, force: true });
+        }
+        syncStatus('Pertandingan ini sudah selesai & tersimpan di riwayat akun.');
         return;
       }
       // Echo dari perangkat ini sudah tersimpan lokal; jangan timpa state yang
@@ -497,14 +532,16 @@
   function disconnectSync() {
     if (sync.ref) { try { sync.ref.off(); } catch {} sync.ref = null; }
     if (sync.personalRef) { try { sync.personalRef.off(); } catch {} sync.personalRef = null; }
+    if (sync.historyRef) { try { sync.historyRef.off(); } catch {} sync.historyRef = null; }
     if (sync.authUnsub) { try { sync.authUnsub(); } catch {} sync.authUnsub = null; }
     const app = sync.app;
     sync.enabled = false; sync.ready = false; sync.sessionId = null; sync.app = null;
-    sync.db = null; sync.auth = null; sync.cfgKey = null;
-    currentUser = null; mySessions = [];
+    sync.db = null; sync.auth = null; sync.cfgKey = null; sync.authUid = null; sync.autoRestoreFor = null;
+    currentUser = null; mySessions = []; myHistory = []; currentHistoryId = null;
+    closeHistoryDetail();
     if (app) { try { app.delete(); } catch {} }
     setSyncConfig(null);
-    renderAccountUI();
+    renderAccountUI(); renderHistoryList();
     syncStatus('Sync diputuskan.');
     toast('Sync online diputuskan.');
   }
@@ -563,6 +600,16 @@
         spin: item?.spin || null,
         updatedAt: Number(item?.updatedAt) || 0
       })).filter(x => x.session).sort((a, b) => b.updatedAt - a.updatedAt);
+      // Login di HP lain otomatis memakai sesi berjalan milik akun yang sama.
+      if (currentUser && !sync.autoRestoreFor) {
+        sync.autoRestoreFor = currentUser.uid;
+        const restore = mySessions.find(x => !x.session?.finishedAt);
+        if (restore && !getHashSessionId() && state.session?.sharedId !== restore.id) {
+          openMySession(restore.id, { silent: true });
+        } else if (restore && state.session?.sharedId === restore.id && !sync.ref) {
+          subscribeSession(restore.id);
+        }
+      }
       if (!$('account-modal').classList.contains('hidden')) renderMySessions();
     }, (err) => accountStatus('Gagal memuat sesi akun: ' + (err?.message || err)));
 
@@ -604,13 +651,17 @@
     }).join('');
   }
 
-  async function openMySession(id) {
+  async function openMySession(id, opts = {}) {
     if (!currentUser || !sync.db) return;
-    accountStatus('Membuka sesi...');
+    if (!opts.silent) accountStatus('Membuka sesi...');
     try {
       const snap = await sync.db.ref('users/' + currentUser.uid + '/sessions/' + id).once('value');
       const val = snap.val();
       if (!val?.session) { accountStatus('Sesi tidak ditemukan.'); return; }
+      if (val.session.finishedAt) {
+        accountStatus('Pertandingan ini sudah selesai. Buka tab Riwayat Pertandingan.');
+        return;
+      }
       if (sync.ref) { try { sync.ref.off(); } catch {} sync.ref = null; }
       state.session = val.session;
       if (val.spin && Array.isArray(val.spin.names)) {
@@ -630,7 +681,7 @@
       else sync.sessionId = null;
       $('account-modal').classList.add('hidden');
       render();
-      toast('Sesi dibuka dari akun.');
+      if (!opts.silent) toast('Sesi dibuka dari akun.');
     } catch (e) { accountStatus('Gagal membuka sesi: ' + (e.message || e)); }
   }
 
@@ -641,6 +692,218 @@
       await sync.db.ref('users/' + currentUser.uid + '/sessions/' + id).remove();
       accountStatus('Sesi dihapus dari akun.');
     } catch (e) { accountStatus('Gagal menghapus: ' + (e.message || e)); }
+  }
+
+  // ---------- Riwayat pertandingan (account-bound) ----------
+  function historyCacheKey() { return HISTORY_CACHE_KEY + '_' + (currentUser?.uid || 'anon'); }
+
+  function loadHistoryCache() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(historyCacheKey()) || '[]');
+      return Array.isArray(raw) ? raw : [];
+    } catch { return []; }
+  }
+
+  function saveHistoryCache() {
+    try { localStorage.setItem(historyCacheKey(), JSON.stringify(myHistory.slice(0, 50))); } catch {}
+  }
+
+  function historyFromValue(val) {
+    const entries = Object.entries(val || {}).map(([id, item]) => ({
+      id,
+      session: item?.session || null,
+      standings: Array.isArray(item?.standings) ? item.standings : null,
+      endedAt: Number(item?.endedAt) || 0,
+      startedAt: Number(item?.startedAt) || 0,
+      ownerUid: item?.ownerUid || null,
+      ownerEmail: item?.ownerEmail || '',
+      coHosts: Array.isArray(item?.coHosts) ? item.coHosts : []
+    })).filter(x => x.session);
+    return entries.sort((a, b) => b.endedAt - a.endedAt).slice(0, 50);
+  }
+
+  function subscribeHistory() {
+    if (!sync.db || !currentUser) return;
+    if (sync.historyRef) { try { sync.historyRef.off(); } catch {} sync.historyRef = null; }
+    sync.historyRef = sync.db.ref('users/' + currentUser.uid + '/history');
+    sync.historyRef.on('value', (snap) => {
+      myHistory = historyFromValue(snap.val());
+      saveHistoryCache();
+      renderHistoryList();
+      if (currentHistoryId && !myHistory.some(h => h.id === currentHistoryId)) closeHistoryDetail();
+    }, (err) => accountStatus('Gagal memuat riwayat: ' + (err?.message || err)));
+  }
+
+  function sessionHasScores(session) {
+    return !!session && Array.isArray(session.rounds) && session.rounds.some(r => roundHasScores(r, session));
+  }
+
+  function makeHistoryRecord(snapshot) {
+    const id = snapshot.sharedId || uid();
+    return {
+      id,
+      session: snapshot,
+      standings: computeStandings(snapshot),
+      startedAt: Number(snapshot.createdAt) || 0,
+      endedAt: Number(snapshot.finishedAt) || Date.now(),
+      ownerUid: currentUser?.uid || snapshot.ownerUid || null,
+      ownerEmail: currentUser?.email || snapshot.ownerEmail || '',
+      coHosts: getCoHosts(snapshot)
+    };
+  }
+
+  async function archiveSnapshot(snapshot, opts = {}) {
+    const record = makeHistoryRecord(snapshot);
+    myHistory = [record, ...myHistory.filter(h => h.id !== record.id)].sort((a, b) => b.endedAt - a.endedAt).slice(0, 50);
+    saveHistoryCache();
+    renderHistoryList();
+    if (sync.db && currentUser) {
+      try {
+        await sync.db.ref('users/' + currentUser.uid + '/history/' + record.id).set(record);
+        if (!opts.silent) toast('Pertandingan disimpan ke riwayat akun.');
+      } catch (e) { accountStatus('Gagal menyimpan riwayat: ' + (e.message || e)); }
+    } else if (!opts.silent) {
+      toast('Pertandingan disimpan di riwayat perangkat. Masuk akun untuk sinkron.');
+    }
+    return true;
+  }
+
+  async function archiveCurrentSession(opts = {}) {
+    const session = getSession();
+    if (!session) { if (!opts.silent) toast('Belum ada sesi untuk disimpan.'); return false; }
+    if (!sessionHasScores(session) && !opts.force) {
+      if (!opts.silent) toast('Belum ada skor untuk disimpan ke riwayat.');
+      return false;
+    }
+    return archiveSnapshot(clone(session), opts);
+  }
+
+  async function deleteHistory(id) {
+    if (!confirm('Hapus pertandingan ini dari riwayat?')) return;
+    try {
+      if (sync.db && currentUser) await sync.db.ref('users/' + currentUser.uid + '/history/' + id).remove();
+      myHistory = myHistory.filter(h => h.id !== id);
+      saveHistoryCache();
+      renderHistoryList();
+      if (currentHistoryId === id) closeHistoryDetail();
+      toast('Pertandingan dihapus dari riwayat.');
+    } catch (e) { accountStatus('Gagal menghapus riwayat: ' + (e.message || e)); }
+  }
+
+  function historyCanManage(record) {
+    if (!record || !currentUser) return false;
+    if (!record.ownerUid || record.ownerUid === currentUser.uid) return true;
+    const email = (currentUser.email || '').trim().toLowerCase();
+    return (Array.isArray(record.coHosts) ? record.coHosts : []).some(c =>
+      (c?.uid && c.uid === currentUser.uid) ||
+      (c?.email && String(c.email).trim().toLowerCase() === email && !!email)
+    );
+  }
+
+  function renderHistoryList() {
+    const box = $('history-list');
+    if (!box) return;
+    const cloud = !!currentUser;
+    if (!myHistory.length) {
+      box.innerHTML = `<div class="session-library-empty">Belum ada riwayat. Klik <strong>Simpan Riwayat</strong> saat pertandingan selesai${cloud ? '' : ', atau masuk akun untuk menyinkronkan riwayat' }.</div>`;
+      return;
+    }
+    box.innerHTML = myHistory.map((h) => {
+      const s = h.session;
+      const date = h.endedAt ? new Date(h.endedAt).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-';
+      const fmt = FORMATS[s.format]?.label || s.format || 'Sesi';
+      const matches = (s.rounds || []).reduce((n, r) => n + (r.matches || []).filter(m => isMatchComplete(m, s)).length, 0);
+      const role = !cloud ? '' : (!h.ownerUid || h.ownerUid === currentUser.uid ? ' • Host utama' : (historyCanManage(h) ? ' • Co-Host' : ' • Host tambahan'));
+      return `<div class="session-library-item">
+        <div class="session-library-info">
+          <div class="session-library-title">${escapeHtml(s.name || 'Pertandingan tanpa nama')}</div>
+          <div class="session-library-meta">${escapeHtml(fmt)} • ${s.players?.length || 0} pemain • ${s.rounds?.length || 0} ronde • ${matches} skor${role} • ${escapeHtml(date)}</div>
+        </div>
+        <div class="session-library-actions">
+          <button class="btn btn-primary btn-sm" data-history-action="open" data-history-id="${escapeHtml(h.id)}">Lihat</button>
+          ${historyCanManage(h) ? `<button class="btn btn-danger btn-sm" data-history-action="delete" data-history-id="${escapeHtml(h.id)}">Hapus</button>` : ''}
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function renderHistoryScoresheet(session) {
+    const wrap = $('history-tab-scores');
+    if (!wrap) return;
+    const rounds = Array.isArray(session.rounds) ? session.rounds : [];
+    if (!rounds.length) { wrap.innerHTML = '<div class="muted">Belum ada ronde.</div>'; return; }
+    const nameOf = (id) => escapeHtml(playerById(session, id)?.name || '?');
+    const tennis = (session.scoringMode || 'points') === 'tennis';
+    const played = rounds.reduce((n, r) => n + (r.matches || []).filter(m => isMatchComplete(m, session)).length, 0);
+    wrap.innerHTML = `<div class="history-date">Tanggal pertandingan: <strong>${escapeHtml(new Date(session.createdAt || Date.now()).toLocaleString('id-ID', { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }))}</strong> • ${played} match selesai dari ${rounds.reduce((n, r) => n + (r.matches || []).length, 0)} match</div>` + rounds.map((r) => {
+      const cards = (r.matches || []).map((m) => {
+        const { s1, s2 } = matchScores(m, session);
+        const complete = isMatchComplete(m, session);
+        const w1 = complete && s1 > s2, w2 = complete && s2 > s1;
+        const t = tennis ? (m.tennis || {}) : null;
+        const detail = tennis ? `Games ${s1}-${s2} • poin ${t.p1 || 0}-${t.p2 || 0}` : `${s1} - ${s2}`;
+        return `<div class="history-match">
+          <div class="history-match-court">${escapeHtml(courtName(session, m.court))}</div>
+          <div class="history-match-teams">
+            <div class="${w1 ? 'winner' : ''}"><span>${m.team1.map(nameOf).join(' + ')}</span><strong>${detail}</strong></div>
+            <div class="${w2 ? 'winner' : ''}"><span>${m.team2.map(nameOf).join(' + ')}</span><strong>${complete ? '✓' : '—'}</strong></div>
+          </div>
+          <div class="history-match-status">${complete ? 'Selesai' : 'Belum skor'}</div>
+        </div>`;
+      }).join('');
+      const sit = (r.sitOutIds || []).map(id => playerById(session, id)?.name).filter(Boolean).join(', ');
+      return `<div class="history-round">
+        <div class="history-round-head"><strong>Ronde ${r.number}</strong><span>${(r.matches || []).length} match</span></div>
+        <div class="history-matches">${cards || '<div class="muted small">Tidak ada match.</div>'}</div>
+        ${sit ? `<div class="muted small" style="margin-top:8px;">Istirahat: ${escapeHtml(sit)}</div>` : ''}
+      </div>`;
+    }).join('');
+  }
+
+  function renderHistoryLeaderboard(record) {
+    const tbody = $('history-leaderboard-body');
+    if (!tbody) return;
+    const standings = Array.isArray(record.standings) ? record.standings : computeStandings(record.session);
+    if (!standings.length) { tbody.innerHTML = '<tr class="empty-row"><td colspan="6">Belum ada pemain.</td></tr>'; return; }
+    tbody.innerHTML = standings.map((s, i) => {
+      const diff = Number(s.diff) || 0;
+      const cls = diff > 0 ? 'pos' : diff < 0 ? 'neg' : '';
+      const text = diff > 0 ? `+${diff}` : String(diff);
+      return `<tr>
+        <td class="rank ${i < 3 ? 'top' : ''}">${i + 1}</td>
+        <td class="player-cell">${escapeHtml(s.name)}${s.active === false ? ' <span class="muted small">(istirahat)</span>' : ''}</td>
+        <td>${s.played ?? 0}</td>
+        <td>${s.wins ?? 0}/${s.losses ?? 0}/${s.draws ?? 0}</td>
+        <td><strong>${s.points ?? 0}</strong>${s.comp ? ` <span class="leaderboard-comp muted small">(+${s.comp})</span>` : ''}</td>
+        <td class="${cls}">${text}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  function setHistoryTab(tab) {
+    document.querySelectorAll('.history-tab').forEach(b => b.classList.toggle('active', b.dataset.historyTab === tab));
+    $('history-tab-scores').classList.toggle('hidden', tab !== 'scores');
+    $('history-tab-leaderboard').classList.toggle('hidden', tab !== 'leaderboard');
+  }
+
+  function openHistory(id) {
+    const record = myHistory.find(h => h.id === id);
+    if (!record) { toast('Riwayat tidak ditemukan.'); return; }
+    currentHistoryId = id;
+    const s = record.session;
+    const date = record.endedAt ? new Date(record.endedAt).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-';
+    $('history-detail-title').textContent = s.name || 'Pertandingan tanpa nama';
+    const role = !currentUser ? '' : (!record.ownerUid || record.ownerUid === currentUser.uid ? 'Host utama' : (historyCanManage(record) ? 'Co-Host' : 'Host tambahan'));
+    $('history-detail-meta').textContent = `${FORMATS[s.format]?.label || s.format || 'Sesi'} • ${s.players?.length || 0} pemain • ${s.courts || 0} court • ${s.rounds?.length || 0} ronde • ${date}${role ? ` • ${role}` : ''}`;
+    renderHistoryScoresheet(s);
+    renderHistoryLeaderboard(record);
+    setHistoryTab('scores');
+    $('history-modal').classList.remove('hidden');
+  }
+
+  function closeHistoryDetail() {
+    currentHistoryId = null;
+    $('history-modal').classList.add('hidden');
   }
 
   function openAuthModal() {
@@ -2322,7 +2585,7 @@
     block.className = 'round-block';
     const head = document.createElement('div');
     head.className = 'round-block-head';
-    head.innerHTML = `<div><p class="eyebrow">Ronde ${round.number}</p><h4>${roundComplete(round, session) ? 'Selesai' : 'Berjalan'}</h4></div>`;
+    head.innerHTML = `<div><p class="eyebrow">Ronde ${round.number}</p><h4>${roundComplete(round, session) ? 'Selesai' : 'Berjalan'}</h4></div><button class="btn btn-danger btn-sm" data-delete-round="${roundIdx}">Hapus Ronde</button>`;
     block.appendChild(head);
     const grid = document.createElement('div');
     grid.className = 'matches-grid';
@@ -2847,6 +3110,7 @@
   }
 
   function roundHasScores(round, session) {
+    if (!Array.isArray(round?.matches)) return false;
     return round.matches.some(m => {
       if ((session.scoringMode || 'points') === 'tennis') {
         const t = m.tennis;
@@ -2927,8 +3191,50 @@
     toast(`${p.name} dihapus.`);
   }
 
-  function resetSession() {
-    if (!confirm('Mulai sesi baru? Data sesi saat ini akan dihapus dari perangkat ini.')) return;
+  function deleteRound(idx) {
+    const session = getSession();
+    if (!session || !Array.isArray(session.rounds) || !session.rounds[idx]) return;
+    if (!isAmericanoFamily(session.format) && session.rounds.length === 1) {
+      toast('Ronde terakhir tidak bisa dihapus. Gunakan Selesai Pertandingan.');
+      return;
+    }
+    const round = session.rounds[idx];
+    const scored = Array.isArray(round.matches) && roundHasScores(round, session);
+    const msg = scored
+      ? `Ronde ${round.number} sudah punya skor. Hapus ronde ini? Skor dan leaderboard akan dihitung ulang.`
+      : `Hapus Ronde ${round.number}?`;
+    if (!confirm(msg)) return;
+    session.rounds.splice(idx, 1);
+    session.rounds.forEach((r, i) => { r.number = i + 1; });
+    state.ui.viewingRound = Math.max(0, Math.min(state.ui.viewingRound, session.rounds.length - 1));
+    saveState(); render();
+    toast(`Ronde dihapus. Sisa ${session.rounds.length} ronde. Leaderboard dihitung ulang.`);
+  }
+
+  async function finishSession() {
+    const session = getSession();
+    if (!session) return;
+    const played = (session.rounds || []).reduce((n, r) => n + (r.matches || []).filter(m => isMatchComplete(m, session)).length, 0);
+    const msg = played
+      ? `Selesaikan "${session.name}"?\n\n${played} match selesai akan disimpan ke riwayat. Leaderboard dihitung dari match yang selesai saja, lalu sesi dikosongkan.`
+      : `Belum ada skor. Tetap selesaikan "${session.name}" dan simpan ke riwayat?`;
+    if (!confirm(msg)) return;
+    session.finishedAt = Date.now();
+    if (!await archiveCurrentSession({ silent: true, force: true })) return;
+    pushSession(); // beri tahu HP lain lewat sesi bersama bahwa pertandingan selesai
+    resetSession({ skipConfirm: true, skipArchive: true });
+    toast('Pertandingan selesai & disimpan ke riwayat.');
+  }
+
+  function resetSession(opts = {}) {
+    if (!opts.skipConfirm && !confirm('Mulai sesi baru? Sesi saat ini akan disimpan ke riwayat lalu dikosongkan.')) return;
+    const session = getSession();
+    const endedId = session?.sharedId;
+    if (!opts.skipArchive && sessionHasScores(session)) archiveCurrentSession({ silent: true });
+    if (endedId && sync.db && currentUser) {
+      sync.db.ref('users/' + currentUser.uid + '/sessions/' + endedId).remove().catch(() => {});
+      mySessions = mySessions.filter(x => x.id !== endedId);
+    }
     const setup = state._setupPlayers || [];
     const setupPairs = getSetupPairs();
     const setupGenders = getSetupGenders();
@@ -3025,6 +3331,12 @@
     $('btn-next-round').addEventListener('click', nextRound);
     $('btn-prev-round').addEventListener('click', prevRound);
     $('btn-add-round').addEventListener('click', addRound);
+    $('btn-archive-session').addEventListener('click', () => archiveCurrentSession());
+    $('btn-finish-session').addEventListener('click', finishSession);
+    $('all-rounds-container').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-delete-round]');
+      if (btn) deleteRound(Number(btn.dataset.deleteRound));
+    });
 
     $('btn-add-session-player').addEventListener('click', addSessionPlayer);
     $('session-player-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addSessionPlayer(); } });
@@ -3076,6 +3388,7 @@
     $('btn-account').addEventListener('click', () => {
       if (currentUser) {
         renderMySessions();
+        renderHistoryList();
         accountStatus('');
         $('account-modal').classList.remove('hidden');
       } else openAuthModal();
@@ -3088,7 +3401,7 @@
     $('auth-password').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); doLogin(false); } });
     $('btn-close-account').addEventListener('click', () => $('account-modal').classList.add('hidden'));
     $('account-modal').addEventListener('click', (e) => { if (e.target.id === 'account-modal') $('account-modal').classList.add('hidden'); });
-    $('btn-refresh-sessions').addEventListener('click', () => { accountStatus('Memuat ulang...'); subscribeMySessions(); renderMySessions(); accountStatus('Daftar sesi dimuat ulang.'); });
+    $('btn-refresh-sessions').addEventListener('click', () => { accountStatus('Memuat ulang...'); subscribeMySessions(); subscribeHistory(); renderMySessions(); renderHistoryList(); accountStatus('Daftar sesi & riwayat dimuat ulang.'); });
     $('btn-logout').addEventListener('click', doLogout);
     $('my-session-list').addEventListener('click', (e) => {
       const btn = e.target.closest('[data-my-action]');
@@ -3096,6 +3409,21 @@
       if (btn.dataset.myAction === 'open') openMySession(btn.dataset.myId);
       if (btn.dataset.myAction === 'delete') deleteMySession(btn.dataset.myId);
     });
+    document.querySelectorAll('.account-tab').forEach(tab => tab.addEventListener('click', () => {
+      document.querySelectorAll('.account-tab').forEach(t => t.classList.toggle('active', t === tab));
+      const isHistory = tab.dataset.accountTab === 'history';
+      $('account-tab-sessions').classList.toggle('hidden', isHistory);
+      $('account-tab-history').classList.toggle('hidden', !isHistory);
+    }));
+    $('history-list').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-history-action]');
+      if (!btn) return;
+      if (btn.dataset.historyAction === 'open') openHistory(btn.dataset.historyId);
+      if (btn.dataset.historyAction === 'delete') deleteHistory(btn.dataset.historyId);
+    });
+    document.querySelectorAll('.history-tab').forEach(tab => tab.addEventListener('click', () => setHistoryTab(tab.dataset.historyTab)));
+    $('btn-close-history').addEventListener('click', closeHistoryDetail);
+    $('history-modal').addEventListener('click', (e) => { if (e.target.id === 'history-modal') closeHistoryDetail(); });
 
     $('btn-sync-config').addEventListener('click', () => {
       const cfg = getSyncConfig();
@@ -3126,6 +3454,7 @@
 
   // ---------- Init ----------
   state.spin = loadSpin();
+  myHistory = loadHistoryCache();
   setSetupPlayers(state._setupPlayers || []);
   setSetupGenders(state._setupGenders || {});
   bindEvents();

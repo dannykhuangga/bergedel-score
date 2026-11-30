@@ -8,12 +8,12 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icon-192.png?v=16">
-  <link rel="apple-touch-icon" href="icon-192.png?v=16">
+  <link rel="icon" href="icon-192.png?v=17">
+  <link rel="apple-touch-icon" href="icon-192.png?v=17">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=16">
+  <link rel="stylesheet" href="styles.css?v=17">
 </head>
 <body>
   <div class="bg-orb orb-a"></div>
@@ -21,7 +21,7 @@
   <div class="app-shell">
     <header class="topbar">
       <div class="brand">
-        <img class="brand-mark" src="icon-192.png?v=16" alt="Bergedel Score">
+        <img class="brand-mark" src="icon-192.png?v=17" alt="Bergedel Score">
         <div>
           <p class="brand-kicker">Padel Scoring</p>
           <h1>Bergedel Score</h1>
@@ -207,6 +207,8 @@
             </div>
             <div class="row gap wrap" id="round-controls">
               <button id="btn-share-match" class="btn btn-ghost btn-sm hidden">Bagikan Link Live</button>
+              <button id="btn-archive-session" class="btn btn-ghost btn-sm">Simpan Riwayat</button>
+              <button id="btn-finish-session" class="btn btn-primary btn-sm">Selesai Pertandingan</button>
               <button id="btn-edit-court-names" class="btn btn-ghost btn-sm">Ubah Court</button>
               <button id="btn-prev-round" class="btn btn-ghost btn-sm">Ronde Sebelumnya</button>
               <button id="btn-next-round" class="btn btn-primary btn-sm">Ronde Berikutnya</button>
@@ -398,8 +400,41 @@
           <button id="btn-logout" class="btn btn-danger btn-sm">Keluar</button>
         </div>
       </div>
-      <div id="my-session-list" class="session-library"></div>
+      <div class="account-tabs">
+        <button class="account-tab active" data-account-tab="sessions">Sesi Berjalan</button>
+        <button class="account-tab" data-account-tab="history">Riwayat Pertandingan</button>
+      </div>
+      <div id="account-tab-sessions">
+        <div id="my-session-list" class="session-library"></div>
+      </div>
+      <div id="account-tab-history" class="hidden">
+        <div id="history-list" class="session-library"></div>
+      </div>
       <p class="muted small" id="account-status" style="margin-top:12px;"></p>
+    </div>
+  </div>
+
+  <div id="history-modal" class="modal hidden">
+    <div class="modal-card panel history-card">
+      <div class="panel-head row-between">
+        <div>
+          <p class="eyebrow">Riwayat Pertandingan</p>
+          <h3 id="history-detail-title">Detail Pertandingan</h3>
+        </div>
+        <button id="btn-close-history" class="btn btn-ghost btn-sm">Tutup</button>
+      </div>
+      <p class="muted small" id="history-detail-meta"></p>
+      <div class="row gap wrap" style="margin-top:12px;">
+        <button class="history-tab active" data-history-tab="scores">Scoresheet</button>
+        <button class="history-tab" data-history-tab="leaderboard">Leaderboard</button>
+      </div>
+      <div id="history-tab-scores" class="history-scroll"></div>
+      <div id="history-tab-leaderboard" class="history-scroll hidden">
+        <div class="table-wrap"><table class="leaderboard-table">
+          <thead><tr><th>#</th><th>Pemain</th><th>Main</th><th>W/L/D</th><th>Poin</th><th>Selisih</th></tr></thead>
+          <tbody id="history-leaderboard-body"></tbody>
+        </table></div>
+      </div>
     </div>
   </div>
 
@@ -429,6 +464,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="app.js?v=16"></script>
+  <script src="app.js?v=17"></script>
 </body>
 </html>

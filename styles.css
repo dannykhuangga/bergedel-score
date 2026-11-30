@@ -390,3 +390,24 @@ code { background: rgba(255,255,255,0.08); padding: 1px 5px; border-radius: 4px;
 .session-library-meta { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
 .session-library-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .session-library-empty { padding: 24px 6px; text-align: center; color: var(--muted); font-size: 0.92rem; }
+.account-tabs { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+.account-tab, .history-tab { border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.04); color: var(--muted); border-radius: 999px; padding: 8px 14px; font-size: 0.82rem; cursor: pointer; }
+.account-tab.active, .history-tab.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
+.history-card { width: min(920px, 100%); }
+.history-scroll { margin-top: 16px; max-height: 56vh; overflow: auto; }
+.history-date { margin-bottom: 14px; padding: 10px 12px; border-radius: 12px; background: rgba(215,255,63,0.08); color: var(--text); font-size: 0.85rem; }
+.history-round { border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 14px; margin-bottom: 12px; background: rgba(0,0,0,0.12); }
+.history-round-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+.history-round-head span { color: var(--muted); font-size: 0.8rem; }
+.history-matches { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.history-match { border-radius: 12px; padding: 10px; background: rgba(255,255,255,0.03); }
+.history-match-court { color: var(--accent); font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+.history-match-teams { display: grid; gap: 6px; margin-top: 8px; }
+.history-match-teams > div { display: flex; justify-content: space-between; gap: 10px; font-size: 0.86rem; }
+.history-match-teams > div.winner { color: var(--win); font-weight: 700; }
+.history-match-teams strong { font-variant-numeric: tabular-nums; }
+.history-match-status { margin-top: 8px; font-size: 0.72rem; color: var(--muted); }
+@media (max-width: 640px) {
+  .history-matches { grid-template-columns: 1fr; }
+  .history-card { padding: 16px; }
+}
