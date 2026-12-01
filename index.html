@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=19">
+  <link rel="stylesheet" href="styles.css?v=20">
 </head>
 <body>
   <div class="bg-orb orb-a"></div>
@@ -21,19 +21,20 @@
   <div class="app-shell">
     <header class="topbar">
       <div class="brand">
-        <img class="brand-mark" src="icon-192.png?v=18" alt="Bergedel Score">
+        <img class="brand-mark" src="icon-192.png?v=20" alt="Bergedel Score">
         <div>
-          <p class="brand-kicker">Padel Scoring</p>
+          <p class="brand-kicker" data-i18n="brand.kicker">Padel Scoring</p>
           <h1>Bergedel Score</h1>
         </div>
       </div>
       <div class="topbar-actions">
+        <button id="btn-lang-toggle" class="btn btn-ghost btn-sm" aria-label="Ganti bahasa ke English">EN</button>
         <button id="btn-account" class="btn btn-ghost btn-sm">Masuk</button>
-        <button id="btn-install" class="btn btn-primary btn-sm hidden">Install App</button>
-        <button id="btn-spin-open" class="btn btn-ghost btn-sm">Roda Spin</button>
-        <button id="btn-exit-shared" class="btn btn-ghost btn-sm hidden">Keluar</button>
-        <button id="btn-share-link" class="btn btn-ghost btn-sm hidden">Salin Link</button>
-        <button id="btn-reset-session" class="btn btn-ghost btn-sm hidden">Sesi Baru</button>
+        <button id="btn-install" class="btn btn-primary btn-sm hidden" data-i18n="btn.install">Install App</button>
+        <button id="btn-spin-open" class="btn btn-ghost btn-sm" data-i18n="btn.spin">Roda Spin</button>
+        <button id="btn-exit-shared" class="btn btn-ghost btn-sm hidden" data-i18n="btn.exit">Keluar</button>
+        <button id="btn-share-link" class="btn btn-ghost btn-sm hidden" data-i18n="btn.share">Salin Link</button>
+        <button id="btn-reset-session" class="btn btn-ghost btn-sm hidden" data-i18n="btn.newSession">Sesi Baru</button>
       </div>
     </header>
 
@@ -43,22 +44,22 @@
         <div id="home-dashboard" class="panel home-dashboard">
           <div class="panel-head row-between wrap">
             <div>
-              <p class="eyebrow">Komunitas</p>
-              <h2>Profil &amp; Riwayat</h2>
+              <p class="eyebrow" data-i18n="home.eyebrow">Komunitas</p>
+              <h2 data-i18n="home.title">Profil &amp; Riwayat</h2>
               <p class="muted small" id="home-profile-subtitle">Profil host dan pemain yang pernah bermain di sesi akun ini.</p>
             </div>
             <div class="row gap wrap">
-              <button id="btn-home-history" class="btn btn-ghost btn-sm">Riwayat Saya</button>
-              <button id="btn-home-login" class="btn btn-primary btn-sm">Masuk / Daftar</button>
+              <button id="btn-home-history" class="btn btn-ghost btn-sm" data-i18n="home.history">Riwayat Saya</button>
+              <button id="btn-home-login" class="btn btn-primary btn-sm" data-i18n="home.login">Masuk / Daftar</button>
             </div>
           </div>
           <div id="home-my-profile"></div>
           <div class="home-profiles-head row-between wrap">
             <div>
-              <p class="eyebrow">Pemain</p>
-              <h3>Profil Pemain</h3>
+              <p class="eyebrow" data-i18n="home.playersEyebrow">Pemain</p>
+              <h3 data-i18n="home.playersTitle">Profil Pemain</h3>
             </div>
-            <span class="player-count-badge"><span id="home-profile-count">0</span> profil</span>
+            <span class="player-count-badge"><span id="home-profile-count">0</span> <span data-i18n="home.profilesCount">profil</span></span>
           </div>
           <div id="home-profiles" class="profile-grid"></div>
         </div>
@@ -66,67 +67,67 @@
         <div class="setup-grid">
           <div class="panel">
             <div class="panel-head">
-              <p class="eyebrow">Pengaturan</p>
-              <h2>Buat Sesi Pertandingan</h2>
-              <p class="muted">Americano, Mexicano, atau King of The Hill. Tanpa batas court, pemain bisa masuk/istirahat di tengah sesi.</p>
+              <p class="eyebrow" data-i18n="setup.eyebrow">Pengaturan</p>
+              <h2 data-i18n="setup.heading">Buat Sesi Pertandingan</h2>
+              <p class="muted" data-i18n="setup.descLong">Americano, Mexicano, atau King of The Hill. Tanpa batas court, pemain bisa masuk/istirahat di tengah sesi.</p>
             </div>
 
             <div class="form-grid">
               <label class="field">
-                <span>Nama sesi</span>
-                <input id="session-name" type="text" placeholder="Padel Jumat Malam" maxlength="60">
+                <span data-i18n="setup.sessionName">Nama sesi</span>
+                <input id="session-name" type="text" placeholder="Padel Jumat Malam" maxlength="60" data-i18n-placeholder="setup.sessionNamePh">
               </label>
 
               <label class="field">
-                <span>Format permainan</span>
+                <span data-i18n="setup.format">Format permainan</span>
                 <select id="session-format">
-                  <option value="americano">Americano - rotasi partner/lawan</option>
-                  <option value="mixamericano">Mix Americano - partner wajib M + F</option>
-                  <option value="mexicano">Mexicano - pairing berdasarkan ranking</option>
-                  <option value="mixicano">Mixicano - Mexicano, partner wajib M + F</option>
-                  <option value="king">King of The Hill - naik/turun court</option>
+                  <option value="americano" data-i18n="setup.fmt.americano">Americano - rotasi partner/lawan</option>
+                  <option value="mixamericano" data-i18n="setup.fmt.mixamericano">Mix Americano - partner wajib M + F</option>
+                  <option value="mexicano" data-i18n="setup.fmt.mexicano">Mexicano - pairing berdasarkan ranking</option>
+                  <option value="mixicano" data-i18n="setup.fmt.mixicano">Mixicano - Mexicano, partner wajib M + F</option>
+                  <option value="king" data-i18n="setup.fmt.king">King of The Hill - naik/turun court</option>
                 </select>
               </label>
 
               <label class="field">
-                <span>Mode skor</span>
+                <span data-i18n="setup.scoreMode">Mode skor</span>
                 <select id="session-score-mode">
-                  <option value="points">Poin angka (21, 16, dll)</option>
-                  <option value="tennis">Tenis (0/15/30/40)</option>
+                  <option value="points" data-i18n="setup.score.points">Poin angka (21, 16, dll)</option>
+                  <option value="tennis" data-i18n="setup.score.tennis">Tenis (0/15/30/40)</option>
                 </select>
               </label>
 
               <label class="field" id="field-points">
-                <span>Poin per match</span>
+                <span data-i18n="setup.pointsPerMatch">Poin per match</span>
                 <select id="session-points">
-                  <option value="16">16 poin</option>
-                  <option value="21" selected>21 poin</option>
-                  <option value="24">24 poin</option>
-                  <option value="32">32 poin</option>
+                  <option value="16">16</option>
+                  <option value="21" selected>21</option>
+                  <option value="24">24</option>
+                  <option value="32">32</option>
                 </select>
               </label>
 
               <label class="field hidden" id="field-tennis">
-                <span>Format tenis</span>
+                <span data-i18n="setup.tennisFormat">Format tenis</span>
                 <div class="form-row">
                   <select id="session-tennis-type">
-                    <option value="race">Race to ...</option>
-                    <option value="bestof">Best of ...</option>
+                    <option value="race" data-i18n="setup.tennis.race">Race to ...</option>
+                    <option value="bestof" data-i18n="setup.tennis.bestof">Best of ...</option>
                   </select>
-                  <input id="session-tennis-target" type="number" min="1" max="7" value="5" inputmode="numeric" aria-label="Jumlah game">
+                  <input id="session-tennis-target" type="number" min="1" max="7" value="5" inputmode="numeric" aria-label="Jumlah game" data-i18n-aria="setup.tennis.targetAria">
                 </div>
                 <span class="field-help" id="tennis-target-help"></span>
               </label>
 
               <label class="field">
-                <span>Jumlah court</span>
+                <span data-i18n="setup.courts">Jumlah court</span>
                 <input id="session-courts" type="number" min="1" max="50" value="2">
               </label>
 
               <label class="field">
-                <span>Nama court (opsional)</span>
+                <span data-i18n="setup.courtNames">Nama court (opsional)</span>
                 <div id="setup-court-names" class="court-name-list"></div>
-                <span class="field-help">Boleh diganti, misalnya Hitam / Biru / Pink. Kosongkan untuk memakai nama default.</span>
+                <span class="field-help" data-i18n="setup.courtNamesHelp">Boleh diganti, misalnya Hitam / Biru / Pink. Kosongkan untuk memakai nama default.</span>
               </label>
 
               <label class="field" id="field-americano-rounds">
@@ -165,27 +166,27 @@
                 <option value="M">M</option>
                 <option value="F">F</option>
               </select>
-              <button id="btn-add-player" class="btn btn-primary">Tambah</button>
+              <button id="btn-add-player" class="btn btn-primary" data-i18n="setup.addPlayer">Tambah</button>
             </div>
             <div class="reclub-import">
-              <input id="reclub-url-input" type="url" placeholder="Tempel link ReClub: https://reclub.co/m/XXXXXX" aria-label="Link ReClub">
-              <button id="btn-import-reclub" class="btn btn-ghost btn-sm">Impor Nama</button>
+              <input id="reclub-url-input" type="url" placeholder="Tempel link ReClub: https://reclub.co/m/XXXXXX" aria-label="Link ReClub" data-i18n-placeholder="setup.reclub.placeholder" data-i18n-aria="setup.reclub.aria">
+              <button id="btn-import-reclub" class="btn btn-ghost btn-sm" data-i18n="setup.reclub.importNames">Impor Nama</button>
             </div>
             <div class="reclub-status" id="reclub-status">
-              <span id="reclub-status-text" class="muted small">Belum ada link ReClub. Impor hanya untuk sesi ini; sesi baru perlu tempel link baru.</span>
-              <label class="reclub-auto"><input type="checkbox" id="reclub-auto" checked> Auto-refresh</label>
-              <button id="btn-reclub-refresh" class="btn btn-ghost btn-sm" type="button">Refresh</button>
+              <span id="reclub-status-text" class="muted small" data-i18n="setup.reclub.empty">Belum ada link ReClub. Impor hanya untuk sesi ini; sesi baru perlu tempel link baru.</span>
+              <label class="reclub-auto"><input type="checkbox" id="reclub-auto" checked> <span data-i18n="setup.reclub.auto">Auto-refresh</span></label>
+              <button id="btn-reclub-refresh" class="btn btn-ghost btn-sm" type="button" data-i18n="setup.reclub.refresh">Refresh</button>
             </div>
-            <p class="muted small" id="player-hint">Minimal 4 pemain untuk mulai. Nama dari ReClub hanya dipakai untuk satu pertandingan ini. Format mix butuh minimal 2 M + 2 F.</p>
+            <p class="muted small" id="player-hint" data-i18n="setup.playersHint">Minimal 4 pemain untuk mulai. Nama dari ReClub hanya dipakai untuk satu pertandingan ini. Format mix butuh minimal 2 M + 2 F.</p>
 
             <div id="setup-player-list" class="player-chips"></div>
 
             <div class="pair-section">
               <div class="row-between wrap">
-                <p class="eyebrow">Fixed Partner</p>
+                <p class="eyebrow" data-i18n="setup.fixedPartner">Fixed Partner</p>
                 <span class="muted small" id="setup-pair-count">0 pasangan</span>
               </div>
-              <p class="muted small">Opsional. Pemain yang dipasangkan di sini akan selalu jadi partner di semua ronde. Lawan tetap berotasi.</p>
+              <p class="muted small"><span data-i18n="setup.fixedPartnerDesc">Opsional. Pemain yang dipasangkan di sini akan selalu jadi partner di semua ronde. Lawan tetap berotasi.</span></p>
               <div class="add-player-row compact">
                 <select id="setup-pair-a"></select>
                 <select id="setup-pair-b"></select>
@@ -195,7 +196,7 @@
             </div>
 
             <div class="setup-actions">
-              <button id="btn-start-session" class="btn btn-primary btn-lg">Mulai Sesi</button>
+              <button id="btn-start-session" class="btn btn-primary btn-lg" data-i18n="setup.start">Mulai Sesi</button>
             </div>
           </div>
         </div>
@@ -217,26 +218,26 @@
         </div>
 
         <div class="tab-bar">
-          <button class="tab active" data-tab="matches">Pertandingan</button>
+          <button class="tab active" data-tab="matches" data-i18n="session.tab.matches">Pertandingan</button>
           <button class="tab" data-tab="leaderboard">Leaderboard</button>
-          <button class="tab" data-tab="players">Pemain</button>
+          <button class="tab" data-tab="players" data-i18n="session.tab.players">Pemain</button>
         </div>
 
         <div id="tab-matches" class="tab-panel">
           <div class="panel-head row-between wrap">
             <div>
               <p class="eyebrow" id="round-eyebrow">Ronde <span id="round-label">1</span></p>
-              <h3 id="matches-title">Input Skor</h3>
+              <h3 id="matches-title" data-i18n="session.inputScore">Input Skor</h3>
             </div>
             <div class="row gap wrap" id="round-controls">
-              <button id="btn-leave-session" class="btn btn-ghost btn-sm hidden">Keluar ke Home</button>
-              <button id="btn-share-match" class="btn btn-ghost btn-sm hidden">Bagikan Link Live</button>
-              <button id="btn-archive-session" class="btn btn-ghost btn-sm">Simpan Riwayat</button>
-              <button id="btn-finish-session" class="btn btn-primary btn-sm">Selesai Pertandingan</button>
-              <button id="btn-edit-court-names" class="btn btn-ghost btn-sm">Ubah Court</button>
-              <button id="btn-prev-round" class="btn btn-ghost btn-sm">Ronde Sebelumnya</button>
-              <button id="btn-next-round" class="btn btn-primary btn-sm">Ronde Berikutnya</button>
-              <button id="btn-add-round" class="btn btn-primary btn-sm hidden">Tambah Ronde</button>
+              <button id="btn-leave-session" class="btn btn-ghost btn-sm hidden" data-i18n="session.leave">Keluar ke Home</button>
+              <button id="btn-share-match" class="btn btn-ghost btn-sm hidden" data-i18n="session.shareLive">Bagikan Link Live</button>
+              <button id="btn-archive-session" class="btn btn-ghost btn-sm" data-i18n="session.saveHistory">Simpan Riwayat</button>
+              <button id="btn-finish-session" class="btn btn-primary btn-sm" data-i18n="session.finishMatch">Selesai Pertandingan</button>
+              <button id="btn-edit-court-names" class="btn btn-ghost btn-sm" data-i18n="session.editCourt">Ubah Court</button>
+              <button id="btn-prev-round" class="btn btn-ghost btn-sm" data-i18n="session.prevRound">Ronde Sebelumnya</button>
+              <button id="btn-next-round" class="btn btn-primary btn-sm" data-i18n="session.nextRound">Ronde Berikutnya</button>
+              <button id="btn-add-round" class="btn btn-primary btn-sm hidden" data-i18n="session.addRound">Tambah Ronde</button>
             </div>
           </div>
           <div id="round-tabs" class="round-tabs hidden"></div>
@@ -247,20 +248,20 @@
 
         <div id="tab-leaderboard" class="tab-panel hidden">
           <div class="panel-head">
-            <p class="eyebrow">Klasemen</p>
-            <h3>Leaderboard</h3>
-            <p class="muted small">Poin dihitung dari skor tim di setiap match, ditambah kompensasi untuk pemain yang main lebih sedikit. W/L/D = win/lose/draw.</p>
+            <p class="eyebrow" data-i18n="leaderboard.eyebrow">Klasemen</p>
+            <h3 data-i18n="leaderboard.title">Leaderboard</h3>
+            <p class="muted small" data-i18n="leaderboard.desc">Poin dihitung dari skor tim di setiap match, ditambah kompensasi untuk pemain yang main lebih sedikit. W/L/D = win/lose/draw.</p>
           </div>
           <div class="table-wrap">
             <table class="leaderboard-table">
               <thead>
                 <tr>
                   <th>#</th>
-                  <th>Pemain</th>
-                  <th>Main</th>
+                  <th data-i18n="leaderboard.col.player">Pemain</th>
+                  <th data-i18n="leaderboard.col.played">Main</th>
                   <th>W/L/D</th>
-                  <th>Poin</th>
-                  <th>Selisih</th>
+                  <th data-i18n="leaderboard.col.pts">Poin</th>
+                  <th data-i18n="leaderboard.col.diff">Selisih</th>
                 </tr>
               </thead>
               <tbody id="leaderboard-body"></tbody>
@@ -271,12 +272,12 @@
         <div id="tab-players" class="tab-panel hidden">
           <div class="panel-head row-between wrap">
             <div>
-              <p class="eyebrow">Manajemen</p>
-              <h3>Pemain Sesi</h3>
-              <p class="muted small">Tambah pemain baru atau istirahatkan pemain yang pulang kapan saja. Slot di ronde berjalan diganti dari pemain istirahat jika tersedia; ronde berikutnya yang masih kosong disusun ulang secara acak dan merata.</p>
+              <p class="eyebrow" data-i18n="players.eyebrow">Manajemen</p>
+              <h3 data-i18n="players.title">Pemain Sesi</h3>
+              <p class="muted small" data-i18n="players.desc">Tambah pemain baru atau istirahatkan pemain yang pulang kapan saja. Slot di ronde berjalan diganti dari pemain istirahat jika tersedia; ronde berikutnya yang masih kosong disusun ulang secara acak dan merata.</p>
             </div>
             <div class="add-player-row compact">
-              <input id="session-player-input" type="text" placeholder="Nama pemain baru" maxlength="32">
+              <input id="session-player-input" type="text" placeholder="Nama pemain baru" maxlength="32" data-i18n-placeholder="players.namePlaceholder">
               <select id="session-player-gender-input" aria-label="Gender pemain baru">
                 <option value="">Gender</option>
                 <option value="M">M</option>
@@ -430,7 +431,7 @@
       <div id="history-tab-scores" class="history-scroll"></div>
       <div id="history-tab-leaderboard" class="history-scroll hidden">
         <div class="table-wrap"><table class="leaderboard-table">
-          <thead><tr><th>#</th><th>Pemain</th><th>Main</th><th>W/L/D</th><th>Poin</th><th>Selisih</th></tr></thead>
+          <thead><tr><th>#</th><th data-i18n="leaderboard.col.player">Pemain</th><th data-i18n="leaderboard.col.played">Main</th><th>W/L/D</th><th data-i18n="leaderboard.col.pts">Poin</th><th data-i18n="leaderboard.col.diff">Selisih</th></tr></thead>
           <tbody id="history-leaderboard-body"></tbody>
         </table></div>
       </div>
@@ -463,6 +464,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="app.js?v=19"></script>
+  <script src="app.js?v=20"></script>
 </body>
 </html>

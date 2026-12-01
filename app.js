@@ -27,26 +27,392 @@
   const WHEEL_COLORS = ['#d7ff3f', '#4ec4a0', '#f6c76b', '#7aa7ff', '#ff8fa3', '#b79cff'];
   const TENNIS_MIN = 1;
   const TENNIS_MAX = 7;
+  const LANG_KEY = 'bergedel-score-lang';
+  const I18N = {
+    id: {
+      'format.americano.label': 'Americano',
+      'format.americano.note': 'Semua pemain berotasi partner dan lawan. Setiap pemain mengumpulkan poin dari skor timnya. Cocok untuk permainan sosial yang adil.',
+      'format.mexicano.label': 'Mexicano',
+      'format.mexicano.note': 'Ronde 1 acak. Ronde berikutnya dipasangkan berdasarkan ranking: grup 4 pemain per court, dipasangkan 1&4 vs 2&3 agar lebih seimbang.',
+      'format.mixamericano.label': 'Mix Americano',
+      'format.mixamericano.note': 'Americano dengan partner wajib 1 pria + 1 wanita. Gender bisa diisi manual atau diimpor dari link ReClub. Rotasi dan winner cross-partner tetap berlaku.',
+      'format.mixicano.label': 'Mixicano',
+      'format.mixicano.note': 'Mixicano/Mexicano dengan partner wajib 1 pria + 1 wanita. Grup dan lawan tetap berbasis ranking, tapi setiap pasangan campur.',
+      'format.king.label': 'King of the Hill',
+      'format.king.note': 'Pemenang naik ke court lebih tinggi, yang kalah turun. Court 1 adalah court tertinggi. Partner diacak ulang tiap ronde.',
+      'lang.switch': 'EN',
+      'lang.switchAria': 'Ganti bahasa ke English',
+      'brand.kicker': 'Padel Scoring',
+      'btn.install': 'Install App',
+      'btn.spin': 'Roda Spin',
+      'btn.exit': 'Keluar',
+      'btn.share': 'Salin Link',
+      'btn.newSession': 'Sesi Baru',
+      'btn.account.login': 'Masuk',
+      'btn.account.account': 'Akun',
+      'account.manageTitle': 'Kelola akun dan sesi tersimpan',
+      'account.loginTitle': 'Masuk atau daftar akun',
+      'account.loggedInAs': 'Login sebagai {email}',
+      'home.eyebrow': 'Komunitas',
+      'home.title': 'Profil & Riwayat',
+      'home.subtitle.default': 'Masuk akun untuk menyimpan profil. Profil dari riwayat di perangkat ini tetap tampil.',
+      'home.subtitle.user': 'Profil {name} dan pemain yang pernah bermain bersama di sesi tersimpan.',
+      'home.history': 'Riwayat Saya',
+      'home.login': 'Masuk / Daftar',
+      'home.playersEyebrow': 'Pemain',
+      'home.playersTitle': 'Profil Pemain',
+      'home.profilesCount': 'profil',
+      'home.noAccount.title': 'Belum masuk akun',
+      'home.noAccount.desc': 'Masuk dengan Google atau email supaya pertandingan yang kamu ikuti, host, dan co-host tersimpan di profil ini.',
+      'home.noProfiles': 'Belum ada profil. Setelah ada riwayat pertandingan, profil pemain akan muncul di sini.',
+      'profile.badge.me': 'Kamu',
+      'profile.badge.account': 'Akun',
+      'profile.badge.host': 'Host',
+      'profile.badge.cohost': 'Co-host',
+      'profile.stat.sessions': 'Sesi',
+      'profile.stat.matches': 'Match',
+      'profile.stat.hosted': 'Host',
+      'profile.meta.wld': 'W/L/D {w}/{l}/{d}',
+      'profile.meta.cohosted': '{n}x co-host',
+      'profile.recent': 'Riwayat Terbaru',
+      'profile.noHistory': 'Belum ada riwayat pertandingan tersimpan.',
+      'profile.stat.sessionsJoined': 'Sesi diikuti',
+      'profile.stat.matchesPlayed': 'Match main',
+      'history.matchFallback': 'Pertandingan',
+      'role.host': 'Host utama',
+      'role.cohost': 'Co-host',
+      'role.player': 'Pemain',
+      'setup.title': 'Buat Sesi Baru',
+      'setup.desc': 'Pilih format, masukkan pemain, lalu mulai pertandingan.',
+      'setup.sessionName': 'Nama sesi',
+      'setup.format': 'Format permainan',
+      'setup.scoreMode': 'Mode skor',
+      'setup.pointsPerMatch': 'Poin per match',
+      'setup.tennisFormat': 'Format tenis',
+      'setup.courts': 'Jumlah lapangan',
+      'setup.reclub.label': 'Link ReClub (opsional, auto-impor nama)',
+      'setup.reclub.hint': 'Tempel link ReClub, lalu klik Impor. Untuk pertandingan baru, link harus ditempel ulang.',
+      'setup.reclub.import': 'Impor',
+      'setup.reclub.refresh': 'Refresh',
+      'setup.reclub.auto': 'Auto-refresh',
+      'setup.players': 'Pemain',
+      'setup.addPlayer': 'Tambah',
+      'setup.start': 'Mulai Sesi',
+      'setup.minPlayers': 'Minimal 4 pemain untuk 1 lapangan, atau tambah sesuai kebutuhan.',
+      'setup.pairTitle': 'Pasangan Tetap (opsional)',
+      'setup.pairDesc': 'Kunci pasangan tertentu agar selalu bermain bersama.',
+      'setup.pairAdd': 'Tambah Pasangan',
+      'session.shareHint': 'Bagikan link ini ke semua pemain agar bisa input skor.',
+      'session.copyLink': 'Salin Link',
+      'session.leave': 'Keluar ke Home',
+      'session.tab.matches': 'Match',
+      'session.tab.standings': 'Klasemen',
+      'session.tab.players': 'Pemain',
+      'session.tab.log': 'Log',
+      'session.finish': 'Selesaikan & Simpan',
+      'common.back': 'Kembali',
+      'common.close': 'Tutup',
+      'common.cancel': 'Batal',
+      'common.save': 'Simpan',
+      'common.delete': 'Hapus',
+      'common.open': 'Buka',
+      'setup.eyebrow': 'Pengaturan',
+      'setup.heading': 'Buat Sesi Pertandingan',
+      'setup.descLong': 'Americano, Mexicano, atau King of The Hill. Tanpa batas court, pemain bisa masuk/istirahat di tengah sesi.',
+      'setup.sessionNamePh': 'Padel Jumat Malam',
+      'setup.fmt.americano': 'Americano - rotasi partner/lawan',
+      'setup.fmt.mixamericano': 'Mix Americano - partner wajib M + F',
+      'setup.fmt.mexicano': 'Mexicano - pairing berdasarkan ranking',
+      'setup.fmt.mixicano': 'Mixicano - Mexicano, partner wajib M + F',
+      'setup.fmt.king': 'King of The Hill - naik/turun court',
+      'setup.score.points': 'Poin angka (21, 16, dll)',
+      'setup.score.tennis': 'Tenis (0/15/30/40)',
+      'setup.tennis.race': 'Race to ...',
+      'setup.tennis.bestof': 'Best of ...',
+      'setup.tennis.targetAria': 'Jumlah game',
+      'setup.courtNames': 'Nama court (opsional)',
+      'setup.courtNamesHelp': 'Boleh diganti, misalnya Hitam / Biru / Pink. Kosongkan untuk memakai nama default.',
+      'setup.reclub.placeholder': 'Tempel link ReClub: https://reclub.co/m/XXXXXX',
+      'setup.reclub.aria': 'Link ReClub',
+      'setup.reclub.importNames': 'Impor Nama',
+      'setup.reclub.empty': 'Belum ada link ReClub. Impor hanya untuk sesi ini; sesi baru perlu tempel link baru.',
+      'setup.playersHint': 'Minimal 4 pemain untuk mulai. Nama dari ReClub hanya dipakai untuk satu pertandingan ini. Format mix butuh minimal 2 M + 2 F.',
+      'setup.fixedPartner': 'Fixed Partner',
+      'setup.fixedPartnerDesc': 'Opsional. Pemain yang dipasangkan di sini akan selalu jadi partner di semua ronde. Lawan tetap berotasi.',
+      'setup.addPair': 'Tambah',
+      'setup.pairCount': '{n} pasangan',
+      'setup.generate': 'Buat Pertandingan',
+      'share.copied': 'Link disalin! Bagikan ke pemain.',
+      'share.copyPrompt': 'Salin link ini:',
+      'session.newConfirm': 'Mulai sesi baru? Sesi saat ini akan disimpan ke riwayat lalu dikosongkan.',
+      'session.leaveConfirm': 'Keluar dari pertandingan ini dan kembali ke halaman utama?',
+      'session.finished': 'Pertandingan selesai & disimpan ke riwayat.',
+      'session.shareLive': 'Bagikan Link Live',
+      'session.saveHistory': 'Simpan Riwayat',
+      'session.finishMatch': 'Selesai Pertandingan',
+      'session.editCourt': 'Ubah Court',
+      'session.prevRound': 'Ronde Sebelumnya',
+      'session.nextRound': 'Ronde Berikutnya',
+      'session.addRound': 'Tambah Ronde',
+      'session.inputScore': 'Input Skor',
+      'session.round': 'Ronde',
+      'leaderboard.eyebrow': 'Klasemen',
+      'leaderboard.title': 'Leaderboard',
+      'leaderboard.desc': 'Poin dihitung dari skor tim di setiap match, ditambah kompensasi untuk pemain yang main lebih sedikit. W/L/D = win/lose/draw.',
+      'leaderboard.col.player': 'Pemain',
+      'leaderboard.col.played': 'Main',
+      'leaderboard.col.win': 'M',
+      'leaderboard.col.draw': 'S',
+      'leaderboard.col.lose': 'K',
+      'leaderboard.col.pf': 'PF',
+      'leaderboard.col.pa': 'PA',
+      'leaderboard.col.diff': '+/-',
+      'leaderboard.col.pts': 'Poin',
+      'players.eyebrow': 'Manajemen',
+      'players.title': 'Pemain Sesi',
+      'players.desc': 'Tambah pemain baru atau istirahatkan pemain yang pulang kapan saja. Slot di ronde berjalan diganti dari pemain istirahat jika tersedia; ronde berikutnya yang masih kosong disusun ulang secara acak dan merata.',
+      'players.namePlaceholder': 'Nama pemain baru',
+      'reclub.imported': '{n} nama diimpor dari ReClub.',
+      'reclub.noneFound': 'Daftar nama tidak ditemukan di link tersebut.',
+      'reclub.fetchFailed': 'Gagal mengambil halaman ReClub. Coba tombol Refresh.',
+      'reclub.autoOn': 'Auto-refresh ReClub aktif.',
+      'reclub.autoOff': 'Auto-refresh ReClub dimatikan.',
+      'reclub.status.empty': 'Belum ada link ReClub. Impor hanya untuk sesi ini; sesi baru perlu tempel link baru.',
+      'reclub.status.on': 'Auto-refresh aktif',
+      'reclub.status.off': 'Auto-refresh mati',
+      'reclub.status.updated': 'diperbarui {time}',
+      'reclub.status.notYet': 'belum berhasil',
+      'reclub.status.count': '{n} nama dari ReClub',
+      'time.justNow': 'baru saja',
+      'time.minAgo': '{n} menit lalu',
+      'time.hourAgo': '{n} jam lalu'
+    },
+    en: {
+      'format.americano.label': 'Americano',
+      'format.americano.note': 'All players rotate partners and opponents. Each player earns points from their team score. Great for fair social play.',
+      'format.mexicano.label': 'Mexicano',
+      'format.mexicano.note': 'Round 1 is random. Next rounds are paired by ranking: groups of 4 per court, paired 1&4 vs 2&3 for balance.',
+      'format.mixamericano.label': 'Mix Americano',
+      'format.mixamericano.note': 'Americano with mandatory 1 man + 1 woman per team. Gender can be set manually or imported from a ReClub link. Rotation and winner cross-partner still apply.',
+      'format.mixicano.label': 'Mixicano',
+      'format.mixicano.note': 'Mixicano/Mexicano with mandatory 1 man + 1 woman per team. Grouping and opponents still follow ranking, but every pair is mixed.',
+      'format.king.label': 'King of the Hill',
+      'format.king.note': 'Winners move up a court, losers move down. Partners are reshuffled within each court every round. Great for competitive play.',
+      'lang.switch': 'ID',
+      'lang.switchAria': 'Switch language to Indonesian',
+      'brand.kicker': 'Padel Scoring',
+      'btn.install': 'Install App',
+      'btn.spin': 'Spin Wheel',
+      'btn.exit': 'Exit',
+      'btn.share': 'Copy Link',
+      'btn.newSession': 'New Session',
+      'btn.account.login': 'Sign In',
+      'btn.account.account': 'Account',
+      'account.manageTitle': 'Manage account and saved sessions',
+      'account.loginTitle': 'Sign in or create an account',
+      'account.loggedInAs': 'Signed in as {email}',
+      'home.eyebrow': 'Community',
+      'home.title': 'Profiles & History',
+      'home.subtitle.default': 'Sign in to save your profile. History from this device still appears here.',
+      'home.subtitle.user': '{name}\'s profile and players you\'ve played with in saved sessions.',
+      'home.history': 'My History',
+      'home.login': 'Sign In / Sign Up',
+      'home.playersEyebrow': 'Players',
+      'home.playersTitle': 'Player Profiles',
+      'home.profilesCount': 'profiles',
+      'home.noAccount.title': 'Not signed in',
+      'home.noAccount.desc': 'Sign in with Google or email so matches you play, host, and co-host are saved to this profile.',
+      'home.noProfiles': 'No profiles yet. After match history exists, player profiles will appear here.',
+      'profile.badge.me': 'You',
+      'profile.badge.account': 'Account',
+      'profile.badge.host': 'Host',
+      'profile.badge.cohost': 'Co-host',
+      'profile.stat.sessions': 'Sessions',
+      'profile.stat.matches': 'Matches',
+      'profile.stat.hosted': 'Hosted',
+      'profile.meta.wld': 'W/L/D {w}/{l}/{d}',
+      'profile.meta.cohosted': '{n}x co-host',
+      'profile.recent': 'Recent History',
+      'profile.noHistory': 'No match history saved yet.',
+      'profile.stat.sessionsJoined': 'Sessions joined',
+      'profile.stat.matchesPlayed': 'Matches played',
+      'history.matchFallback': 'Match',
+      'role.host': 'Main host',
+      'role.cohost': 'Co-host',
+      'role.player': 'Player',
+      'setup.title': 'Create New Session',
+      'setup.desc': 'Choose a format, add players, then start the match.',
+      'setup.sessionName': 'Session name',
+      'setup.format': 'Game format',
+      'setup.scoreMode': 'Score mode',
+      'setup.pointsPerMatch': 'Points per match',
+      'setup.tennisFormat': 'Tennis format',
+      'setup.courts': 'Number of courts',
+      'setup.reclub.label': 'ReClub link (optional, auto-import names)',
+      'setup.reclub.hint': 'Paste a ReClub link, then click Import. For a new match, the link must be pasted again.',
+      'setup.reclub.import': 'Import',
+      'setup.reclub.refresh': 'Refresh',
+      'setup.reclub.auto': 'Auto-refresh',
+      'setup.players': 'Players',
+      'setup.addPlayer': 'Add',
+      'setup.start': 'Start Session',
+      'setup.minPlayers': 'Minimum 4 players for 1 court, or add more as needed.',
+      'setup.pairTitle': 'Fixed Pairs (optional)',
+      'setup.pairDesc': 'Lock certain pairs so they always play together.',
+      'setup.pairAdd': 'Add Pair',
+      'session.shareHint': 'Share this link with all players so they can enter scores.',
+      'session.copyLink': 'Copy Link',
+      'session.leave': 'Exit to Home',
+      'session.tab.matches': 'Matches',
+      'session.tab.standings': 'Standings',
+      'session.tab.players': 'Players',
+      'session.tab.log': 'Log',
+      'session.finish': 'Finish & Save',
+      'common.back': 'Back',
+      'common.close': 'Close',
+      'common.cancel': 'Cancel',
+      'common.save': 'Save',
+      'common.delete': 'Delete',
+      'common.open': 'Open',
+      'setup.eyebrow': 'Settings',
+      'setup.heading': 'Create Match Session',
+      'setup.descLong': 'Americano, Mexicano, or King of The Hill. Unlimited courts, players can join/rest mid-session.',
+      'setup.sessionNamePh': 'Friday Night Padel',
+      'setup.fmt.americano': 'Americano - rotate partners/opponents',
+      'setup.fmt.mixamericano': 'Mix Americano - mandatory M + F partner',
+      'setup.fmt.mexicano': 'Mexicano - pairing by ranking',
+      'setup.fmt.mixicano': 'Mixicano - Mexicano, mandatory M + F partner',
+      'setup.fmt.king': 'King of The Hill - move up/down courts',
+      'setup.score.points': 'Point score (21, 16, etc.)',
+      'setup.score.tennis': 'Tennis (0/15/30/40)',
+      'setup.tennis.race': 'Race to ...',
+      'setup.tennis.bestof': 'Best of ...',
+      'setup.tennis.targetAria': 'Number of games',
+      'setup.courtNames': 'Court names (optional)',
+      'setup.courtNamesHelp': 'You can rename them, e.g. Black / Blue / Pink. Leave blank for default names.',
+      'setup.reclub.placeholder': 'Paste ReClub link: https://reclub.co/m/XXXXXX',
+      'setup.reclub.aria': 'ReClub link',
+      'setup.reclub.importNames': 'Import Names',
+      'setup.reclub.empty': 'No ReClub link yet. Import is only for this session; a new match needs a new link.',
+      'setup.playersHint': 'Minimum 4 players to start. ReClub names are used only for this match. Mix formats need at least 2 M + 2 F.',
+      'setup.fixedPartner': 'Fixed Partner',
+      'setup.fixedPartnerDesc': 'Optional. Paired players will always be partners in every round. Opponents still rotate.',
+      'setup.addPair': 'Add',
+      'setup.pairCount': '{n} pairs',
+      'setup.generate': 'Generate Matches',
+      'share.copied': 'Link copied! Share it with players.',
+      'share.copyPrompt': 'Copy this link:',
+      'session.newConfirm': 'Start a new session? The current session will be saved to history, then cleared.',
+      'session.leaveConfirm': 'Leave this match and return to the home page?',
+      'session.finished': 'Match finished and saved to history.',
+      'session.shareLive': 'Share Live Link',
+      'session.saveHistory': 'Save History',
+      'session.finishMatch': 'Finish Match',
+      'session.editCourt': 'Edit Courts',
+      'session.prevRound': 'Previous Round',
+      'session.nextRound': 'Next Round',
+      'session.addRound': 'Add Round',
+      'session.inputScore': 'Enter Scores',
+      'session.round': 'Round',
+      'leaderboard.eyebrow': 'Standings',
+      'leaderboard.title': 'Leaderboard',
+      'leaderboard.desc': 'Points are calculated from team scores in each match, plus compensation for players who played fewer matches. W/D/L = win/draw/lose.',
+      'leaderboard.col.player': 'Player',
+      'leaderboard.col.played': 'Pld',
+      'leaderboard.col.win': 'W',
+      'leaderboard.col.draw': 'D',
+      'leaderboard.col.lose': 'L',
+      'leaderboard.col.pf': 'PF',
+      'leaderboard.col.pa': 'PA',
+      'leaderboard.col.diff': '+/-',
+      'leaderboard.col.pts': 'Pts',
+      'players.eyebrow': 'Management',
+      'players.title': 'Session Players',
+      'players.desc': 'Add new players or rest players who leave at any time. Slots in the current round are filled from resting players when available; upcoming empty rounds are reshuffled evenly.',
+      'players.namePlaceholder': 'New player name',
+      'reclub.imported': '{n} names imported from ReClub.',
+      'reclub.noneFound': 'No player names found in that link.',
+      'reclub.fetchFailed': 'Could not fetch the ReClub page. Try Refresh.',
+      'reclub.autoOn': 'ReClub auto-refresh enabled.',
+      'reclub.autoOff': 'ReClub auto-refresh disabled.',
+      'reclub.status.empty': 'No ReClub link yet. Import is only for this session; a new match needs a new link.',
+      'reclub.status.on': 'Auto-refresh on',
+      'reclub.status.off': 'Auto-refresh off',
+      'reclub.status.updated': 'updated {time}',
+      'reclub.status.notYet': 'not yet successful',
+      'reclub.status.count': '{n} names from ReClub',
+      'time.justNow': 'just now',
+      'time.minAgo': '{n} min ago',
+      'time.hourAgo': '{n} hr ago'
+    }
+  };
+  let currentLang = (() => {
+    try { const v = localStorage.getItem(LANG_KEY); return v === 'en' ? 'en' : 'id'; } catch { return 'id'; }
+  })();
+  function t(key, vars) {
+    const dict = I18N[currentLang] || I18N.id;
+    let out = dict[key] ?? I18N.id[key] ?? key;
+    if (vars && typeof out === 'string') {
+      for (const [k, v] of Object.entries(vars)) out = out.replaceAll(`{${k}}`, String(v));
+    }
+    return out;
+  }
+  function applyStaticI18n() {
+    document.documentElement.lang = currentLang === 'en' ? 'en' : 'id';
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const key = el.getAttribute('data-i18n');
+      if (key) el.textContent = t(key);
+    });
+    document.querySelectorAll('[data-i18n-html]').forEach(el => {
+      const key = el.getAttribute('data-i18n-html');
+      if (key) el.innerHTML = t(key);
+    });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+      const key = el.getAttribute('data-i18n-placeholder');
+      if (key) el.setAttribute('placeholder', t(key));
+    });
+    document.querySelectorAll('[data-i18n-title]').forEach(el => {
+      const key = el.getAttribute('data-i18n-title');
+      if (key) el.setAttribute('title', t(key));
+    });
+    document.querySelectorAll('[data-i18n-aria]').forEach(el => {
+      const key = el.getAttribute('data-i18n-aria');
+      if (key) el.setAttribute('aria-label', t(key));
+    });
+    const langBtn = $('btn-lang-toggle');
+    if (langBtn) {
+      langBtn.textContent = t('lang.switch');
+      langBtn.setAttribute('aria-label', t('lang.switchAria'));
+      langBtn.title = t('lang.switchAria');
+    }
+  }
+  function setLang(lang) {
+    currentLang = lang === 'en' ? 'en' : 'id';
+    try { localStorage.setItem(LANG_KEY, currentLang); } catch {}
+    applyStaticI18n();
+    renderAccountUI();
+    render();
+  }
   const FORMATS = {
     americano: {
-      label: 'Americano',
-      note: 'Semua pemain berotasi partner dan lawan. Setiap pemain mengumpulkan poin dari skor timnya. Cocok untuk permainan sosial yang adil.'
+      get label() { return t('format.americano.label'); },
+      get note() { return t('format.americano.note'); }
     },
     mexicano: {
-      label: 'Mexicano',
-      note: 'Ronde 1 acak. Ronde berikutnya dipasangkan berdasarkan ranking: grup 4 pemain per court, dipasangkan 1&4 vs 2&3 agar lebih seimbang.'
+      get label() { return t('format.mexicano.label'); },
+      get note() { return t('format.mexicano.note'); }
     },
     mixamericano: {
-      label: 'Mix Americano',
-      note: 'Americano dengan partner wajib 1 pria + 1 wanita. Gender bisa diisi manual atau diimpor dari link ReClub. Rotasi dan winner cross-partner tetap berlaku.'
+      get label() { return t('format.mixamericano.label'); },
+      get note() { return t('format.mixamericano.note'); }
     },
     mixicano: {
-      label: 'Mixicano',
-      note: 'Mixicano/Mexicano dengan partner wajib 1 pria + 1 wanita. Grup dan lawan tetap berbasis ranking, tapi setiap pasangan campur.'
+      get label() { return t('format.mixicano.label'); },
+      get note() { return t('format.mixicano.note'); }
     },
     king: {
-      label: 'King of The Hill',
-      note: 'Pemenang naik ke court lebih tinggi, yang kalah turun. Court 1 adalah court tertinggi. Partner diacak ulang tiap ronde.'
+      get label() { return t('format.king.label'); },
+      get note() { return t('format.king.note'); }
     }
   };
 
@@ -595,8 +961,8 @@
     }
     const link = shareLink();
     if (!link) { toast('Link belum siap.'); return; }
-    try { await navigator.clipboard.writeText(link); toast('Link live disalin. Bagikan ke pemain lain.'); }
-    catch { prompt('Salin link ini:', link); }
+    try { await navigator.clipboard.writeText(link); toast(t('share.copied')); }
+    catch { prompt(t('share.copyPrompt'), link); }
   }
 
   function disconnectSync() {
@@ -654,10 +1020,10 @@
 
   function renderAccountUI() {
     const btn = $('btn-account');
-    btn.textContent = currentUser ? (currentUser.email || currentUser.displayName || 'Akun').slice(0, 22) : 'Masuk';
-    btn.title = currentUser ? 'Kelola akun dan sesi tersimpan' : 'Masuk atau daftar akun';
+    btn.textContent = currentUser ? (currentUser.email || currentUser.displayName || t('btn.account.account')).slice(0, 22) : t('btn.account.login');
+    btn.title = currentUser ? t('account.manageTitle') : t('account.loginTitle');
     const email = $('account-email');
-    if (email) email.textContent = currentUser ? `Login sebagai ${currentUser.email || currentUser.displayName}` : '';
+    if (email) email.textContent = currentUser ? t('account.loggedInAs', { email: currentUser.email || currentUser.displayName || '' }) : '';
   }
 
   function subscribeMySessions() {
@@ -1082,33 +1448,32 @@
 
   function profileBadges(p) {
     return [
-      p.isMe ? '<span class="profile-badge me">Saya</span>' : '',
-      p.hasAccount ? '<span class="profile-badge account">Akun</span>' : '',
-      p.hosted ? '<span class="profile-badge host">Host</span>' : '',
-      p.coHosted ? '<span class="profile-badge cohost">Co-host</span>' : ''
+      p.isMe ? `<span class="profile-badge me">${escapeHtml(t('profile.badge.me'))}</span>` : '',
+      p.hasAccount ? `<span class="profile-badge account">${escapeHtml(t('profile.badge.account'))}</span>` : '',
+      p.hosted ? `<span class="profile-badge host">${escapeHtml(t('profile.badge.host'))}</span>` : '',
+      p.coHosted ? `<span class="profile-badge cohost">${escapeHtml(t('profile.badge.cohost'))}</span>` : ''
     ].join('');
   }
 
   function profileCardHtml(p) {
     const initial = (String(p.name || '?').trim().charAt(0) || '?').toUpperCase();
-    const wld = `${p.wins || 0}/${p.losses || 0}/${p.draws || 0}`;
+    const coHostMeta = p.coHosted ? ` · ${escapeHtml(t('profile.meta.cohosted', { n: p.coHosted }))}` : '';
     return `<div class="profile-card${p.isMe ? ' me' : ''}">
       <div class="profile-card-head">
         <div class="avatar profile-avatar">${escapeHtml(initial)}</div>
         <div class="profile-card-id">
-          <div class="profile-name">${escapeHtml(p.name || 'Pemain')}</div>
+          <div class="profile-name">${escapeHtml(p.name || t('role.player'))}</div>
           <div class="profile-badges">${profileBadges(p)}</div>
         </div>
       </div>
       <div class="profile-stats">
-        <div><strong>${p.sessions || 0}</strong><span>Sesi</span></div>
-        <div><strong>${p.played || 0}</strong><span>Match</span></div>
-        <div><strong>${p.hosted || 0}</strong><span>Host</span></div>
+        <div><strong>${p.sessions || 0}</strong><span>${escapeHtml(t('profile.stat.sessions'))}</span></div>
+        <div><strong>${p.played || 0}</strong><span>${escapeHtml(t('profile.stat.matches'))}</span></div>
+        <div><strong>${p.hosted || 0}</strong><span>${escapeHtml(t('profile.stat.hosted'))}</span></div>
       </div>
-      <div class="profile-meta">W/L/D ${wld}${p.coHosted ? ` • ${p.coHosted}x co-host` : ''}</div>
+      <div class="profile-meta">${escapeHtml(t('profile.meta.wld', { w: p.wins || 0, l: p.losses || 0, d: p.draws || 0 }))}${coHostMeta}</div>
     </div>`;
   }
-
   function renderHomeDashboard() {
     const box = $('home-profiles');
     if (!box) return;
@@ -1118,8 +1483,8 @@
     const subtitle = $('home-profile-subtitle');
     if (subtitle) {
       subtitle.textContent = loggedIn
-        ? `Profil ${userName()} dan pemain yang pernah bermain bersama di sesi tersimpan.`
-        : 'Masuk akun untuk menyimpan profil. Profil dari riwayat di perangkat ini tetap tampil.';
+        ? t('home.subtitle.user', { name: userName() })
+        : t('home.subtitle.default');
     }
 
     const hero = $('home-my-profile');
@@ -1127,22 +1492,23 @@
       if (!loggedIn) {
         hero.innerHTML = `<div class="profile-hero profile-hero-empty">
           <div>
-            <strong>Belum masuk akun</strong>
-            <p class="muted small">Masuk dengan Google atau email supaya pertandingan yang kamu ikuti, host, dan co-host tersimpan di profil ini.</p>
+            <strong>${escapeHtml(t('home.noAccount.title'))}</strong>
+            <p class="muted small">${escapeHtml(t('home.noAccount.desc'))}</p>
           </div>
-          <button class="btn btn-primary btn-sm" data-home-action="login">Masuk / Daftar</button>
+          <button class="btn btn-primary btn-sm" data-home-action="login">${escapeHtml(t('home.login'))}</button>
         </div>`;
       } else {
         const stats = computeMyProfileStats();
+        const locale = currentLang === 'en' ? 'en-US' : 'id-ID';
         const recent = myHistory.slice(0, 3).map(h => {
           const owner = profileOwnerOf(h);
           const isOwner = (!!owner.uid && owner.uid === currentUser.uid) ||
             (!owner.uid && !!userEmail() && profileKey(owner.email) === userEmail());
           const isCo = !isOwner && profileCoHostsOf(h).some(c => (c?.uid && c.uid === currentUser.uid) || (!!userEmail() && profileKey(c?.email) === userEmail()));
-          const role = isOwner ? 'Host utama' : (isCo ? 'Co-host' : 'Pemain');
-          const date = h.endedAt ? new Date(h.endedAt).toLocaleDateString('id-ID', { day: '2-digit', month: 'short' }) : '-';
+          const role = isOwner ? t('role.host') : (isCo ? t('role.cohost') : t('role.player'));
+          const date = h.endedAt ? new Date(h.endedAt).toLocaleDateString(locale, { day: '2-digit', month: 'short' }) : '-';
           return `<button class="profile-recent-item" data-home-history-open="${escapeHtml(h.id)}">
-            <span><strong>${escapeHtml(h.session?.name || 'Pertandingan')}</strong><small>${escapeHtml(date)} • ${escapeHtml(role)}</small></span>
+            <span><strong>${escapeHtml(h.session?.name || t('history.matchFallback'))}</strong><small>${escapeHtml(date)} · ${escapeHtml(role)}</small></span>
             <span class="profile-recent-arrow">›</span>
           </button>`;
         }).join('');
@@ -1150,17 +1516,17 @@
           <div class="profile-hero-main">
             <div class="avatar profile-avatar hero">${escapeHtml((userName() || '?').trim().charAt(0).toUpperCase() || '?')}</div>
             <div>
-              <div class="profile-name hero-name">${escapeHtml(userName())} <span class="profile-badge me">Akun saya</span></div>
+              <div class="profile-name hero-name">${escapeHtml(userName())} <span class="profile-badge me">${escapeHtml(t('profile.badge.me'))}</span></div>
               <div class="profile-meta">${escapeHtml(currentUser.email || currentUser.displayName || '')}</div>
             </div>
           </div>
           <div class="profile-hero-stats">
-            <div><strong>${stats.sessions}</strong><span>Sesi diikuti</span></div>
-            <div><strong>${stats.played}</strong><span>Match main</span></div>
-            <div><strong>${stats.hosted}</strong><span>Host</span></div>
-            <div><strong>${stats.coHosted}</strong><span>Co-host</span></div>
+            <div><strong>${stats.sessions}</strong><span>${escapeHtml(t('profile.stat.sessionsJoined'))}</span></div>
+            <div><strong>${stats.played}</strong><span>${escapeHtml(t('profile.stat.matchesPlayed'))}</span></div>
+            <div><strong>${stats.hosted}</strong><span>${escapeHtml(t('profile.stat.hosted'))}</span></div>
+            <div><strong>${stats.coHosted}</strong><span>${escapeHtml(t('profile.badge.cohost'))}</span></div>
           </div>
-          ${recent ? `<div class="profile-recent"><p class="eyebrow">Pertandingan terakhir</p>${recent}</div>` : '<p class="muted small">Belum ada riwayat pertandingan tersimpan.</p>'}
+          ${recent ? `<div class="profile-recent"><p class="eyebrow">${escapeHtml(t('profile.recent'))}</p>${recent}</div>` : `<p class="muted small">${escapeHtml(t('profile.noHistory'))}</p>`}
         </div>`;
       }
     }
@@ -1170,9 +1536,8 @@
     if (count) count.textContent = String(profiles.length);
     box.innerHTML = profiles.length
       ? profiles.map(profileCardHtml).join('')
-      : '<div class="session-library-empty">Belum ada profil. Mulai pertandingan atau simpan riwayat untuk menampilkan profil host dan pemain.</div>';
+      : `<div class="session-library-empty">${escapeHtml(t('home.noProfiles'))}</div>`;
   }
-
   function openHomeHistory() {
     if (!currentUser) { openAuthModal(); return; }
     renderMySessions();
@@ -1790,7 +2155,7 @@
 
   function timeLabel(ts) {
     if (!ts) return '-';
-    try { return new Date(ts).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }); } catch { return '-'; }
+    try { return new Date(ts).toLocaleTimeString(currentLang === 'en' ? 'en-US' : 'id-ID', { hour: '2-digit', minute: '2-digit' }); } catch { return '-'; }
   }
 
   function renderReclubStatus(override) {
@@ -1804,14 +2169,13 @@
     el.classList.toggle('busy', !!override?.busy);
     if (override?.text) { el.textContent = override.text; return; }
     if (!info.url) {
-      el.textContent = 'Belum ada link ReClub. Impor hanya untuk sesi ini; sesi baru perlu tempel link baru.';
+      el.textContent = t('reclub.status.empty');
       return;
     }
-    const mode = info.auto === false ? 'Auto-refresh mati' : 'Auto-refresh aktif';
-    const last = info.lastAt ? `diperbarui ${timeLabel(info.lastAt)}` : 'belum berhasil';
-    el.textContent = `${mode} · ${info.count || 0} nama dari ReClub · ${last}`;
+    const mode = info.auto === false ? t('reclub.status.off') : t('reclub.status.on');
+    const last = info.lastAt ? t('reclub.status.updated', { time: timeLabel(info.lastAt) }) : t('reclub.status.notYet');
+    el.textContent = `${mode} · ${t('reclub.status.count', { n: info.count || 0 })} · ${last}`;
   }
-
   function applyReClubPeople(people) {
     const info = reclubInfo();
     const ignored = new Set(info.ignored);
@@ -1860,14 +2224,14 @@
       // nama dari link lama ke draft pertandingan yang baru.
       if (info !== state._reclub) return null;
       if (!html) {
-        if (!opts.silent) toast('Gagal mengambil halaman ReClub. Coba tombol Refresh.');
+        if (!opts.silent) toast(t('reclub.fetchFailed'));
         return null;
       }
       let people = parseReClubNuxt(html);
       let source = 'ReClub';
       if (!people.length) { people = parseReClubDom(html); source = 'halaman ReClub'; }
       if (!people.length) {
-        if (!opts.silent) toast('Daftar nama tidak ditemukan di link tersebut.');
+        if (!opts.silent) toast(t('reclub.noneFound'));
         return null;
       }
       info.url = String(raw).trim();
@@ -1911,7 +2275,7 @@
         saveState();
         renderReclubStatus();
         if (current.auto && current.url) refreshReClub({ silent: true, force: true });
-        toast(current.auto ? 'Auto-refresh ReClub aktif.' : 'Auto-refresh ReClub dimatikan.');
+        toast(current.auto ? t('reclub.autoOn') : t('reclub.autoOff'));
       });
     }
     const refreshBtn = $('btn-reclub-refresh');
@@ -3714,13 +4078,13 @@
     if (!await archiveCurrentSession({ silent: true, force: true })) return;
     pushSession(); // beri tahu HP lain lewat sesi bersama bahwa pertandingan selesai
     resetSession({ skipConfirm: true, skipArchive: true });
-    toast('Pertandingan selesai & disimpan ke riwayat.');
+    toast(t('session.finished'));
   }
 
   function resetSession(opts = {}) {
     const session = getSession();
     if (session && !canEditSession(session)) { toast('Hanya host yang bisa memulai sesi baru.'); return; }
-    if (!opts.skipConfirm && !confirm('Mulai sesi baru? Sesi saat ini akan disimpan ke riwayat lalu dikosongkan.')) return;
+    if (!opts.skipConfirm && !confirm(t('session.newConfirm'))) return;
     const endedId = session?.sharedId;
     if (!opts.skipArchive && sessionHasScores(session)) archiveCurrentSession({ silent: true });
     if (endedId && sync.db && currentUser) {
@@ -3747,7 +4111,7 @@
       toast('Host tidak perlu keluar. Gunakan Sesi Baru untuk mengakhiri pertandingan.');
       return;
     }
-    if (!confirm('Keluar dari pertandingan ini dan kembali ke halaman utama?')) return;
+    if (!confirm(t('session.leaveConfirm'))) return;
     if (sync.ref) { try { sync.ref.off(); } catch {} sync.ref = null; }
     sync.sessionId = null;
     state.session = null;
@@ -3761,6 +4125,7 @@
   }
 
   function bindEvents() {
+    $('btn-lang-toggle').addEventListener('click', () => setLang(currentLang === 'id' ? 'en' : 'id'));
     $('session-format').addEventListener('change', () => { renderFormatNote(); syncFormatUI(); });
     $('session-score-mode').addEventListener('change', syncScoreModeUI);
     $('session-tennis-type').addEventListener('change', updateTennisTargetUI);
@@ -3958,6 +4323,7 @@
   setSetupPlayers(state._setupPlayers || []);
   setSetupGenders(state._setupGenders || {});
   bindEvents();
+  applyStaticI18n();
   const hashId = getHashSessionId();
   // Kalau perangkat ini sebelumnya hanya ikut lewat link shared, jangan
   // buka ulang sesi host secara otomatis saat pengguna kembali ke URL utama.
