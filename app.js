@@ -33,7 +33,7 @@
       'format.americano.label': 'Americano',
       'format.americano.note': 'Semua pemain berotasi partner dan lawan. Setiap pemain mengumpulkan poin dari skor timnya. Cocok untuk permainan sosial yang adil.',
       'format.mexicano.label': 'Mexicano',
-      'format.mexicano.note': 'Ronde 1 acak. Ronde berikutnya dipasangkan berdasarkan ranking: grup 4 pemain per court, dipasangkan 1&4 vs 2&3 agar lebih seimbang.',
+      'format.mexicano.note': 'Ronde awal diacak sampai semua pemain mendapat poin. Ronde berikutnya dipasangkan berdasarkan ranking: grup 4 pemain per court, lalu pairing Smart (1&4 vs 2&3) atau Competitive (1&3 vs 2&4). Posisi court diacak.',
       'format.mixamericano.label': 'Mix Americano',
       'format.mixamericano.note': 'Americano dengan partner wajib 1 pria + 1 wanita. Gender bisa diisi manual atau diimpor dari link ReClub. Rotasi dan winner cross-partner tetap berlaku.',
       'format.mixicano.label': 'Mixicano',
@@ -87,6 +87,9 @@
       'setup.sessionName': 'Nama sesi',
       'setup.format': 'Format permainan',
       'setup.scoreMode': 'Mode skor',
+      'setup.rankingMode': 'Penentuan pemenang',
+      'setup.ranking.points': 'Berdasarkan poin',
+      'setup.ranking.wins': 'Berdasarkan menang',
       'setup.pointsPerMatch': 'Poin per match',
       'setup.tennisFormat': 'Format tenis',
       'setup.courts': 'Jumlah lapangan',
@@ -139,6 +142,18 @@
       'setup.winnerGap.after2': 'Setelah jeda 2 ronde',
       'setup.winnerGap.after3': 'Setelah jeda 3 ronde',
       'setup.winnerGap.help': 'Pemenang court 1 & 2 saling tukar partner. 0 = ronde N+1, 1 = ronde N+2.',
+      'setup.mexicanoPairing': 'Pairing Mexicano / Mixicano',
+      'setup.mexicanoPairing.smart': 'Smart (1&4, 2&3, etc)',
+      'setup.mexicanoPairing.competitive': 'Competitive (1&3, 2&4, etc)',
+      'setup.mexicanoPairing.help': 'Smart lebih seimbang. Competitive mempertahankan selisih ranking lebih tajam.',
+      'setup.compensation': 'Poin kompensasi',
+      'setup.compensation.on': 'Aktif',
+      'setup.compensation.off': 'Nonaktif',
+      'setup.compensation.help': 'Tambahkan poin kompensasi untuk pemain yang main lebih sedikit.',
+      'setup.lateRule': 'Pemain terlambat',
+      'setup.lateRule.off': 'Normal (seperti biasa)',
+      'setup.lateRule.on': 'Tanpa kompensasi, match dikurangi',
+      'setup.lateRule.help': 'Jika aktif, pemain yang sempat diistirahatkan sebelum main tidak dapat kompensasi dan prioritas masuk ronde lebih rendah.',
       'setup.playersEyebrow': 'Pemain',
       'setup.playersTitle': 'Daftar Pemain',
       'setup.playerCountSuffix': 'pemain',
@@ -176,7 +191,7 @@
       'session.round.total': 'Total {n} ronde',
       'leaderboard.eyebrow': 'Klasemen',
       'leaderboard.title': 'Leaderboard',
-      'leaderboard.desc': 'Poin dihitung dari skor tim di setiap match, ditambah kompensasi untuk pemain yang main lebih sedikit. W/L/D = win/lose/draw.',
+      'leaderboard.desc': 'Poin dihitung dari skor tim di setiap match. Jika aktif, kompensasi ditambahkan untuk pemain yang main lebih sedikit. Urutan juara mengikuti penentuan pemenang yang dipilih. W/L/D = win/lose/draw.',
       'leaderboard.col.player': 'Pemain',
       'leaderboard.col.played': 'Main',
       'leaderboard.col.win': 'M',
@@ -192,6 +207,7 @@
       'players.namePlaceholder': 'Nama pemain baru',
       'players.newGenderAria': 'Gender pemain baru',
       'players.fixedEyebrow': 'Pasangan Tetap',
+      'players.lateBadge': 'Terlambat',
       'players.fixedDesc': 'Kunci pasangan kapan saja. Berlaku untuk ronde berikutnya di semua format.',
       'players.pairCount': '{n} pasangan',
       'players.pairCountSuffix': 'pasangan',
@@ -249,7 +265,7 @@
       'format.americano.label': 'Americano',
       'format.americano.note': 'All players rotate partners and opponents. Each player earns points from their team score. Great for fair social play.',
       'format.mexicano.label': 'Mexicano',
-      'format.mexicano.note': 'Round 1 is random. Next rounds are paired by ranking: groups of 4 per court, paired 1&4 vs 2&3 for balance.',
+      'format.mexicano.note': 'Early rounds are random until every player has points. Next rounds are paired by ranking: groups of 4 per court, then Smart (1&4 vs 2&3) or Competitive (1&3 vs 2&4). Court positions are shuffled.',
       'format.mixamericano.label': 'Mix Americano',
       'format.mixamericano.note': 'Americano with mandatory 1 man + 1 woman per team. Gender can be set manually or imported from a ReClub link. Rotation and winner cross-partner still apply.',
       'format.mixicano.label': 'Mixicano',
@@ -303,6 +319,9 @@
       'setup.sessionName': 'Session name',
       'setup.format': 'Game format',
       'setup.scoreMode': 'Score mode',
+      'setup.rankingMode': 'Winner determination',
+      'setup.ranking.points': 'By points',
+      'setup.ranking.wins': 'By wins',
       'setup.pointsPerMatch': 'Points per match',
       'setup.tennisFormat': 'Tennis format',
       'setup.courts': 'Number of courts',
@@ -355,6 +374,18 @@
       'setup.winnerGap.after2': 'After 2 round gap',
       'setup.winnerGap.after3': 'After 3 round gap',
       'setup.winnerGap.help': 'Winners of courts 1 & 2 swap partners. 0 = round N+1, 1 = round N+2.',
+      'setup.mexicanoPairing': 'Mexicano / Mixicano pairing',
+      'setup.mexicanoPairing.smart': 'Smart (1&4, 2&3, etc)',
+      'setup.mexicanoPairing.competitive': 'Competitive (1&3, 2&4, etc)',
+      'setup.mexicanoPairing.help': 'Smart is more balanced. Competitive keeps ranking gaps sharper.',
+      'setup.compensation': 'Compensation points',
+      'setup.compensation.on': 'Enabled',
+      'setup.compensation.off': 'Disabled',
+      'setup.compensation.help': 'Add compensation points for players who played fewer matches.',
+      'setup.lateRule': 'Late players',
+      'setup.lateRule.off': 'Normal (as usual)',
+      'setup.lateRule.on': 'No compensation, fewer matches',
+      'setup.lateRule.help': 'If enabled, players who were rested before playing get no compensation and lower priority for round entry.',
       'setup.playersEyebrow': 'Players',
       'setup.playersTitle': 'Player List',
       'setup.playerCountSuffix': 'players',
@@ -392,7 +423,7 @@
       'session.round.total': 'Total {n} rounds',
       'leaderboard.eyebrow': 'Standings',
       'leaderboard.title': 'Leaderboard',
-      'leaderboard.desc': 'Points are calculated from team scores in each match, plus compensation for players who played fewer matches. W/D/L = win/draw/lose.',
+      'leaderboard.desc': 'Points are calculated from team scores in each match. If enabled, compensation is added for players who played fewer matches. Ranking follows the selected winner determination. W/L/D = win/lose/draw.',
       'leaderboard.col.player': 'Player',
       'leaderboard.col.played': 'Pld',
       'leaderboard.col.win': 'W',
@@ -408,6 +439,7 @@
       'players.namePlaceholder': 'New player name',
       'players.newGenderAria': 'New player gender',
       'players.fixedEyebrow': 'Fixed Partners',
+      'players.lateBadge': 'Late',
       'players.fixedDesc': 'Lock a pair anytime. Applies to the next round in all formats.',
       'players.pairCount': '{n} pairs',
       'players.pairCountSuffix': 'pairs',
@@ -643,6 +675,15 @@
         merged._reclub = defaultReclubInfo();
         merged._draftScope = DRAFT_SCOPE_VERSION;
       }
+      if (merged.session) {
+        merged.session.rankingMode = merged.session.rankingMode === 'wins' ? 'wins' : 'points';
+        merged.session.compensationEnabled = merged.session.compensationEnabled !== false;
+        merged.session.lateRule = merged.session.lateRule === 'noCompFewer' ? 'noCompFewer' : 'normal';
+        merged.session.mexicanoPairing = merged.session.mexicanoPairing === 'competitive' ? 'competitive' : 'smart';
+        if (Array.isArray(merged.session.players)) {
+          merged.session.players = merged.session.players.map(p => ({ ...p, lateArrived: !!p.lateArrived }));
+        }
+      }
       return merged;
     } catch {
       return defaultState();
@@ -782,6 +823,26 @@
   function winnerGapFor(session) {
     if (!session || !isAmericanoFamily(session.format)) return 0;
     return Math.max(0, Math.min(3, Number(session.winnerGap ?? 1) || 0));
+  }
+
+  function rankingModeFor(session) {
+    return session?.rankingMode === 'wins' ? 'wins' : 'points';
+  }
+
+  function compensationEnabledFor(session) {
+    return session?.compensationEnabled !== false;
+  }
+
+  function lateRuleFor(session) {
+    return session?.lateRule === 'noCompFewer' ? 'noCompFewer' : 'normal';
+  }
+
+  function mexicanoPairingFor(session) {
+    return session?.mexicanoPairing === 'competitive' ? 'competitive' : 'smart';
+  }
+
+  function isLateNoCompPlayer(session, player) {
+    return !!session && !!player && lateRuleFor(session) === 'noCompFewer' && !!player.lateArrived;
   }
 
   function matchWinnerTeam(m, session) {
@@ -1881,6 +1942,7 @@
     const showRounds = isAmericanoFamily(fmt);
     $('field-americano-rounds').classList.toggle('hidden', !showRounds);
     $('field-winner-gap').classList.toggle('hidden', !showRounds);
+    $('field-mexicano-pairing').classList.toggle('hidden', !isMexicanoFamily(fmt));
   }
 
   function courtName(session, court) {
@@ -2500,11 +2562,19 @@
       .map(p => ({ id: uid(), playerIds: [nameToId.get(p[0]), nameToId.get(p[1])] }))
       .filter(p => p.playerIds.every(Boolean))
       .filter(p => !isMixedFormat(format) || teamIsMixed(gm, p.playerIds));
+    const rankingMode = $('session-ranking-mode')?.value === 'wins' ? 'wins' : 'points';
+    const compensationEnabled = $('session-compensation')?.value !== 'off';
+    const lateRule = $('session-late-rule')?.value === 'on' ? 'noCompFewer' : 'normal';
+    const mexicanoPairing = $('session-mexicano-pairing')?.value === 'competitive' ? 'competitive' : 'smart';
     const session = {
       id: uid(),
       name,
       format,
       scoringMode,
+      rankingMode,
+      compensationEnabled,
+      lateRule,
+      mexicanoPairing: isMexicanoFamily(format) ? mexicanoPairing : 'smart',
       pointsPerMatch,
       tennisFormat,
       fixedPairs,
@@ -2629,8 +2699,10 @@
 
   function computeStandings(session) {
     const stats = new Map();
+    const compEnabled = compensationEnabledFor(session);
+    const rankMode = rankingModeFor(session);
     for (const p of session.players) {
-      stats.set(p.id, { id: p.id, name: p.name, active: p.active, played: 0, wins: 0, draws: 0, losses: 0, pointsFor: 0, pointsAgainst: 0, diff: 0, comp: 0, points: 0 });
+      stats.set(p.id, { id: p.id, name: p.name, active: p.active, lateArrived: !!p.lateArrived, played: 0, wins: 0, draws: 0, losses: 0, pointsFor: 0, pointsAgainst: 0, diff: 0, comp: 0, points: 0 });
     }
     for (const round of session.rounds) {
       for (const m of round.matches) {
@@ -2656,12 +2728,16 @@
     const avgPoints = totalPlayed ? totalPoints / totalPlayed : 0;
     for (const st of all) {
       st.diff = st.pointsFor - st.pointsAgainst;
-      st.comp = maxPlayed > st.played ? Math.round((maxPlayed - st.played) * avgPoints) : 0;
+      const lateNoComp = isLateNoCompPlayer(session, st);
+      st.comp = compEnabled && !lateNoComp && maxPlayed > st.played ? Math.round((maxPlayed - st.played) * avgPoints) : 0;
       st.points = st.pointsFor + st.comp;
     }
-    return all.sort((a, b) =>
-      b.points - a.points || b.diff - a.diff || b.wins - a.wins || a.name.localeCompare(b.name)
-    );
+    return all.sort((a, b) => {
+      const primary = rankMode === 'wins'
+        ? (b.wins - a.wins || b.diff - a.diff || b.points - a.points)
+        : (b.points - a.points || b.diff - a.diff || b.wins - a.wins);
+      return primary || a.name.localeCompare(b.name);
+    });
   }
 
   function roundComplete(round, session) {
@@ -2708,17 +2784,21 @@
 
   function buildMatchesFromGroups(groups, session) {
     const matches = [];
+    const courtOrder = groups.map((_, i) => i + 1);
+    // Jangan terpatok court 1 selalu grup teratas; acak penempatan grup ke lapangan.
+    const shuffledCourts = shuffle(courtOrder);
     groups.forEach((g, i) => {
       if (g.length < 4) return;
       matches.push({
         id: uid(),
-        court: i + 1,
+        court: shuffledCourts[i] || (i + 1),
         team1: [g[0], g[1]],
         team2: [g[2], g[3]],
         score1: '',
         score2: ''
       });
     });
+    matches.sort((a, b) => a.court - b.court);
     return matches;
   }
 
@@ -2739,9 +2819,16 @@
     const mode = formatMode(session, 'americano');
 
     // Prioritize players with fewer games played; shuffle ties.
+    // Late-arrived players under late rule get lower priority for entering rounds.
+    const sitCounts = sitOutCounts(session);
+    const latePenalty = (id) => isLateNoCompPlayer(session, playerById(session, id)) ? 1 : 0;
     const ranked = shuffledIds.slice().sort((a,b) => {
+      const la = latePenalty(a), lb = latePenalty(b);
+      if (la !== lb) return la - lb;
       const da = counts.get(a)||0, db = counts.get(b)||0;
       if (da !== db) return da - db;
+      const sa = sitCounts.get(a) || 0, sb = sitCounts.get(b) || 0;
+      if (sa !== sb) return sa - sb; // pastikan giliran istirahat merata
       return Math.random() - 0.5;
     });
     const picked = selectWithFixedPairs(ranked, usable, units, session);
@@ -2791,6 +2878,18 @@
     for (const r of session.rounds) {
       for (const m of r.matches) {
         for (const id of [...m.team1, ...m.team2]) counts.set(id, (counts.get(id)||0)+1);
+      }
+    }
+    return counts;
+  }
+
+  function sitOutCounts(session) {
+    const counts = new Map();
+    for (const p of session.players) counts.set(p.id, 0);
+    for (const r of session.rounds) {
+      for (const id of (r.sitOutIds || [])) {
+        if (!counts.has(id)) counts.set(id, 0);
+        counts.set(id, (counts.get(id) || 0) + 1);
       }
     }
     return counts;
@@ -2947,22 +3046,26 @@
     return { courts, sitOut: leftovers };
   }
 
-  function rankPairingScore(t1, t2, history, mode, g, gm) {
+  function rankPairingScore(t1, t2, history, mode, g, gm, pairing = 'smart') {
     const penalty = modeIsMixed(mode) && (!teamIsMixed(gm, t1) || !teamIsMixed(gm, t2)) ? 1000000 : 0;
     const partnerScore = history.partner(t1[0], t1[1]) + history.partner(t2[0], t2[1]);
     let oppScore = 0;
     for (const a of t1) for (const b of t2) oppScore += history.opponent(a, b);
     if (modeBase(mode) === 'mexicano') {
       const rank = new Map(g.map((id, i) => [id, i + 1]));
-      const balance = Math.abs((rank.get(t1[0]) + rank.get(t1[1])) - (rank.get(t2[0]) + rank.get(t2[1])));
-      return penalty + partnerScore * 12 + oppScore * 2 + balance;
+      const sum1 = rank.get(t1[0]) + rank.get(t1[1]);
+      const sum2 = rank.get(t2[0]) + rank.get(t2[1]);
+      const balance = Math.abs(sum1 - sum2);
+      const target = pairing === 'competitive' ? 1 : 0; // competitive prefers 1&3 vs 2&4 => balance 1
+      const pairingPenalty = Math.abs(balance - target) * 4;
+      return penalty + partnerScore * 12 + oppScore * 2 + pairingPenalty;
     }
     // Americano: hindari pengulangan pasangan seminimal mungkin. Bobot besar
     // membuat split dengan pasangan baru selalu menang atas split yang mengulang.
     return penalty + partnerScore * 1000 + oppScore;
   }
 
-  function splitFourForMatch(g, history, units, mode, gm) {
+  function splitFourForMatch(g, history, units, mode, gm, pairing = 'smart') {
     const mixed = modeIsMixed(mode);
     const base = modeBase(mode);
     let pairs = (units || []).filter(([a, b]) => g.includes(a) && g.includes(b));
@@ -2992,10 +3095,14 @@
       const valid = splits.filter(([t1, t2]) => teamIsMixed(gm, t1) && teamIsMixed(gm, t2));
       if (valid.length) splits = valid;
     }
-    let best = base === 'mexicano' ? splits[splits.length - 1] : splits[0];
+    let best = splits[0];
+    if (base === 'mexicano') {
+      const idx = pairing === 'competitive' ? 1 : 2; // 1&3vs2&4 or 1&4vs2&3
+      best = splits[idx] || splits[0];
+    }
     let bestScore = Infinity;
     for (const [t1, t2] of splits) {
-      const score = rankPairingScore(t1, t2, history, mode, g, gm);
+      const score = rankPairingScore(t1, t2, history, mode, g, gm, pairing);
       if (score < bestScore) { bestScore = score; best = [t1, t2]; }
     }
     return [...best[0], ...best[1]];
@@ -3013,7 +3120,7 @@
 
   function pickBestGroup(pool, history, units, session, gm) {
     const mode = formatMode(session, 'americano');
-    if (pool.length <= 4) return splitFourForMatch(pool, history, units, mode, gm);
+    if (pool.length <= 4) return splitFourForMatch(pool, history, units, mode, gm, mexicanoPairingFor(session));
     const arr = shuffle(pool);
     let combos;
     if (modeIsMixed(mode)) {
@@ -3073,18 +3180,39 @@
     if (courtCount < 1) return { matches: [], sitOutIds: shuffledIds.slice() };
     const usable = courtCount * 4;
     const counts = playCounts(session);
+    const sitCounts = sitOutCounts(session);
     const history = pairHistory(session);
+    const pairing = mexicanoPairingFor(session);
+    const latePenalty = (id) => isLateNoCompPlayer(session, playerById(session, id)) ? 1 : 0;
     let ordered;
-    if (session.rounds.length === 0) {
-      ordered = shuffledIds.slice().sort((a,b) => (counts.get(a)||0)-(counts.get(b)||0) || Math.random()-0.5);
+    const maxPlayedActive = activePlayers(session).reduce((m, p) => Math.max(m, counts.get(p.id) || 0), 0);
+    const everyoneHasPoint = activePlayers(session).length > 0 && activePlayers(session).every(p => (counts.get(p.id) || 0) > 0);
+    const useRanking = session.rounds.length > 0 && everyoneHasPoint && maxPlayedActive > 0;
+    if (!useRanking) {
+      // Ronde awal acak sampai semua pemain mendapat poin/match.
+      ordered = shuffledIds.slice().sort((a,b) => {
+        const la = latePenalty(a), lb = latePenalty(b);
+        if (la !== lb) return la - lb;
+        const ca = counts.get(a) || 0, cb = counts.get(b) || 0;
+        if (ca !== cb) return ca - cb;
+        const sa = sitCounts.get(a) || 0, sb = sitCounts.get(b) || 0;
+        if (sa !== sb) return sa - sb;
+        return Math.random() - 0.5;
+      });
     } else {
       const standings = computeStandings(session).filter(s => s.active);
       const rankMap = new Map(standings.map((s, i) => [s.id, i]));
       for (const id of shuffledIds) if (!rankMap.has(id)) rankMap.set(id, standings.length + 1);
       ordered = shuffledIds.slice().sort((a,b) => {
+        const la = latePenalty(a), lb = latePenalty(b);
+        if (la !== lb) return la - lb;
         const ra = rankMap.get(a) ?? 999, rb = rankMap.get(b) ?? 999;
         if (ra !== rb) return ra - rb;
-        return (counts.get(a)||0) - (counts.get(b)||0);
+        const ca = counts.get(a) || 0, cb = counts.get(b) || 0;
+        if (ca !== cb) return ca - cb;
+        const sa = sitCounts.get(a) || 0, sb = sitCounts.get(b) || 0;
+        if (sa !== sb) return sa - sb;
+        return Math.random() - 0.5;
       });
     }
     const units = mixed
@@ -3093,22 +3221,25 @@
     const picked = selectWithFixedPairs(ordered, usable, units, session);
     const playing = picked.playing;
     const sitOutIds = picked.sitOutIds.slice();
-    const groups = [];
+    const rankGroups = [];
     if (mixed) {
       const men = playing.filter(id => gm.get(id) === 'M');
       const women = playing.filter(id => gm.get(id) === 'F');
       for (let i = 0; i < courtCount; i++) {
         const g = [...men.slice(i * 2, i * 2 + 2), ...women.slice(i * 2, i * 2 + 2)];
         if (g.length < 4 || !quadIsPairable(gm, g)) { sitOutIds.push(...g); continue; }
-        groups.push(bestMexicanoPairing(g, history, units, session, gm));
+        rankGroups.push(g);
       }
     } else {
       for (let i = 0; i < playing.length; i += 4) {
         const g = playing.slice(i, i + 4);
         if (g.length < 4) { sitOutIds.push(...g); continue; }
-        groups.push(bestMexicanoPairing(g, history, units, session, gm));
+        rankGroups.push(g);
       }
     }
+    // Peringkat menentukan grup 4 pemain, tapi penempatan grup ke lapangan diacak.
+    const courtGroups = shuffle(rankGroups);
+    const groups = courtGroups.map(g => splitFourForMatch(g, history, units, session.format === 'mixicano' ? 'mixicano' : 'mexicano', gm, pairing));
     reconcilePairsInGroups(groups, units, history, session, gm);
     return { matches: buildMatchesFromGroups(groups, session), sitOutIds };
   }
@@ -3126,7 +3257,6 @@
       const prev = session.rounds[session.rounds.length - 1];
       // Determine movement based on previous results
       const courtResult = new Map(); // playerId -> targetCourtIndex
-      const prevCourtCount = Math.max(session.courts, prev.matches.length);
       // initialize with previous court positions
       prev.matches.forEach((m, ci) => {
         const all = [...m.team1, ...m.team2];
@@ -3413,12 +3543,15 @@
     const modeLabel = (session.scoringMode || 'points') === 'tennis'
       ? t('session.mode.tennis', { label: tennisFormatLabel(session) })
       : t('session.mode.points', { n: session.pointsPerMatch });
+    const rankLabel = rankingModeFor(session) === 'wins' ? t('setup.ranking.wins') : t('setup.ranking.points');
     $('session-meta').textContent = FORMATS[session.format].label;
     const pairInfo = getFixedPairs(session).length ? ` • ${t('session.submeta.pairs', { n: getFixedPairs(session).length })}` : '';
     const winnerInfo = isAmericanoFamily(session.format) ? ` • ${t('session.submeta.winnerGap', { n: winnerGapFor(session) })}` : '';
     const canEdit = canEditSession(session);
     const role = isSessionOwner(session) ? t('session.submeta.host') : (isCoHost(session) ? t('session.submeta.cohost') : t('session.submeta.view'));
-    $('session-submeta').textContent = `${modeLabel} • ${session.courts} ${t('session.stat.courts').toLowerCase()} • ${t('session.submeta.players', { n: session.players.length })}${pairInfo}${winnerInfo}${role ? ` • ${role}` : ''}`;
+    const compInfo = compensationEnabledFor(session) ? '' : ` • ${t('setup.compensation.off')}`;
+    const lateInfo = lateRuleFor(session) === 'noCompFewer' ? ` • ${t('setup.lateRule.on')}` : '';
+    $('session-submeta').textContent = `${modeLabel} • ${rankLabel} • ${session.courts} ${t('session.stat.courts').toLowerCase()} • ${t('session.submeta.players', { n: session.players.length })}${pairInfo}${winnerInfo}${compInfo}${lateInfo}${role ? ` • ${role}` : ''}`;
     ['btn-archive-session', 'btn-finish-session', 'btn-edit-court-names'].forEach(id => $(id).classList.toggle('hidden', !canEdit));
     $('stat-round').textContent = String(session.rounds.length);
     $('stat-courts').textContent = String(session.courts);
@@ -3755,7 +3888,7 @@
         <div class="session-player-info">
           <div class="avatar">${escapeHtml(initial)}</div>
           <div style="min-width:0">
-            <div class="session-player-name">${escapeHtml(p.name)}</div>
+            <div class="session-player-name">${escapeHtml(p.name)}${p.lateArrived ? ` <span class="pill sitout">${escapeHtml(t('players.lateBadge'))}</span>` : ''}</div>
             <div class="session-player-meta">${st ? `${st.played} ${t('players.matchUnit')} • ${st.pointsFor} ${t('players.pointsUnit')}` : t('players.notPlayed')}</div>
           </div>
           <span class="pill ${p.active ? 'active' : 'sitout'}">${p.active ? t('players.active') : t('players.resting')}</span>
@@ -4134,18 +4267,33 @@
     const mateId = fixedPartnerMap(session).get(id);
     const mate = mateId ? playerById(session, mateId) : null;
     const roundIdx = Math.max(0, Math.min(state.ui.viewingRound, session.rounds.length - 1));
+    const playedBefore = computeStandings(session).find(s => s.id === id)?.played || 0;
     if (p.active) {
       const ids = [id, ...(mate && mate.active ? [mate.id] : [])];
       if (activePlayers(session).length - ids.length < 4) { toast('Minimal 4 pemain aktif harus tetap ada.'); return; }
-      ids.forEach(pid => { playerById(session, pid).active = false; });
+      const standingsBefore = computeStandings(session);
+      ids.forEach(pid => {
+        const pp = playerById(session, pid);
+        pp.active = false;
+        if (lateRuleFor(session) === 'noCompFewer') {
+          const played = standingsBefore.find(s => s.id === pid)?.played || 0;
+          if (played === 0) pp.lateArrived = true;
+        }
+      });
       const replaced = releasePlayersFromCurrentRound(session, ids);
       const rebuilt = rebuildFutureRounds(session, roundIdx);
       toast(`${ids.map(pid => playerById(session, pid).name).join(' & ')} diistirahatkan.${replaced ? ` ${replaced} slot ronde ini diganti dari pemain istirahat.` : ''}${rebuilt ? ` ${rebuilt} ronde berikutnya disusun ulang.` : ''}`);
     } else {
       p.active = true;
-      if (mate && !mate.active) mate.active = true;
+      if (mate && !mate.active) {
+        mate.active = true;
+        if (lateRuleFor(session) === 'noCompFewer' && (computeStandings(session).find(s => s.id === mate.id)?.played || 0) === 0) {
+          // keep lateArrived flag if previously marked; activation itself doesn't change it
+        }
+      }
       const rebuilt = rebuildFutureRounds(session, roundIdx);
-      toast(`${p.name}${mate ? ' & ' + mate.name : ''} diaktifkan kembali.${rebuilt ? ` ${rebuilt} ronde berikutnya disusun ulang.` : ''}`);
+      const lateNote = lateRuleFor(session) === 'noCompFewer' && p.lateArrived && playedBefore === 0 ? ' (aturan terlambat aktif)' : '';
+      toast(`${p.name}${mate ? ' & ' + mate.name : ''} diaktifkan kembali${lateNote}.${rebuilt ? ` ${rebuilt} ronde berikutnya disusun ulang.` : ''}`);
     }
     saveState(); render();
   }

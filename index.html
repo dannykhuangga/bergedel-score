@@ -8,12 +8,12 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icon-192.png?v=21">
-  <link rel="apple-touch-icon" href="icon-192.png?v=21">
+  <link rel="icon" href="icon-192.png?v=22">
+  <link rel="apple-touch-icon" href="icon-192.png?v=22">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=21">
+  <link rel="stylesheet" href="styles.css?v=22">
 </head>
 <body>
   <div class="bg-orb orb-a"></div>
@@ -21,7 +21,7 @@
   <div class="app-shell">
     <header class="topbar">
       <div class="brand">
-        <img class="brand-mark" src="icon-192.png?v=21" alt="Bergedel Score">
+        <img class="brand-mark" src="icon-192.png?v=22" alt="Bergedel Score">
         <div>
           <p class="brand-kicker" data-i18n="brand.kicker">Padel Scoring</p>
           <h1>Bergedel Score</h1>
@@ -97,6 +97,14 @@
                 </select>
               </label>
 
+              <label class="field">
+                <span data-i18n="setup.rankingMode">Penentuan pemenang</span>
+                <select id="session-ranking-mode">
+                  <option value="points" data-i18n="setup.ranking.points">Berdasarkan poin</option>
+                  <option value="wins" data-i18n="setup.ranking.wins">Berdasarkan menang</option>
+                </select>
+              </label>
+
               <label class="field" id="field-points">
                 <span data-i18n="setup.pointsPerMatch">Poin per match</span>
                 <select id="session-points">
@@ -144,6 +152,33 @@
                   <option value="3" data-i18n="setup.winnerGap.after3">Setelah jeda 3 ronde</option>
                 </select>
                 <span class="field-help" data-i18n="setup.winnerGap.help">Pemenang court 1 &amp; 2 saling tukar partner. 0 = ronde N+1, 1 = ronde N+2.</span>
+              </label>
+
+              <label class="field hidden" id="field-mexicano-pairing">
+                <span data-i18n="setup.mexicanoPairing">Pairing Mexicano / Mixicano</span>
+                <select id="session-mexicano-pairing">
+                  <option value="smart" data-i18n="setup.mexicanoPairing.smart">Smart (1&4, 2&3, etc)</option>
+                  <option value="competitive" data-i18n="setup.mexicanoPairing.competitive">Competitive (1&3, 2&4, etc)</option>
+                </select>
+                <span class="field-help" data-i18n="setup.mexicanoPairing.help">Smart lebih seimbang. Competitive mempertahankan selisih ranking lebih tajam.</span>
+              </label>
+
+              <label class="field">
+                <span data-i18n="setup.compensation">Poin kompensasi</span>
+                <select id="session-compensation">
+                  <option value="on" data-i18n="setup.compensation.on">Aktif</option>
+                  <option value="off" data-i18n="setup.compensation.off">Nonaktif</option>
+                </select>
+                <span class="field-help" data-i18n="setup.compensation.help">Tambahkan poin kompensasi untuk pemain yang main lebih sedikit.</span>
+              </label>
+
+              <label class="field">
+                <span data-i18n="setup.lateRule">Pemain terlambat</span>
+                <select id="session-late-rule">
+                  <option value="off" data-i18n="setup.lateRule.off">Normal (seperti biasa)</option>
+                  <option value="on" data-i18n="setup.lateRule.on">Tanpa kompensasi, match dikurangi</option>
+                </select>
+                <span class="field-help" data-i18n="setup.lateRule.help">Jika aktif, pemain yang sempat diistirahatkan sebelum main tidak dapat kompensasi dan prioritas masuk ronde lebih rendah.</span>
               </label>
             </div>
 
@@ -464,6 +499,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="app.js?v=21"></script>
+  <script src="app.js?v=22"></script>
 </body>
 </html>
