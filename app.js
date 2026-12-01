@@ -2,6 +2,7 @@
   'use strict';
 
   const STORAGE_KEY = 'bergedel-score-v1';
+  const DRAFT_SCOPE_VERSION = 2;
   const SYNC_CONFIG_KEY = 'bergedel-score-firebase-config';
   // Config Firebase sengaja ditanam di aplikasi supaya tombol Salin Link langsung
   // berfungsi tanpa perlu input manual. Config client memang publik; keamanan
@@ -119,20 +120,25 @@
   let wheelRotation = 0;
   let spinAnim = null;
   let spinning = false;
-  let sync = { app: null, db: null, auth: null, authUnsub: null, personalRef: null, historyRef: null, ref: null, sessionId: null, authUid: null, enabled: false, applyingRemote: false, ready: false, autoRestoreFor: null, selfTokens: new Set() };
+  let sync = { app: null, db: null, auth: null, authUnsub: null, personalRef: null, historyRef: null, profilesRef: null, ref: null, sessionId: null, authUid: null, enabled: false, applyingRemote: false, ready: false, autoRestoreFor: null, selfTokens: new Set() };
   let currentUser = null;
   let mySessions = [];
   let myHistory = [];
+  let publicProfiles = [];
   let currentHistoryId = null;
   let reclubInflight = new Map();
   let reclubBusy = false;
   let reclubUrlTimer = null;
 
   function emptySpin() { return { names: [], history: [] }; }
+  function defaultReclubInfo() {
+    return { url: '', target: '', auto: true, ignored: [], seen: [], lastAt: 0, count: 0 };
+  }
 
   function defaultState() {
     return {
       version: 1,
+      _draftScope: DRAFT_SCOPE_VERSION,
       session: null,
       spin: emptySpin(),
       ui: { tab: 'matches', viewingRound: 0, swapOpen: null, swapPlayer: null, spinOpen: false }
@@ -145,7 +151,17 @@
       if (!raw) return defaultState();
       const parsed = JSON.parse(raw);
       if (!parsed || parsed.version !== 1) return defaultState();
-      return { ...defaultState(), ...parsed, ui: { ...defaultState().ui, ...(parsed.ui || {}) } };
+      const merged = { ...defaultState(), ...parsed, ui: { ...defaultState().ui, ...(parsed.ui || {}) } };
+      // Versi lama menyimpan daftar pemain + link ReClub selamanya. Bersihkan
+      // sekali saat upgrade supaya nama ReClub tidak menempel ke sesi berikutnya.
+      if (merged._draftScope !== DRAFT_SCOPE_VERSION) {
+        merged._setupPlayers = [];
+        merged._setupPairs = [];
+        merged._setupGenders = {};
+        merged._reclub = defaultReclubInfo();
+        merged._draftScope = DRAFT_SCOPE_VERSION;
+      }
+      return merged;
     } catch {
       return defaultState();
     }
@@ -406,11 +422,12 @@
         try { if (sync.ref) sync.ref.off(); } catch {}
         try { if (sync.personalRef) sync.personalRef.off(); } catch {}
         try { if (sync.historyRef) sync.historyRef.off(); } catch {}
+        try { if (sync.profilesRef) sync.profilesRef.off(); } catch {}
         try { if (sync.authUnsub) sync.authUnsub(); } catch {}
         try { sync.app.delete(); } catch {}
         sync.app = null; sync.db = null; sync.ref = null; sync.personalRef = null;
-        sync.historyRef = null; sync.auth = null; sync.authUnsub = null;
-        currentUser = null; mySessions = []; myHistory = []; sync.authUid = null; sync.autoRestoreFor = null;
+        sync.historyRef = null; sync.profilesRef = null; sync.auth = null; sync.authUnsub = null;
+        currentUser = null; mySessions = []; myHistory = []; publicProfiles = []; sync.authUid = null; sync.autoRestoreFor = null;
       }
       if (!sync.app) {
         sync.app = firebase.initializeApp(cfg, 'bergedel-' + Date.now());
@@ -435,9 +452,12 @@
               subscribeHistory();
               const hashId = getHashSessionId();
               if (hashId) subscribeSession(hashId);
+              publishMyProfile();
             } else if (sync.personalRef) { try { sync.personalRef.off(); } catch {} sync.personalRef = null; }
+            if (!sync.profilesRef) subscribePublicProfiles();
             renderAccountUI();
             renderHistoryList();
+            render();
             syncStatus(currentUser
               ? `Terhubung sebagai ${currentUser.email || currentUser.displayName}. Sesi & riwayat tersimpan di akun ini.`
               : 'Terhubung ke Firebase. Sesi bisa dibagikan lewat link.');
@@ -445,6 +465,7 @@
           });
         }
       }
+      if (!sync.profilesRef) subscribePublicProfiles();
       sync.enabled = true;
       sync.ready = true;
       syncStatus(currentUser
@@ -508,6 +529,7 @@
         if (!sync.applyingRemote) {
           if (state.session?.sharedId === id) {
             state.session = null;
+            state._sharedGuest = false;
             localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
             render();
           }
@@ -527,6 +549,10 @@
       try {
         state.session = val.session;
         syncCoHostUid();
+        // Simpan penanda kalau sesi ini dibuka sebagai peserta lewat link.
+        // Dengan begitu refresh ke URL utama tidak otomatis menempel lagi ke
+        // sesi host; peserta kembali ke home dan bisa memilih mau ikut lagi.
+        state._sharedGuest = !canEditSession(state.session);
         if (!state.ui) state.ui = defaultState().ui;
         if (val.spin && Array.isArray(val.spin.names)) {
           state.spin = {
@@ -577,11 +603,12 @@
     if (sync.ref) { try { sync.ref.off(); } catch {} sync.ref = null; }
     if (sync.personalRef) { try { sync.personalRef.off(); } catch {} sync.personalRef = null; }
     if (sync.historyRef) { try { sync.historyRef.off(); } catch {} sync.historyRef = null; }
+    if (sync.profilesRef) { try { sync.profilesRef.off(); } catch {} sync.profilesRef = null; }
     if (sync.authUnsub) { try { sync.authUnsub(); } catch {} sync.authUnsub = null; }
     const app = sync.app;
     sync.enabled = false; sync.ready = false; sync.sessionId = null; sync.app = null;
     sync.db = null; sync.auth = null; sync.cfgKey = null; sync.authUid = null; sync.autoRestoreFor = null;
-    currentUser = null; mySessions = []; myHistory = []; currentHistoryId = null;
+    currentUser = null; mySessions = []; myHistory = []; publicProfiles = []; currentHistoryId = null;
     closeHistoryDetail();
     if (app) { try { app.delete(); } catch {} }
     setSyncConfig(null);
@@ -709,6 +736,7 @@
       }
       if (sync.ref) { try { sync.ref.off(); } catch {} sync.ref = null; }
       state.session = val.session;
+      state._sharedGuest = false;
       syncCoHostUid();
       if (val.spin && Array.isArray(val.spin.names)) {
         state.spin = {
@@ -776,6 +804,7 @@
       myHistory = historyFromValue(snap.val());
       saveHistoryCache();
       renderHistoryList();
+      publishMyProfile();
       if (currentHistoryId && !myHistory.some(h => h.id === currentHistoryId)) closeHistoryDetail();
     }, (err) => accountStatus('Gagal memuat riwayat: ' + (err?.message || err)));
   }
@@ -786,14 +815,22 @@
 
   function makeHistoryRecord(snapshot) {
     const id = snapshot.sharedId || uid();
+    // Jangan klaim sesi host lain sebagai milik peserta yang ikut lewat link.
+    // Identitas host hanya diisi dari snapshot; currentUser cuma fallback untuk
+    // sesi lokal lama yang belum punya owner sama sekali.
+    const legacyLocal = !snapshot.ownerUid && !snapshot.ownerEmail && !snapshot.creatorToken;
+    const localCreator = snapshot.creatorToken === LOCAL_OWNER_ID && !!currentUser;
+    const ownerUid = snapshot.ownerUid || (legacyLocal || localCreator ? currentUser?.uid || null : null);
+    const ownerEmail = snapshot.ownerEmail ||
+      (ownerUid && currentUser && ownerUid === currentUser.uid ? (currentUser.email || currentUser.displayName || '') : '');
     return {
       id,
       session: snapshot,
       standings: computeStandings(snapshot),
       startedAt: Number(snapshot.createdAt) || 0,
       endedAt: Number(snapshot.finishedAt) || Date.now(),
-      ownerUid: currentUser?.uid || snapshot.ownerUid || null,
-      ownerEmail: currentUser?.email || snapshot.ownerEmail || '',
+      ownerUid,
+      ownerEmail,
       coHosts: getCoHosts(snapshot)
     };
   }
@@ -847,12 +884,351 @@
     );
   }
 
+  // ---------- Profil pemain / host di halaman utama ----------
+  const profileKey = (value) => String(value || '').trim().toLowerCase();
+  const profileNameFromEmail = (email) => {
+    const local = String(email || '').split('@')[0].replace(/[._-]+/g, ' ').trim();
+    return local ? local.replace(/\b\w/g, ch => ch.toUpperCase()) : '';
+  };
+  const userName = (user = currentUser) => {
+    if (!user) return '';
+    return String(user.displayName || '').trim() || profileNameFromEmail(user.email) || 'Pemain';
+  };
+  const userEmail = (user = currentUser) => String(user?.email || '').trim().toLowerCase();
+
+  function identityMatches(name, identity) {
+    const a = profileKey(name);
+    const b = profileKey(identity);
+    if (!a || !b) return false;
+    if (a === b) return true;
+    const local = profileKey(String(identity).includes('@') ? profileNameFromEmail(identity) : String(identity));
+    return !!local && (a === local || (local.length >= 3 && (a.includes(local) || local.includes(a))));
+  }
+
+  function freshProfile(name) {
+    return {
+      key: profileKey(name),
+      name: String(name || '').trim(),
+      sessionsSet: new Set(),
+      hostedSet: new Set(),
+      coHostedSet: new Set(),
+      played: 0,
+      wins: 0,
+      losses: 0,
+      draws: 0,
+      lastAt: 0,
+      hasAccount: false,
+      isMe: false
+    };
+  }
+
+  function profileOwnerOf(h) {
+    const s = h?.session || {};
+    const localCreator = s.creatorToken === LOCAL_OWNER_ID && !!currentUser;
+    return {
+      uid: s.ownerUid || h?.ownerUid || (localCreator ? currentUser.uid : ''),
+      email: s.ownerEmail || h?.ownerEmail || (localCreator ? (currentUser.email || currentUser.displayName || '') : '')
+    };
+  }
+
+  function profileCoHostsOf(h) {
+    if (Array.isArray(h?.coHosts) && h.coHosts.length) return h.coHosts;
+    return getCoHosts(h?.session || {});
+  }
+
+  function buildLocalProfiles() {
+    const map = new Map();
+    const ensure = (name) => {
+      const key = profileKey(name);
+      if (!key) return null;
+      if (!map.has(key)) map.set(key, freshProfile(name));
+      return map.get(key);
+    };
+    for (const h of myHistory) {
+      const s = h.session;
+      if (!s) continue;
+      const standings = Array.isArray(h.standings) ? h.standings : computeStandings(s);
+      const statsById = new Map(standings.map(st => [st.id, st]));
+      const owner = profileOwnerOf(h);
+      const ownerIdentity = owner.email || owner.uid || '';
+      const coHosts = profileCoHostsOf(h);
+
+      for (const player of (s.players || [])) {
+        const p = ensure(player.name);
+        if (!p) continue;
+        p.sessionsSet.add(h.id);
+        p.lastAt = Math.max(p.lastAt, Number(h.endedAt) || 0);
+        const st = statsById.get(player.id);
+        if (st) {
+          p.played += Number(st.played) || 0;
+          p.wins += Number(st.wins) || 0;
+          p.losses += Number(st.losses) || 0;
+          p.draws += Number(st.draws) || 0;
+        }
+        if (ownerIdentity && identityMatches(player.name, ownerIdentity)) {
+          p.hostedSet.add(h.id);
+          p.hasAccount = true;
+        }
+        if (coHosts.some(c => identityMatches(player.name, c.email || c.uid || ''))) {
+          p.coHostedSet.add(h.id);
+          p.hasAccount = true;
+        }
+      }
+
+      if (ownerIdentity) {
+        const ownerProfile = ensure(profileNameFromEmail(ownerIdentity) || ownerIdentity);
+        if (ownerProfile) {
+          ownerProfile.sessionsSet.add(h.id);
+          ownerProfile.hostedSet.add(h.id);
+          ownerProfile.hasAccount = true;
+          ownerProfile.lastAt = Math.max(ownerProfile.lastAt, Number(h.endedAt) || 0);
+        }
+      }
+      coHosts.forEach(c => {
+        const label = profileNameFromEmail(c?.email) || c?.email || c?.uid || 'Host tambahan';
+        const p = ensure(label);
+        if (!p) return;
+        p.sessionsSet.add(h.id);
+        p.coHostedSet.add(h.id);
+        p.hasAccount = true;
+        p.lastAt = Math.max(p.lastAt, Number(h.endedAt) || 0);
+      });
+    }
+
+    return Array.from(map.values()).map(p => ({
+      ...p,
+      sessions: p.sessionsSet.size,
+      hosted: p.hostedSet.size,
+      coHosted: p.coHostedSet.size
+    }));
+  }
+
+  function computeMyProfileStats() {
+    const stats = {
+      sessions: myHistory.length,
+      played: 0,
+      wins: 0,
+      losses: 0,
+      draws: 0,
+      hosted: 0,
+      coHosted: 0,
+      active: mySessions.length
+    };
+    for (const h of myHistory) {
+      if (currentUser) {
+        const owner = profileOwnerOf(h);
+        const isOwner = (!!owner.uid && owner.uid === currentUser.uid) ||
+          (!owner.uid && !!userEmail() && profileKey(owner.email) === userEmail());
+        const isCo = !isOwner && profileCoHostsOf(h).some(c =>
+          (c?.uid && c.uid === currentUser.uid) ||
+          (!!userEmail() && profileKey(c?.email) === userEmail())
+        );
+        if (isOwner) stats.hosted++;
+        else if (isCo) stats.coHosted++;
+      }
+      const standings = Array.isArray(h.standings) ? h.standings : computeStandings(h.session);
+      const mine = standings.find(st => identityMatches(st.name, userName() || userEmail()));
+      if (mine) {
+        stats.played += Number(mine.played) || 0;
+        stats.wins += Number(mine.wins) || 0;
+        stats.losses += Number(mine.losses) || 0;
+        stats.draws += Number(mine.draws) || 0;
+      }
+    }
+    return stats;
+  }
+
+  function mergeProfiles(localProfiles) {
+    const map = new Map(localProfiles.map(p => [p.key, p]));
+    for (const cloud of publicProfiles) {
+      const name = cloud.name || profileNameFromEmail(cloud.email) || 'Pemain';
+      const key = profileKey(name);
+      if (!key) continue;
+      const existing = map.get(key) || freshProfile(name);
+      const stats = cloud.stats || {};
+      existing.sessions = Math.max(existing.sessions || 0, Number(stats.sessions) || 0);
+      existing.played = Math.max(existing.played || 0, Number(stats.played) || 0);
+      existing.wins = Math.max(existing.wins || 0, Number(stats.wins) || 0);
+      existing.losses = Math.max(existing.losses || 0, Number(stats.losses) || 0);
+      existing.draws = Math.max(existing.draws || 0, Number(stats.draws) || 0);
+      existing.hosted = Math.max(existing.hosted || 0, Number(stats.hosted) || 0);
+      existing.coHosted = Math.max(existing.coHosted || 0, Number(stats.coHosted) || 0);
+      existing.hasAccount = true;
+      existing.lastAt = Math.max(existing.lastAt || 0, Number(cloud.updatedAt) || 0);
+      map.set(key, existing);
+    }
+    if (currentUser) {
+      const myKey = profileKey(userName());
+      const my = map.get(myKey) || freshProfile(userName());
+      const stats = computeMyProfileStats();
+      my.name = userName();
+      my.sessions = Math.max(my.sessions || 0, stats.sessions);
+      my.played = Math.max(my.played || 0, stats.played);
+      my.wins = Math.max(my.wins || 0, stats.wins);
+      my.losses = Math.max(my.losses || 0, stats.losses);
+      my.draws = Math.max(my.draws || 0, stats.draws);
+      my.hosted = Math.max(my.hosted || 0, stats.hosted);
+      my.coHosted = Math.max(my.coHosted || 0, stats.coHosted);
+      my.hasAccount = true;
+      my.isMe = true;
+      map.set(myKey, my);
+    }
+    return Array.from(map.values()).sort((a, b) => {
+      if (!!b.isMe !== !!a.isMe) return b.isMe ? 1 : -1;
+      if (!!b.hasAccount !== !!a.hasAccount) return b.hasAccount ? 1 : -1;
+      return (b.played || b.sessions || 0) - (a.played || a.sessions || 0) || String(a.name).localeCompare(String(b.name), 'id');
+    });
+  }
+
+  function profileBadges(p) {
+    return [
+      p.isMe ? '<span class="profile-badge me">Saya</span>' : '',
+      p.hasAccount ? '<span class="profile-badge account">Akun</span>' : '',
+      p.hosted ? '<span class="profile-badge host">Host</span>' : '',
+      p.coHosted ? '<span class="profile-badge cohost">Co-host</span>' : ''
+    ].join('');
+  }
+
+  function profileCardHtml(p) {
+    const initial = (String(p.name || '?').trim().charAt(0) || '?').toUpperCase();
+    const wld = `${p.wins || 0}/${p.losses || 0}/${p.draws || 0}`;
+    return `<div class="profile-card${p.isMe ? ' me' : ''}">
+      <div class="profile-card-head">
+        <div class="avatar profile-avatar">${escapeHtml(initial)}</div>
+        <div class="profile-card-id">
+          <div class="profile-name">${escapeHtml(p.name || 'Pemain')}</div>
+          <div class="profile-badges">${profileBadges(p)}</div>
+        </div>
+      </div>
+      <div class="profile-stats">
+        <div><strong>${p.sessions || 0}</strong><span>Sesi</span></div>
+        <div><strong>${p.played || 0}</strong><span>Match</span></div>
+        <div><strong>${p.hosted || 0}</strong><span>Host</span></div>
+      </div>
+      <div class="profile-meta">W/L/D ${wld}${p.coHosted ? ` • ${p.coHosted}x co-host` : ''}</div>
+    </div>`;
+  }
+
+  function renderHomeDashboard() {
+    const box = $('home-profiles');
+    if (!box) return;
+    const loggedIn = !!currentUser;
+    const loginBtn = $('btn-home-login');
+    if (loginBtn) loginBtn.classList.toggle('hidden', loggedIn);
+    const subtitle = $('home-profile-subtitle');
+    if (subtitle) {
+      subtitle.textContent = loggedIn
+        ? `Profil ${userName()} dan pemain yang pernah bermain bersama di sesi tersimpan.`
+        : 'Masuk akun untuk menyimpan profil. Profil dari riwayat di perangkat ini tetap tampil.';
+    }
+
+    const hero = $('home-my-profile');
+    if (hero) {
+      if (!loggedIn) {
+        hero.innerHTML = `<div class="profile-hero profile-hero-empty">
+          <div>
+            <strong>Belum masuk akun</strong>
+            <p class="muted small">Masuk dengan Google atau email supaya pertandingan yang kamu ikuti, host, dan co-host tersimpan di profil ini.</p>
+          </div>
+          <button class="btn btn-primary btn-sm" data-home-action="login">Masuk / Daftar</button>
+        </div>`;
+      } else {
+        const stats = computeMyProfileStats();
+        const recent = myHistory.slice(0, 3).map(h => {
+          const owner = profileOwnerOf(h);
+          const isOwner = (!!owner.uid && owner.uid === currentUser.uid) ||
+            (!owner.uid && !!userEmail() && profileKey(owner.email) === userEmail());
+          const isCo = !isOwner && profileCoHostsOf(h).some(c => (c?.uid && c.uid === currentUser.uid) || (!!userEmail() && profileKey(c?.email) === userEmail()));
+          const role = isOwner ? 'Host utama' : (isCo ? 'Co-host' : 'Pemain');
+          const date = h.endedAt ? new Date(h.endedAt).toLocaleDateString('id-ID', { day: '2-digit', month: 'short' }) : '-';
+          return `<button class="profile-recent-item" data-home-history-open="${escapeHtml(h.id)}">
+            <span><strong>${escapeHtml(h.session?.name || 'Pertandingan')}</strong><small>${escapeHtml(date)} • ${escapeHtml(role)}</small></span>
+            <span class="profile-recent-arrow">›</span>
+          </button>`;
+        }).join('');
+        hero.innerHTML = `<div class="profile-hero">
+          <div class="profile-hero-main">
+            <div class="avatar profile-avatar hero">${escapeHtml((userName() || '?').trim().charAt(0).toUpperCase() || '?')}</div>
+            <div>
+              <div class="profile-name hero-name">${escapeHtml(userName())} <span class="profile-badge me">Akun saya</span></div>
+              <div class="profile-meta">${escapeHtml(currentUser.email || currentUser.displayName || '')}</div>
+            </div>
+          </div>
+          <div class="profile-hero-stats">
+            <div><strong>${stats.sessions}</strong><span>Sesi diikuti</span></div>
+            <div><strong>${stats.played}</strong><span>Match main</span></div>
+            <div><strong>${stats.hosted}</strong><span>Host</span></div>
+            <div><strong>${stats.coHosted}</strong><span>Co-host</span></div>
+          </div>
+          ${recent ? `<div class="profile-recent"><p class="eyebrow">Pertandingan terakhir</p>${recent}</div>` : '<p class="muted small">Belum ada riwayat pertandingan tersimpan.</p>'}
+        </div>`;
+      }
+    }
+
+    const profiles = mergeProfiles(buildLocalProfiles());
+    const count = $('home-profile-count');
+    if (count) count.textContent = String(profiles.length);
+    box.innerHTML = profiles.length
+      ? profiles.map(profileCardHtml).join('')
+      : '<div class="session-library-empty">Belum ada profil. Mulai pertandingan atau simpan riwayat untuk menampilkan profil host dan pemain.</div>';
+  }
+
+  function openHomeHistory() {
+    if (!currentUser) { openAuthModal(); return; }
+    renderMySessions();
+    renderHistoryList();
+    document.querySelectorAll('.account-tab').forEach(t => t.classList.toggle('active', t.dataset.accountTab === 'history'));
+    $('account-tab-sessions').classList.add('hidden');
+    $('account-tab-history').classList.remove('hidden');
+    $('account-modal').classList.remove('hidden');
+  }
+
+  function publishMyProfile() {
+    if (!sync.db || !currentUser) return;
+    const stats = computeMyProfileStats();
+    const profile = {
+      uid: currentUser.uid,
+      name: userName(),
+      stats: {
+        sessions: stats.sessions,
+        played: stats.played,
+        wins: stats.wins,
+        losses: stats.losses,
+        draws: stats.draws,
+        hosted: stats.hosted,
+        coHosted: stats.coHosted
+      },
+      updatedAt: Date.now()
+    };
+    try {
+      sync.db.ref('sessions/_profiles/' + currentUser.uid).set(profile).catch(() => {});
+    } catch {}
+  }
+
+  function subscribePublicProfiles() {
+    if (!sync.db) return;
+    if (sync.profilesRef) { try { sync.profilesRef.off(); } catch {} sync.profilesRef = null; }
+    sync.profilesRef = sync.db.ref('sessions/_profiles');
+    sync.profilesRef.on('value', (snap) => {
+      const val = snap.val() || {};
+      publicProfiles = Object.entries(val)
+        .map(([uid, item]) => ({ uid, ...(item || {}) }))
+        .filter(item => item && item.name)
+        .sort((a, b) => (Number(b.stats?.played) || 0) - (Number(a.stats?.played) || 0));
+      renderHomeDashboard();
+    }, () => {
+      publicProfiles = [];
+      renderHomeDashboard();
+    });
+  }
+
   function renderHistoryList() {
     const box = $('history-list');
     if (!box) return;
     const cloud = !!currentUser;
     if (!myHistory.length) {
       box.innerHTML = `<div class="session-library-empty">Belum ada riwayat. Klik <strong>Simpan Riwayat</strong> saat pertandingan selesai${cloud ? '' : ', atau masuk akun untuk menyinkronkan riwayat' }.</div>`;
+      renderHomeDashboard();
       return;
     }
     box.innerHTML = myHistory.map((h) => {
@@ -860,7 +1236,11 @@
       const date = h.endedAt ? new Date(h.endedAt).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-';
       const fmt = FORMATS[s.format]?.label || s.format || 'Sesi';
       const matches = (s.rounds || []).reduce((n, r) => n + (r.matches || []).filter(m => isMatchComplete(m, s)).length, 0);
-      const role = !cloud ? '' : (!h.ownerUid || h.ownerUid === currentUser.uid ? ' • Host utama' : (historyCanManage(h) ? ' • Co-Host' : ' • Host tambahan'));
+      const owner = profileOwnerOf(h);
+      const isOwner = !!currentUser && ((!!owner.uid && owner.uid === currentUser.uid) ||
+        (!owner.uid && !!userEmail() && profileKey(owner.email) === userEmail()));
+      const isCo = !isOwner && !!currentUser && profileCoHostsOf(h).some(c => (c?.uid && c.uid === currentUser.uid) || (!!userEmail() && profileKey(c?.email) === userEmail()));
+      const role = !cloud ? '' : (isOwner ? ' • Host utama' : (isCo ? ' • Co-host' : ' • Pemain'));
       return `<div class="session-library-item">
         <div class="session-library-info">
           <div class="session-library-title">${escapeHtml(s.name || 'Pertandingan tanpa nama')}</div>
@@ -872,6 +1252,7 @@
         </div>
       </div>`;
     }).join('');
+    renderHomeDashboard();
   }
 
   function renderHistoryScoresheet(session) {
@@ -1108,6 +1489,21 @@
   }
   function setSetupPlayers(players) {
     state._setupPlayers = players;
+  }
+
+  // Daftar pemain dan link ReClub hanya berlaku untuk satu pertandingan.
+  // Setelah sesi dimulai / selesai, draft dikosongkan supaya pertandingan baru
+  // benar-benar mulai dari nol dan host wajib menempel link ReClub baru.
+  function resetSetupDraft() {
+    state._setupPlayers = [];
+    state._setupPairs = [];
+    state._setupGenders = {};
+    state._reclub = defaultReclubInfo();
+    state._draftScope = DRAFT_SCOPE_VERSION;
+    const urlInput = $('reclub-url-input');
+    if (urlInput) urlInput.value = '';
+    const auto = $('reclub-auto');
+    if (auto) auto.checked = true;
   }
 
   function genderOptionsHtml(selected) {
@@ -1383,7 +1779,7 @@
 
   function reclubInfo() {
     if (!state._reclub || typeof state._reclub !== 'object') {
-      state._reclub = { url: '', target: '', auto: true, ignored: [], seen: [], lastAt: 0, count: 0 };
+      state._reclub = defaultReclubInfo();
     }
     const info = state._reclub;
     if (!Array.isArray(info.ignored)) info.ignored = [];
@@ -1408,7 +1804,7 @@
     el.classList.toggle('busy', !!override?.busy);
     if (override?.text) { el.textContent = override.text; return; }
     if (!info.url) {
-      el.textContent = 'Belum ada link ReClub. Tempel link di atas untuk mengimpor nama & gender otomatis.';
+      el.textContent = 'Belum ada link ReClub. Impor hanya untuk sesi ini; sesi baru perlu tempel link baru.';
       return;
     }
     const mode = info.auto === false ? 'Auto-refresh mati' : 'Auto-refresh aktif';
@@ -1460,6 +1856,9 @@
     renderReclubStatus({ busy: true, text: 'Mengambil daftar pemain dari ReClub...' });
     try {
       const html = await fetchReClubHtml(target, { force: !!opts.force });
+      // Sesi bisa dimulai/direset saat request masih berjalan. Jangan masukkan
+      // nama dari link lama ke draft pertandingan yang baru.
+      if (info !== state._reclub) return null;
       if (!html) {
         if (!opts.silent) toast('Gagal mengambil halaman ReClub. Coba tombol Refresh.');
         return null;
@@ -1505,11 +1904,14 @@
     if (toggle) {
       toggle.checked = info.auto !== false;
       toggle.addEventListener('change', () => {
-        info.auto = toggle.checked;
+        // Ambil objek terbaru: resetSetupDraft() mengganti state._reclub
+        // dengan objek kosong untuk pertandingan berikutnya.
+        const current = reclubInfo();
+        current.auto = toggle.checked;
         saveState();
         renderReclubStatus();
-        if (info.auto && info.url) refreshReClub({ silent: true, force: true });
-        toast(info.auto ? 'Auto-refresh ReClub aktif.' : 'Auto-refresh ReClub dimatikan.');
+        if (current.auto && current.url) refreshReClub({ silent: true, force: true });
+        toast(current.auto ? 'Auto-refresh ReClub aktif.' : 'Auto-refresh ReClub dimatikan.');
       });
     }
     const refreshBtn = $('btn-reclub-refresh');
@@ -1640,8 +2042,12 @@
       createdAt: Date.now()
     };
     state.session = session;
+    state._sharedGuest = false;
     state.ui.tab = 'matches';
     state.ui.viewingRound = 0;
+    // Nama yang dipakai di sesi ini sudah menjadi session.players. Draft setup
+    // (termasuk link ReClub) tidak boleh terbawa ke pertandingan berikutnya.
+    resetSetupDraft();
     const initialRounds = isAmericanoFamily(format) ? roundsCount : 1;
     for (let i = 0; i < initialRounds; i++) {
       if (!generateNextRound(session, { silent: true })) break;
@@ -2487,13 +2893,20 @@
       $('view-session').classList.add('hidden');
       $('btn-reset-session').classList.add('hidden');
       $('btn-share-link').classList.add('hidden');
+      $('btn-exit-shared').classList.add('hidden');
       const shareMatchSpin = $('btn-share-match');
       if (shareMatchSpin) shareMatchSpin.classList.add('hidden');
+      const leaveSpin = $('btn-leave-session');
+      if (leaveSpin) leaveSpin.classList.add('hidden');
       renderSpin();
       return;
     }
     const canEdit = canEditSession(session);
+    const canLeaveShared = !!session && !canEdit;
     $('btn-reset-session').classList.toggle('hidden', !canEdit);
+    $('btn-exit-shared').classList.toggle('hidden', !canLeaveShared);
+    const leaveSession = $('btn-leave-session');
+    if (leaveSession) leaveSession.classList.toggle('hidden', !canLeaveShared);
     const canShare = !!session;
     $('btn-share-link').classList.toggle('hidden', !canShare);
     const shareMatch = $('btn-share-match');
@@ -2507,6 +2920,7 @@
       syncFormatUI();
       renderSetupCourtNames();
       renderReclubStatus();
+      renderHomeDashboard();
       return;
     }
     $('view-setup').classList.add('hidden');
@@ -3313,19 +3727,37 @@
       sync.db.ref('users/' + currentUser.uid + '/sessions/' + endedId).remove().catch(() => {});
       mySessions = mySessions.filter(x => x.id !== endedId);
     }
-    const setup = state._setupPlayers || [];
-    const setupPairs = getSetupPairs();
-    const setupGenders = getSetupGenders();
     if (sync.ref) { sync.ref.off(); sync.ref = null; }
     sync.sessionId = null;
     history.replaceState(null, '', location.pathname + location.search);
     const spin = state.spin;
     state = defaultState();
     state.spin = spin;
-    state._setupPlayers = setup;
-    state._setupPairs = setupPairs;
-    state._setupGenders = setupGenders;
+    resetSetupDraft();
     saveState(); render();
+  }
+
+  // Peserta yang masuk lewat link shared tidak boleh terjebak di layar
+  // pertandingan. Tombol ini melepas sesi shared dan kembali ke home tanpa
+  // menghapus data pertandingan milik host.
+  function leaveSharedSession() {
+    const session = getSession();
+    if (!session) { render(); return; }
+    if (canEditSession(session)) {
+      toast('Host tidak perlu keluar. Gunakan Sesi Baru untuk mengakhiri pertandingan.');
+      return;
+    }
+    if (!confirm('Keluar dari pertandingan ini dan kembali ke halaman utama?')) return;
+    if (sync.ref) { try { sync.ref.off(); } catch {} sync.ref = null; }
+    sync.sessionId = null;
+    state.session = null;
+    state._sharedGuest = false;
+    state.ui = defaultState().ui;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    history.replaceState(null, '', location.pathname + location.search);
+    render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    toast('Kamu sudah keluar dari pertandingan dan kembali ke home.');
   }
 
   function bindEvents() {
@@ -3448,6 +3880,18 @@
     });
 
     $('btn-reset-session').addEventListener('click', resetSession);
+    $('btn-exit-shared').addEventListener('click', leaveSharedSession);
+    const btnLeaveSession = $('btn-leave-session');
+    if (btnLeaveSession) btnLeaveSession.addEventListener('click', leaveSharedSession);
+
+    $('btn-home-login').addEventListener('click', openAuthModal);
+    $('btn-home-history').addEventListener('click', openHomeHistory);
+    $('home-dashboard').addEventListener('click', (e) => {
+      const login = e.target.closest('[data-home-action="login"]');
+      if (login) { openAuthModal(); return; }
+      const historyBtn = e.target.closest('[data-home-history-open]');
+      if (historyBtn) openHistory(historyBtn.dataset.homeHistoryOpen);
+    });
 
     $('btn-spin-open').addEventListener('click', () => { state.ui.spinOpen = true; saveState(); render(); });
     $('btn-spin-back').addEventListener('click', () => { state.ui.spinOpen = false; saveState(); render(); });
@@ -3515,6 +3959,14 @@
   setSetupGenders(state._setupGenders || {});
   bindEvents();
   const hashId = getHashSessionId();
+  // Kalau perangkat ini sebelumnya hanya ikut lewat link shared, jangan
+  // buka ulang sesi host secara otomatis saat pengguna kembali ke URL utama.
+  if (!hashId && state._sharedGuest) {
+    state.session = null;
+    state._sharedGuest = false;
+    state.ui = defaultState().ui;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
   const hasCfg = !!getSyncConfig();
   if (hasCfg) initFirebaseIfConfigured();
   if (hashId && sync.enabled) {
@@ -3522,7 +3974,7 @@
   } else if (hashId && !hasCfg) {
     syncStatus('Link sesi terdeteksi. Menghubungkan ulang otomatis...');
     if (initFirebaseIfConfigured()) subscribeSession(hashId);
-  } else if (sync.enabled && state.session?.sharedId) {
+  } else if (sync.enabled && state.session?.sharedId && !state._sharedGuest) {
     setSharedSessionId(state.session.sharedId);
     subscribeSession(state.session.sharedId);
   }

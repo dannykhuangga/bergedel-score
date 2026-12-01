@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=18">
+  <link rel="stylesheet" href="styles.css?v=19">
 </head>
 <body>
   <div class="bg-orb orb-a"></div>
@@ -31,6 +31,7 @@
         <button id="btn-account" class="btn btn-ghost btn-sm">Masuk</button>
         <button id="btn-install" class="btn btn-primary btn-sm hidden">Install App</button>
         <button id="btn-spin-open" class="btn btn-ghost btn-sm">Roda Spin</button>
+        <button id="btn-exit-shared" class="btn btn-ghost btn-sm hidden">Keluar</button>
         <button id="btn-share-link" class="btn btn-ghost btn-sm hidden">Salin Link</button>
         <button id="btn-reset-session" class="btn btn-ghost btn-sm hidden">Sesi Baru</button>
       </div>
@@ -39,6 +40,29 @@
     <main>
       <!-- SETUP -->
       <section id="view-setup" class="view">
+        <div id="home-dashboard" class="panel home-dashboard">
+          <div class="panel-head row-between wrap">
+            <div>
+              <p class="eyebrow">Komunitas</p>
+              <h2>Profil &amp; Riwayat</h2>
+              <p class="muted small" id="home-profile-subtitle">Profil host dan pemain yang pernah bermain di sesi akun ini.</p>
+            </div>
+            <div class="row gap wrap">
+              <button id="btn-home-history" class="btn btn-ghost btn-sm">Riwayat Saya</button>
+              <button id="btn-home-login" class="btn btn-primary btn-sm">Masuk / Daftar</button>
+            </div>
+          </div>
+          <div id="home-my-profile"></div>
+          <div class="home-profiles-head row-between wrap">
+            <div>
+              <p class="eyebrow">Pemain</p>
+              <h3>Profil Pemain</h3>
+            </div>
+            <span class="player-count-badge"><span id="home-profile-count">0</span> profil</span>
+          </div>
+          <div id="home-profiles" class="profile-grid"></div>
+        </div>
+
         <div class="setup-grid">
           <div class="panel">
             <div class="panel-head">
@@ -148,11 +172,11 @@
               <button id="btn-import-reclub" class="btn btn-ghost btn-sm">Impor Nama</button>
             </div>
             <div class="reclub-status" id="reclub-status">
-              <span id="reclub-status-text" class="muted small">Belum ada link ReClub. Tempel link di atas untuk mengimpor nama &amp; gender otomatis.</span>
+              <span id="reclub-status-text" class="muted small">Belum ada link ReClub. Impor hanya untuk sesi ini; sesi baru perlu tempel link baru.</span>
               <label class="reclub-auto"><input type="checkbox" id="reclub-auto" checked> Auto-refresh</label>
               <button id="btn-reclub-refresh" class="btn btn-ghost btn-sm" type="button">Refresh</button>
             </div>
-            <p class="muted small" id="player-hint">Minimal 4 pemain untuk mulai. Gender diisi manual atau otomatis dari link ReClub; bisa diedit di chip pemain. Format mix butuh minimal 2 M + 2 F.</p>
+            <p class="muted small" id="player-hint">Minimal 4 pemain untuk mulai. Nama dari ReClub hanya dipakai untuk satu pertandingan ini. Format mix butuh minimal 2 M + 2 F.</p>
 
             <div id="setup-player-list" class="player-chips"></div>
 
@@ -205,6 +229,7 @@
               <h3 id="matches-title">Input Skor</h3>
             </div>
             <div class="row gap wrap" id="round-controls">
+              <button id="btn-leave-session" class="btn btn-ghost btn-sm hidden">Keluar ke Home</button>
               <button id="btn-share-match" class="btn btn-ghost btn-sm hidden">Bagikan Link Live</button>
               <button id="btn-archive-session" class="btn btn-ghost btn-sm">Simpan Riwayat</button>
               <button id="btn-finish-session" class="btn btn-primary btn-sm">Selesai Pertandingan</button>
@@ -438,6 +463,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="app.js?v=18"></script>
+  <script src="app.js?v=19"></script>
 </body>
 </html>

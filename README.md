@@ -21,9 +21,10 @@ Karena jadwal main kami hanya **1 minggu sekali**, rasanya cukup sayang jika har
 ### ✨ Fitur Unggulan
 * **Beragam Format Main:** Mendukung *Americano*, *Mix Americano*, *Mexicano*, *Mixicano*, hingga *King of The Hill*.
 * **Mode Skor Fleksibel:** Bisa menggunakan sistem poin angka (`16`, `21`, `24`, `32`) maupun format skor tenis (`0/15/30/40`).
-* **Impor Otomatis:** Mendukung impor nama dan *gender* pemain langsung dari link **ReClub**.
+* **Impor Otomatis:** Mendukung impor nama dan *gender* pemain langsung dari link **ReClub**. Data impor hanya berlaku untuk satu pertandingan; sesi baru perlu tempel link ReClub baru.
 * **Manajemen Dinamis:** Bisa menambah/mengistirahatkan pemain atau mengubah jumlah *court* di tengah sesi pertandingan.
-* **Fitur Ekstra:** Dilengkapi *Live Leaderboard*, *Spin Wheel* (roda undian), dan *Online Sync* untuk berbagi skor secara *real-time*.
+* **Profil & Riwayat:** Halaman utama menampilkan profil host dan pemain, jumlah sesi, match dimainkan, serta sesi yang pernah di-host/di-co-host.
+* **Fitur Ekstra:** Dilengkapi *Live Leaderboard*, *Spin Wheel* (roda undian), dan *Online Sync* untuk berbagi skor secara *real-time*. Peserta yang masuk lewat link bisa keluar kembali ke halaman utama tanpa mengganggu sesi host.
 
 ---
 

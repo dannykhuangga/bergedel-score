@@ -77,6 +77,8 @@ Config Firebase sudah ditanam di aplikasi, jadi **tidak perlu input config lagi*
 ## Catatan
 - **Tanpa akun:** data tersimpan di browser/perangkat itu (`localStorage`). Kalau ada link sesi, datanya juga ada di Firebase pada `sessions/{id}`.
 - **Dengan akun:** sesi dan Roda Spin tersimpan di Firebase pada `users/{UID}/sessions/{id}` dan `users/{UID}/spin`. Hanya pemilik UID yang bisa baca/tulis jika rules di atas dipakai.
+- **Profil pemain:** nama dan statistik ringkas (sesi, match, host, co-host) disimpan di `sessions/_profiles/{UID}` supaya bisa tampil di halaman utama. Tidak ada email yang ditulis ke direktori profil ini, dan path-nya ikut aturan `sessions` yang sudah ada.
+- **ReClub:** daftar nama hasil impor hanya dipakai untuk satu pertandingan. Setelah sesi dimulai/diakhiri, draft pemain dan link ReClub dikosongkan; sesi baru perlu tempel link ReClub baru.
 - Rules `sessions` di atas sengaja terbuka agar link bareng mudah dipakai. Siapa pun yang punya link/session ID bisa baca/tulis sesi itu.
 - Config Firebase disimpan di browser perangkat yang kamu pakai untuk setup. Perangkat lain cukup buka link sesi; jika diminta config, tempel config yang sama. Untuk fitur akun, setiap perangkat juga perlu config + login.
 - Kalau rules belum diperbarui, tombol masuk/daftar bisa gagal dengan pesan `permission-denied`. Publish rules dulu di Firebase Console.
