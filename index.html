@@ -8,12 +8,12 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icon-192.png?v=18">
-  <link rel="apple-touch-icon" href="icon-192.png?v=18">
+  <link rel="icon" href="icon-192.png?v=21">
+  <link rel="apple-touch-icon" href="icon-192.png?v=21">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20">
+  <link rel="stylesheet" href="styles.css?v=21">
 </head>
 <body>
   <div class="bg-orb orb-a"></div>
@@ -21,7 +21,7 @@
   <div class="app-shell">
     <header class="topbar">
       <div class="brand">
-        <img class="brand-mark" src="icon-192.png?v=20" alt="Bergedel Score">
+        <img class="brand-mark" src="icon-192.png?v=21" alt="Bergedel Score">
         <div>
           <p class="brand-kicker" data-i18n="brand.kicker">Padel Scoring</p>
           <h1>Bergedel Score</h1>
@@ -92,8 +92,8 @@
               <label class="field">
                 <span data-i18n="setup.scoreMode">Mode skor</span>
                 <select id="session-score-mode">
-                  <option value="points" data-i18n="setup.score.points">Poin angka (21, 16, dll)</option>
-                  <option value="tennis" data-i18n="setup.score.tennis">Tenis (0/15/30/40)</option>
+                  <option value="points" data-i18n="setup.score.points">Poin</option>
+                  <option value="tennis" data-i18n="setup.score.tennis">Tenis</option>
                 </select>
               </label>
 
@@ -131,19 +131,19 @@
               </label>
 
               <label class="field" id="field-americano-rounds">
-                <span>Jumlah ronde (Americano / Mix)</span>
+                <span data-i18n="setup.rounds">Jumlah ronde (Americano / Mix)</span>
                 <input id="session-rounds" type="number" min="1" max="50" value="6">
               </label>
 
               <label class="field" id="field-winner-gap">
-                <span>Jeda partner winner (Americano / Mix)</span>
+                <span data-i18n="setup.winnerGap">Jeda partner winner (Americano / Mix)</span>
                 <select id="session-winner-gap">
-                  <option value="0">Ronde langsung berikutnya</option>
-                  <option value="1" selected>Setelah jeda 1 ronde</option>
-                  <option value="2">Setelah jeda 2 ronde</option>
-                  <option value="3">Setelah jeda 3 ronde</option>
+                  <option value="0" data-i18n="setup.winnerGap.next">Ronde langsung berikutnya</option>
+                  <option value="1" selected data-i18n="setup.winnerGap.after1">Setelah jeda 1 ronde</option>
+                  <option value="2" data-i18n="setup.winnerGap.after2">Setelah jeda 2 ronde</option>
+                  <option value="3" data-i18n="setup.winnerGap.after3">Setelah jeda 3 ronde</option>
                 </select>
-                <span class="field-help">Pemenang court 1 &amp; 2 saling tukar partner. 0 = ronde N+1, 1 = ronde N+2.</span>
+                <span class="field-help" data-i18n="setup.winnerGap.help">Pemenang court 1 &amp; 2 saling tukar partner. 0 = ronde N+1, 1 = ronde N+2.</span>
               </label>
             </div>
 
@@ -153,15 +153,15 @@
           <div class="panel">
             <div class="panel-head row-between">
               <div>
-                <p class="eyebrow">Pemain</p>
-                <h2>Daftar Pemain</h2>
+                <p class="eyebrow" data-i18n="setup.playersEyebrow">Pemain</p>
+                <h2 data-i18n="setup.playersTitle">Daftar Pemain</h2>
               </div>
-              <div class="player-count-badge"><span id="player-count">0</span> pemain</div>
+              <div class="player-count-badge"><span id="player-count">0</span> <span data-i18n="setup.playerCountSuffix">pemain</span></div>
             </div>
 
             <div class="add-player-row">
-              <input id="player-name-input" type="text" placeholder="Nama pemain" maxlength="32">
-              <select id="player-gender-input" aria-label="Gender pemain">
+              <input id="player-name-input" type="text" placeholder="Nama pemain" maxlength="32" data-i18n-placeholder="setup.playerNamePh">
+              <select id="player-gender-input" aria-label="Gender pemain" data-i18n-aria="setup.playerGenderAria">
                 <option value="">Gender</option>
                 <option value="M">M</option>
                 <option value="F">F</option>
@@ -184,13 +184,13 @@
             <div class="pair-section">
               <div class="row-between wrap">
                 <p class="eyebrow" data-i18n="setup.fixedPartner">Fixed Partner</p>
-                <span class="muted small" id="setup-pair-count">0 pasangan</span>
+                <span class="muted small"><span id="setup-pair-count">0</span> <span data-i18n="setup.pairCountSuffix">pasangan</span></span>
               </div>
               <p class="muted small"><span data-i18n="setup.fixedPartnerDesc">Opsional. Pemain yang dipasangkan di sini akan selalu jadi partner di semua ronde. Lawan tetap berotasi.</span></p>
               <div class="add-player-row compact">
                 <select id="setup-pair-a"></select>
                 <select id="setup-pair-b"></select>
-                <button id="btn-add-setup-pair" class="btn btn-ghost btn-sm">Kunci Pasangan</button>
+                <button id="btn-add-setup-pair" class="btn btn-ghost btn-sm" data-i18n="setup.lockPair">Kunci Pasangan</button>
               </div>
               <div id="setup-pair-list" class="pair-list"></div>
             </div>
@@ -211,9 +211,9 @@
             <p class="muted" id="session-submeta"></p>
           </div>
           <div class="session-stats">
-            <div class="stat"><span class="stat-value" id="stat-round">1</span><span class="stat-label">Ronde</span></div>
-            <div class="stat"><span class="stat-value" id="stat-courts">0</span><span class="stat-label">Court</span></div>
-            <div class="stat"><span class="stat-value" id="stat-active">0</span><span class="stat-label">Aktif</span></div>
+            <div class="stat"><span class="stat-value" id="stat-round">1</span><span class="stat-label" data-i18n="session.stat.round">Ronde</span></div>
+            <div class="stat"><span class="stat-value" id="stat-courts">0</span><span class="stat-label" data-i18n="session.stat.courts">Court</span></div>
+            <div class="stat"><span class="stat-value" id="stat-active">0</span><span class="stat-label" data-i18n="session.stat.active">Aktif</span></div>
           </div>
         </div>
 
@@ -278,41 +278,41 @@
             </div>
             <div class="add-player-row compact">
               <input id="session-player-input" type="text" placeholder="Nama pemain baru" maxlength="32" data-i18n-placeholder="players.namePlaceholder">
-              <select id="session-player-gender-input" aria-label="Gender pemain baru">
+              <select id="session-player-gender-input" aria-label="Gender pemain baru" data-i18n-aria="players.newGenderAria">
                 <option value="">Gender</option>
                 <option value="M">M</option>
                 <option value="F">F</option>
               </select>
-              <button id="btn-add-session-player" class="btn btn-primary btn-sm">Tambah</button>
+              <button id="btn-add-session-player" class="btn btn-primary btn-sm" data-i18n="setup.addPlayer">Tambah</button>
             </div>
           </div>
           <div class="sub-panel">
             <div class="panel-head row-between wrap">
               <div>
-                <p class="eyebrow">Pasangan Tetap</p>
-                <h3>Fixed Partner</h3>
-                <p class="muted small">Kunci pasangan kapan saja. Berlaku untuk ronde berikutnya di semua format.</p>
+                <p class="eyebrow" data-i18n="players.fixedEyebrow">Pasangan Tetap</p>
+                <h3 data-i18n="setup.fixedPartner">Fixed Partner</h3>
+                <p class="muted small" data-i18n="players.fixedDesc">Kunci pasangan kapan saja. Berlaku untuk ronde berikutnya di semua format.</p>
               </div>
-              <span class="player-count-badge"><span id="fixed-pair-count">0</span> pasangan</span>
+              <span class="player-count-badge"><span id="fixed-pair-count">0</span> <span data-i18n="players.pairCountSuffix">pasangan</span></span>
             </div>
             <div class="add-player-row compact">
               <select id="pair-player-a"></select>
               <select id="pair-player-b"></select>
-              <button id="btn-add-pair" class="btn btn-ghost btn-sm">Kunci Pasangan</button>
+              <button id="btn-add-pair" class="btn btn-ghost btn-sm" data-i18n="setup.lockPair">Kunci Pasangan</button>
             </div>
             <div id="fixed-pair-list" class="pair-list"></div>
           </div>
           <div class="sub-panel">
             <div class="panel-head row-between wrap">
               <div>
-                <p class="eyebrow">Akses</p>
-                <h3>Host Tambahan</h3>
-                <p class="muted small">Tambah akun lain supaya bisa input skor sesi ini. Host utama harus login; host tambahan login dengan email yang didaftarkan lalu buka link sesi.</p>
+                <p class="eyebrow" data-i18n="players.accessEyebrow">Akses</p>
+                <h3 data-i18n="players.cohostTitle">Host Tambahan</h3>
+                <p class="muted small" data-i18n="players.cohostDesc">Tambah akun lain supaya bisa input skor sesi ini. Host utama harus login; host tambahan login dengan email yang didaftarkan lalu buka link sesi.</p>
               </div>
             </div>
             <div class="add-player-row compact">
               <input id="co-host-email" type="email" placeholder="email@akun.com" maxlength="80">
-              <button id="btn-add-co-host" class="btn btn-ghost btn-sm">Tambah Host</button>
+              <button id="btn-add-co-host" class="btn btn-ghost btn-sm" data-i18n="players.addHost">Tambah Host</button>
             </div>
             <div id="co-host-list" class="pair-list"></div>
           </div>
@@ -464,6 +464,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="app.js?v=20"></script>
+  <script src="app.js?v=21"></script>
 </body>
 </html>

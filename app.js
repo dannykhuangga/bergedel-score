@@ -125,13 +125,29 @@
       'setup.fmt.mexicano': 'Mexicano - pairing berdasarkan ranking',
       'setup.fmt.mixicano': 'Mixicano - Mexicano, partner wajib M + F',
       'setup.fmt.king': 'King of The Hill - naik/turun court',
-      'setup.score.points': 'Poin angka (21, 16, dll)',
-      'setup.score.tennis': 'Tenis (0/15/30/40)',
+      'setup.score.points': 'Poin',
+      'setup.score.tennis': 'Tenis',
       'setup.tennis.race': 'Race to ...',
       'setup.tennis.bestof': 'Best of ...',
       'setup.tennis.targetAria': 'Jumlah game',
       'setup.courtNames': 'Nama court (opsional)',
       'setup.courtNamesHelp': 'Boleh diganti, misalnya Hitam / Biru / Pink. Kosongkan untuk memakai nama default.',
+      'setup.rounds': 'Jumlah ronde (Americano / Mix)',
+      'setup.winnerGap': 'Jeda partner winner (Americano / Mix)',
+      'setup.winnerGap.next': 'Ronde langsung berikutnya',
+      'setup.winnerGap.after1': 'Setelah jeda 1 ronde',
+      'setup.winnerGap.after2': 'Setelah jeda 2 ronde',
+      'setup.winnerGap.after3': 'Setelah jeda 3 ronde',
+      'setup.winnerGap.help': 'Pemenang court 1 & 2 saling tukar partner. 0 = ronde N+1, 1 = ronde N+2.',
+      'setup.playersEyebrow': 'Pemain',
+      'setup.playersTitle': 'Daftar Pemain',
+      'setup.playerCountSuffix': 'pemain',
+      'setup.playerNamePh': 'Nama pemain',
+      'setup.playerGenderAria': 'Gender pemain',
+      'setup.lockPair': 'Kunci Pasangan',
+      'setup.choosePlayerA': 'Pilih pemain A...',
+      'setup.choosePlayerB': 'Pilih pemain B...',
+      'setup.releasePair': 'Lepas pasangan',
       'setup.reclub.placeholder': 'Tempel link ReClub: https://reclub.co/m/XXXXXX',
       'setup.reclub.aria': 'Link ReClub',
       'setup.reclub.importNames': 'Impor Nama',
@@ -141,6 +157,7 @@
       'setup.fixedPartnerDesc': 'Opsional. Pemain yang dipasangkan di sini akan selalu jadi partner di semua ronde. Lawan tetap berotasi.',
       'setup.addPair': 'Tambah',
       'setup.pairCount': '{n} pasangan',
+      'setup.pairCountSuffix': 'pasangan',
       'setup.generate': 'Buat Pertandingan',
       'share.copied': 'Link disalin! Bagikan ke pemain.',
       'share.copyPrompt': 'Salin link ini:',
@@ -156,6 +173,7 @@
       'session.addRound': 'Tambah Ronde',
       'session.inputScore': 'Input Skor',
       'session.round': 'Ronde',
+      'session.round.total': 'Total {n} ronde',
       'leaderboard.eyebrow': 'Klasemen',
       'leaderboard.title': 'Leaderboard',
       'leaderboard.desc': 'Poin dihitung dari skor tim di setiap match, ditambah kompensasi untuk pemain yang main lebih sedikit. W/L/D = win/lose/draw.',
@@ -172,6 +190,46 @@
       'players.title': 'Pemain Sesi',
       'players.desc': 'Tambah pemain baru atau istirahatkan pemain yang pulang kapan saja. Slot di ronde berjalan diganti dari pemain istirahat jika tersedia; ronde berikutnya yang masih kosong disusun ulang secara acak dan merata.',
       'players.namePlaceholder': 'Nama pemain baru',
+      'players.newGenderAria': 'Gender pemain baru',
+      'players.fixedEyebrow': 'Pasangan Tetap',
+      'players.fixedDesc': 'Kunci pasangan kapan saja. Berlaku untuk ronde berikutnya di semua format.',
+      'players.pairCount': '{n} pasangan',
+      'players.pairCountSuffix': 'pasangan',
+      'players.noCohost': 'Belum ada host tambahan.',
+      'players.cohostManaged': 'Host tambahan diatur oleh host utama.',
+      'players.hostFallback': 'Host tambahan',
+      'players.hostLinked': 'Akun terhubung',
+      'players.hostWaiting': 'Menunggu login dengan email ini',
+      'players.matchUnit': 'match',
+      'players.pointsUnit': 'poin',
+      'players.notPlayed': 'Belum main',
+      'players.active': 'Aktif',
+      'players.resting': 'Istirahat',
+      'players.rest': 'Istirahatkan',
+      'players.activate': 'Aktifkan',
+      'players.gender': 'Gender pemain',
+      'players.selectPlaceholder': 'Pilih pemain...',
+      'players.remove': 'Hapus',
+      'players.accessEyebrow': 'Akses',
+      'players.cohostTitle': 'Host Tambahan',
+      'players.cohostDesc': 'Tambah akun lain supaya bisa input skor sesi ini. Host utama harus login; host tambahan login dengan email yang didaftarkan lalu buka link sesi.',
+      'players.addHost': 'Tambah Host',
+      'players.choosePlayerA': 'Pilih pemain A...',
+      'players.choosePlayerB': 'Pilih pemain B...',
+      'players.releasePair': 'Lepas pasangan',
+      'session.stat.round': 'Ronde',
+      'session.stat.courts': 'Court',
+      'session.stat.active': 'Aktif',
+      'session.mode.points': '{n} poin / match',
+      'session.mode.tennis': 'Tenis {label}',
+      'session.submeta.pairs': '{n} pasangan tetap',
+      'session.submeta.winnerGap': 'Winner jeda {n} ronde',
+      'session.submeta.players': '{n} pemain terdaftar',
+      'session.submeta.host': 'Host utama',
+      'session.submeta.cohost': 'Host tambahan',
+      'session.submeta.view': 'Mode lihat',
+      'tennis.label.race': 'Race to {n} game',
+      'tennis.label.bestof': 'Best of {n} game (menang {w})',
       'reclub.imported': '{n} nama diimpor dari ReClub.',
       'reclub.noneFound': 'Daftar nama tidak ditemukan di link tersebut.',
       'reclub.fetchFailed': 'Gagal mengambil halaman ReClub. Coba tombol Refresh.',
@@ -283,13 +341,29 @@
       'setup.fmt.mexicano': 'Mexicano - pairing by ranking',
       'setup.fmt.mixicano': 'Mixicano - Mexicano, mandatory M + F partner',
       'setup.fmt.king': 'King of The Hill - move up/down courts',
-      'setup.score.points': 'Point score (21, 16, etc.)',
-      'setup.score.tennis': 'Tennis (0/15/30/40)',
+      'setup.score.points': 'Points',
+      'setup.score.tennis': 'Tennis',
       'setup.tennis.race': 'Race to ...',
       'setup.tennis.bestof': 'Best of ...',
       'setup.tennis.targetAria': 'Number of games',
       'setup.courtNames': 'Court names (optional)',
       'setup.courtNamesHelp': 'You can rename them, e.g. Black / Blue / Pink. Leave blank for default names.',
+      'setup.rounds': 'Number of rounds (Americano / Mix)',
+      'setup.winnerGap': 'Winner partner gap (Americano / Mix)',
+      'setup.winnerGap.next': 'Next round immediately',
+      'setup.winnerGap.after1': 'After 1 round gap',
+      'setup.winnerGap.after2': 'After 2 round gap',
+      'setup.winnerGap.after3': 'After 3 round gap',
+      'setup.winnerGap.help': 'Winners of courts 1 & 2 swap partners. 0 = round N+1, 1 = round N+2.',
+      'setup.playersEyebrow': 'Players',
+      'setup.playersTitle': 'Player List',
+      'setup.playerCountSuffix': 'players',
+      'setup.playerNamePh': 'Player name',
+      'setup.playerGenderAria': 'Player gender',
+      'setup.lockPair': 'Lock Pair',
+      'setup.choosePlayerA': 'Choose player A...',
+      'setup.choosePlayerB': 'Choose player B...',
+      'setup.releasePair': 'Release pair',
       'setup.reclub.placeholder': 'Paste ReClub link: https://reclub.co/m/XXXXXX',
       'setup.reclub.aria': 'ReClub link',
       'setup.reclub.importNames': 'Import Names',
@@ -299,6 +373,7 @@
       'setup.fixedPartnerDesc': 'Optional. Paired players will always be partners in every round. Opponents still rotate.',
       'setup.addPair': 'Add',
       'setup.pairCount': '{n} pairs',
+      'setup.pairCountSuffix': 'pairs',
       'setup.generate': 'Generate Matches',
       'share.copied': 'Link copied! Share it with players.',
       'share.copyPrompt': 'Copy this link:',
@@ -314,6 +389,7 @@
       'session.addRound': 'Add Round',
       'session.inputScore': 'Enter Scores',
       'session.round': 'Round',
+      'session.round.total': 'Total {n} rounds',
       'leaderboard.eyebrow': 'Standings',
       'leaderboard.title': 'Leaderboard',
       'leaderboard.desc': 'Points are calculated from team scores in each match, plus compensation for players who played fewer matches. W/D/L = win/draw/lose.',
@@ -330,6 +406,46 @@
       'players.title': 'Session Players',
       'players.desc': 'Add new players or rest players who leave at any time. Slots in the current round are filled from resting players when available; upcoming empty rounds are reshuffled evenly.',
       'players.namePlaceholder': 'New player name',
+      'players.newGenderAria': 'New player gender',
+      'players.fixedEyebrow': 'Fixed Partners',
+      'players.fixedDesc': 'Lock a pair anytime. Applies to the next round in all formats.',
+      'players.pairCount': '{n} pairs',
+      'players.pairCountSuffix': 'pairs',
+      'players.noCohost': 'No additional hosts yet.',
+      'players.cohostManaged': 'Additional hosts are managed by the main host.',
+      'players.hostFallback': 'Additional host',
+      'players.hostLinked': 'Account linked',
+      'players.hostWaiting': 'Waiting for sign-in with this email',
+      'players.matchUnit': 'matches',
+      'players.pointsUnit': 'points',
+      'players.notPlayed': 'Not played yet',
+      'players.active': 'Active',
+      'players.resting': 'Resting',
+      'players.rest': 'Rest',
+      'players.activate': 'Activate',
+      'players.gender': 'Player gender',
+      'players.selectPlaceholder': 'Choose player...',
+      'players.remove': 'Remove',
+      'players.accessEyebrow': 'Access',
+      'players.cohostTitle': 'Additional Hosts',
+      'players.cohostDesc': 'Add another account to enter scores for this session. The main host must be signed in; the additional host signs in with the registered email, then opens the session link.',
+      'players.addHost': 'Add Host',
+      'players.choosePlayerA': 'Choose player A...',
+      'players.choosePlayerB': 'Choose player B...',
+      'players.releasePair': 'Release pair',
+      'session.stat.round': 'Round',
+      'session.stat.courts': 'Courts',
+      'session.stat.active': 'Active',
+      'session.mode.points': '{n} points / match',
+      'session.mode.tennis': 'Tennis {label}',
+      'session.submeta.pairs': '{n} fixed pairs',
+      'session.submeta.winnerGap': 'Winner gap {n} rounds',
+      'session.submeta.players': '{n} players registered',
+      'session.submeta.host': 'Main host',
+      'session.submeta.cohost': 'Additional host',
+      'session.submeta.view': 'View mode',
+      'tennis.label.race': 'Race to {n} games',
+      'tennis.label.bestof': 'Best of {n} games (win {w})',
       'reclub.imported': '{n} names imported from ReClub.',
       'reclub.noneFound': 'No player names found in that link.',
       'reclub.fetchFailed': 'Could not fetch the ReClub page. Try Refresh.',
@@ -1889,7 +2005,7 @@
       const g = getSetupGender(name);
       const chip = document.createElement('div');
       chip.className = 'player-chip';
-      chip.innerHTML = `<span>${escapeHtml(name)}</span><select class="gender-select" data-setup-gender="${idx}" title="Gender pemain">${genderOptionsHtml(g)}</select><button class="chip-remove" data-idx="${idx}" title="Hapus">&times;</button>`;
+      chip.innerHTML = `<span>${escapeHtml(name)}</span><select class="gender-select" data-setup-gender="${idx}" title="${t('setup.playerGenderAria')}">${genderOptionsHtml(g)}</select><button class="chip-remove" data-idx="${idx}" title="${t('common.delete')}">&times;</button>`;
       wrap.appendChild(chip);
     });
     renderSetupPairs();
@@ -1972,8 +2088,8 @@
       const g = getSetupGender(n);
       return `<option value="${escapeHtml(n)}">${escapeHtml(n)}${g ? ` (${g})` : ''}</option>`;
     }).join('');
-    aSel.innerHTML = '<option value="">Pilih pemain A...</option>' + options;
-    bSel.innerHTML = '<option value="">Pilih pemain B...</option>' + options;
+    aSel.innerHTML = `<option value="">${t('setup.choosePlayerA')}</option>` + options;
+    bSel.innerHTML = `<option value="">${t('setup.choosePlayerB')}</option>` + options;
     if (names.includes(oldA)) aSel.value = oldA;
     if (names.includes(oldB)) bSel.value = oldB;
     const list = $('setup-pair-list');
@@ -1981,7 +2097,7 @@
     pairs.forEach((p, idx) => {
       const chip = document.createElement('div');
       chip.className = 'pair-chip';
-      chip.innerHTML = `<span>${escapeHtml(p[0])} + ${escapeHtml(p[1])}</span><button class="chip-remove" data-remove-setup-pair="${idx}" title="Lepas pasangan">&times;</button>`;
+      chip.innerHTML = `<span>${escapeHtml(p[0])} + ${escapeHtml(p[1])}</span><button class="chip-remove" data-remove-setup-pair="${idx}" title="${t('setup.releasePair')}">&times;</button>`;
       list.appendChild(chip);
     });
   }
@@ -2351,8 +2467,8 @@
     const tf = session.tennisFormat || { type: 'race', target: 5 };
     const target = clampInt(tf.target, TENNIS_MIN, TENNIS_MAX, 5);
     return tf.type === 'bestof'
-      ? `Best of ${target} game (menang ${Math.floor(target / 2) + 1})`
-      : `Race to ${target} game`;
+      ? t('tennis.label.bestof', { n: target, w: Math.floor(target / 2) + 1 })
+      : t('tennis.label.race', { n: target });
   }
 
   function startSession() {
@@ -3294,13 +3410,15 @@
 
   function renderSession(session) {
     $('session-title').textContent = session.name;
-    const modeLabel = (session.scoringMode || 'points') === 'tennis' ? `Tenis ${tennisFormatLabel(session)}` : `${session.pointsPerMatch} poin / match`;
+    const modeLabel = (session.scoringMode || 'points') === 'tennis'
+      ? t('session.mode.tennis', { label: tennisFormatLabel(session) })
+      : t('session.mode.points', { n: session.pointsPerMatch });
     $('session-meta').textContent = FORMATS[session.format].label;
-    const pairInfo = getFixedPairs(session).length ? ` • ${getFixedPairs(session).length} pasangan tetap` : '';
-    const winnerInfo = isAmericanoFamily(session.format) ? ` • Winner jeda ${winnerGapFor(session)} ronde` : '';
+    const pairInfo = getFixedPairs(session).length ? ` • ${t('session.submeta.pairs', { n: getFixedPairs(session).length })}` : '';
+    const winnerInfo = isAmericanoFamily(session.format) ? ` • ${t('session.submeta.winnerGap', { n: winnerGapFor(session) })}` : '';
     const canEdit = canEditSession(session);
-    const role = isSessionOwner(session) ? ' • Host utama' : (isCoHost(session) ? ' • Host tambahan' : ' • Mode lihat');
-    $('session-submeta').textContent = `${modeLabel} • ${session.courts} court • ${session.players.length} pemain terdaftar${pairInfo}${winnerInfo}${role}`;
+    const role = isSessionOwner(session) ? t('session.submeta.host') : (isCoHost(session) ? t('session.submeta.cohost') : t('session.submeta.view'));
+    $('session-submeta').textContent = `${modeLabel} • ${session.courts} ${t('session.stat.courts').toLowerCase()} • ${t('session.submeta.players', { n: session.players.length })}${pairInfo}${winnerInfo}${role ? ` • ${role}` : ''}`;
     ['btn-archive-session', 'btn-finish-session', 'btn-edit-court-names'].forEach(id => $(id).classList.toggle('hidden', !canEdit));
     $('stat-round').textContent = String(session.rounds.length);
     $('stat-courts').textContent = String(session.courts);
@@ -3325,10 +3443,11 @@
   }
 
   function playerOptionsHtml(session, selectedId) {
-    const placeholder = selectedId === '' ? '<option value="" selected disabled>Pilih pemain...</option>' : '';
+    const placeholder = selectedId === '' ? `<option value="" selected disabled>${t('players.selectPlaceholder')}</option>` : '';
     return placeholder + session.players.map(p => {
       const g = normalizeGender(p.gender);
-      return `<option value="${p.id}" ${p.id === selectedId ? 'selected' : ''}>${escapeHtml(p.name)}${g ? ` (${g})` : ''}${!p.active ? ' (istirahat)' : ''}</option>`;
+      const rest = !p.active ? ` (${t('players.resting')})` : '';
+      return `<option value="${p.id}" ${p.id === selectedId ? 'selected' : ''}>${escapeHtml(p.name)}${g ? ` (${g})` : ''}${rest}</option>`;
     }).join('');
   }
 
@@ -3453,7 +3572,9 @@
     $('btn-next-round').classList.toggle('hidden', isAmericanoAll);
     $('btn-add-round').classList.toggle('hidden', !isAmericanoAll || !canEditSession(session));
     $('btn-add-round').textContent = 'Tambah Ronde';
-    $('round-eyebrow').textContent = isAmericanoAll ? `Total ${session.rounds.length} ronde` : `Ronde ${getViewingRound(session)?.number || '-'}`;
+    $('round-eyebrow').textContent = isAmericanoAll
+      ? t('session.round.total', { n: session.rounds.length })
+      : `${t('session.round')} ${getViewingRound(session)?.number || '-'}`;
     $('matches-title').textContent = isAmericanoAll ? 'Semua Ronde' : 'Input Skor';
 
     if (!session.rounds.length) {
@@ -3493,7 +3614,7 @@
     container.classList.remove('hidden');
     const round = getViewingRound(session);
     if (!round) return;
-    $('round-eyebrow').textContent = `Ronde ${round.number}`;
+    $('round-eyebrow').textContent = `${t('session.round')} ${round.number}`;
     $('btn-prev-round').disabled = state.ui.viewingRound <= 0;
     const isLast = state.ui.viewingRound === session.rounds.length - 1;
     $('btn-next-round').textContent = isLast ? 'Ronde Berikutnya' : 'Lihat Ronde Terakhir';
@@ -3546,8 +3667,8 @@
       const g = normalizeGender(p.gender);
       return `<option value="${p.id}">${escapeHtml(p.name)}${g ? ` (${g})` : ''}${p.active ? '' : ' (istirahat)'}</option>`;
     }).join('');
-    aSel.innerHTML = '<option value="">Pilih pemain A...</option>' + options;
-    bSel.innerHTML = '<option value="">Pilih pemain B...</option>' + options;
+    aSel.innerHTML = `<option value="">${t('players.choosePlayerA')}</option>` + options;
+    bSel.innerHTML = `<option value="">${t('players.choosePlayerB')}</option>` + options;
     if (session.players.some(p => p.id === oldA)) aSel.value = oldA;
     if (session.players.some(p => p.id === oldB)) bSel.value = oldB;
     const list = $('fixed-pair-list');
@@ -3557,7 +3678,7 @@
       const chip = document.createElement('div');
       chip.className = 'pair-chip';
       const label = `${playerById(session, a).name} + ${playerById(session, b).name}`;
-      chip.innerHTML = `<span>${escapeHtml(label)}</span>${canEdit ? `<button class="chip-remove" data-action="remove-pair" data-id="${escapeHtml(pair.id || '')}" title="Lepas pasangan">&times;</button>` : ''}`;
+      chip.innerHTML = `<span>${escapeHtml(label)}</span>${canEdit ? `<button class="chip-remove" data-action="remove-pair" data-id="${escapeHtml(pair.id || '')}" title="${t('players.releasePair')}">&times;</button>` : ''}`;
       list.appendChild(chip);
     });
   }
@@ -3572,19 +3693,19 @@
     btn.disabled = !canManage;
     const hosts = getCoHosts(session);
     if (!hosts.length) {
-      list.innerHTML = `<div class="muted small">${canManage ? 'Belum ada host tambahan.' : 'Host tambahan diatur oleh host utama.'}</div>`;
+      list.innerHTML = `<div class="muted small">${canManage ? t('players.noCohost') : t('players.cohostManaged')}</div>`;
       return;
     }
     list.innerHTML = hosts.map((h, i) => `<div class="session-player-item">
       <div class="session-player-info">
         <div class="avatar">${escapeHtml((String(h.email || 'H').trim()[0] || 'H').toUpperCase())}</div>
         <div style="min-width:0">
-          <div class="session-player-name">${escapeHtml(h.email || h.uid || 'Host tambahan')}</div>
-          <div class="session-player-meta">${h.uid ? 'Akun terhubung' : 'Menunggu login dengan email ini'}</div>
+          <div class="session-player-name">${escapeHtml(h.email || h.uid || t('players.hostFallback'))}</div>
+          <div class="session-player-meta">${h.uid ? t('players.hostLinked') : t('players.hostWaiting')}</div>
         </div>
         <span class="pill active">Host</span>
       </div>
-      ${canManage ? `<div class="session-player-actions"><button class="btn btn-danger btn-sm" data-co-remove="${i}">Hapus</button></div>` : ''}
+      ${canManage ? `<div class="session-player-actions"><button class="btn btn-danger btn-sm" data-co-remove="${i}">${t('players.remove')}</button></div>` : ''}
     </div>`).join('');
   }
 
@@ -3635,14 +3756,14 @@
           <div class="avatar">${escapeHtml(initial)}</div>
           <div style="min-width:0">
             <div class="session-player-name">${escapeHtml(p.name)}</div>
-            <div class="session-player-meta">${st ? `${st.played} match • ${st.pointsFor} poin` : 'Belum main'}</div>
+            <div class="session-player-meta">${st ? `${st.played} ${t('players.matchUnit')} • ${st.pointsFor} ${t('players.pointsUnit')}` : t('players.notPlayed')}</div>
           </div>
-          <span class="pill ${p.active ? 'active' : 'sitout'}">${p.active ? 'Aktif' : 'Istirahat'}</span>
+          <span class="pill ${p.active ? 'active' : 'sitout'}">${p.active ? t('players.active') : t('players.resting')}</span>
         </div>
         ${canEdit ? `<div class="session-player-actions">
-          <select class="gender-select" data-session-gender="${p.id}" title="Gender pemain">${genderOptionsHtml(p.gender)}</select>
-          <button class="btn btn-ghost btn-sm" data-action="toggle-player" data-id="${p.id}">${p.active ? 'Istirahatkan' : 'Aktifkan'}</button>
-          <button class="btn btn-danger btn-sm" data-action="remove-player" data-id="${p.id}">Hapus</button>
+          <select class="gender-select" data-session-gender="${p.id}" title="${t('players.gender')}">${genderOptionsHtml(p.gender)}</select>
+          <button class="btn btn-ghost btn-sm" data-action="toggle-player" data-id="${p.id}">${p.active ? t('players.rest') : t('players.activate')}</button>
+          <button class="btn btn-danger btn-sm" data-action="remove-player" data-id="${p.id}">${t('players.remove')}</button>
         </div>` : ''}
       `;
       wrap.appendChild(item);
