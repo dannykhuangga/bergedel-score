@@ -3293,7 +3293,7 @@
     }
     // Peringkat menentukan grup 4 pemain, tapi penempatan grup ke lapangan diacak.
     const courtGroups = shuffle(rankGroups);
-    const groups = courtGroups.map(g => splitFourForMatch(g, history, units, session.format === 'mixicano' ? 'mixicano' : 'mexicano', gm, pairing));
+    const groups = courtGroups.map(g => splitFourForMatch(g, history, units, formatMode(session, 'mexicano'), gm, pairing));
     reconcilePairsInGroups(groups, units, history, session, gm);
     return { matches: buildMatchesFromGroups(groups, session), sitOutIds };
   }
@@ -4703,7 +4703,11 @@
   // ---------- Installable app (PWA) ----------
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch(err => console.warn('Service worker gagal didaftarkan:', err));
+      // Versi di URL memaksa browser mengambil sw.js baru segera setelah deploy,
+      // jadi pengguna tidak tertahan di cache versi sebelumnya.
+      navigator.serviceWorker
+        .register('./sw.js?v=24', { updateViaCache: 'none' })
+        .catch(err => console.warn('Service worker gagal didaftarkan:', err));
     });
   }
   const btnInstall = $('btn-install');
