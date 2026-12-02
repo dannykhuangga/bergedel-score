@@ -495,3 +495,28 @@ code { background: rgba(255,255,255,0.08); padding: 1px 5px; border-radius: 4px;
   .profile-grid { grid-template-columns: 1fr; max-height: none; padding-right: 0; }
   .hero-name { font-size: 1.1rem; }
 }
+
+/* ---------- Footer ---------- */
+body { display: flex; flex-direction: column; }
+.site-footer {
+  width: min(1240px, calc(100% - 32px));
+  margin: auto auto 0;
+  padding: 18px 0 28px;
+  border-top: 1px solid rgba(255,255,255,0.07);
+  color: var(--muted);
+  font-size: 0.82rem;
+  text-align: center;
+}
+.site-footer-inner { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.site-footer p { margin: 0; }
+.site-footer a { color: var(--accent); text-decoration: none; font-weight: 600; }
+.site-footer a:hover { text-decoration: underline; }
+.site-footer .footer-support {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 6px 12px; border-radius: 999px;
+  border: 1px solid rgba(215,255,63,0.28); background: var(--accent-soft);
+}
+.site-footer .footer-support:hover { background: rgba(215,255,63,0.2); text-decoration: none; }
+@media (max-width: 640px) {
+  .site-footer { width: min(100% - 20px, 1240px); padding-bottom: 22px; }
+}

@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8">
@@ -8,12 +8,12 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icon-192.png?v=22">
-  <link rel="apple-touch-icon" href="icon-192.png?v=22">
+  <link rel="icon" href="icon-192.png?v=23">
+  <link rel="apple-touch-icon" href="icon-192.png?v=23">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=22">
+  <link rel="stylesheet" href="styles.css?v=23">
 </head>
 <body>
   <div class="bg-orb orb-a"></div>
@@ -21,7 +21,7 @@
   <div class="app-shell">
     <header class="topbar">
       <div class="brand">
-        <img class="brand-mark" src="icon-192.png?v=22" alt="Bergedel Score">
+        <img class="brand-mark" src="icon-192.png?v=23" alt="Bergedel Score">
         <div>
           <p class="brand-kicker" data-i18n="brand.kicker">Padel Scoring</p>
           <h1>Bergedel Score</h1>
@@ -157,8 +157,8 @@
               <label class="field hidden" id="field-mexicano-pairing">
                 <span data-i18n="setup.mexicanoPairing">Pairing Mexicano / Mixicano</span>
                 <select id="session-mexicano-pairing">
-                  <option value="smart" data-i18n="setup.mexicanoPairing.smart">Smart (1&4, 2&3, etc)</option>
-                  <option value="competitive" data-i18n="setup.mexicanoPairing.competitive">Competitive (1&3, 2&4, etc)</option>
+                  <option value="smart" data-i18n="setup.mexicanoPairing.smart">Smart (1&amp;4, 2&amp;3, etc)</option>
+                  <option value="competitive" data-i18n="setup.mexicanoPairing.competitive">Competitive (1&amp;3, 2&amp;4, etc)</option>
                 </select>
                 <span class="field-help" data-i18n="setup.mexicanoPairing.help">Smart lebih seimbang. Competitive mempertahankan selisih ranking lebih tajam.</span>
               </label>
@@ -393,6 +393,13 @@
     </main>
   </div>
 
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <p><span data-i18n="footer.feedback">Kritik &amp; saran:</span> <a href="mailto:dannykhuangga@gmail.com?subject=Bergedel%20Score" data-i18n-aria="footer.emailAria">dannykhuangga@gmail.com</a></p>
+      <p><a class="footer-support" href="https://saweria.co/doktergigigamer" target="_blank" rel="noopener noreferrer" data-i18n="footer.support" data-i18n-aria="footer.supportAria">Dukung Bergedel Score di Saweria</a></p>
+    </div>
+  </footer>
+
   <div id="auth-modal" class="modal hidden">
     <div class="modal-card panel">
       <div class="panel-head row-between">
@@ -414,7 +421,7 @@
       </div>
       <p class="muted small" id="auth-status" style="margin-top:12px;"></p>
       <div class="format-note" style="margin-top:14px;">
-        <strong>Perlu disiapkan di Firebase Console:</strong> aktifkan <code>Authentication → Sign-in Method</code> untuk <code>Email/Password</code> dan <code>Google</code>, lalu di <code>Realtime Database → Rules</code> izinkan <code>users/$uid</code> hanya untuk user yang login.
+        <strong>Perlu disiapkan di Firebase Console:</strong> aktifkan <code>Authentication â†’ Sign-in Method</code> untuk <code>Email/Password</code> dan <code>Google</code>, lalu di <code>Realtime Database â†’ Rules</code> izinkan <code>users/$uid</code> hanya untuk user yang login.
       </div>
     </div>
   </div>
@@ -499,6 +506,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="app.js?v=22"></script>
+  <script src="app.js?v=23"></script>
 </body>
 </html>
