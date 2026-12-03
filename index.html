@@ -80,33 +80,19 @@
               </label>
 
               <label class="field">
-                <span data-i18n="setup.format">Format permainan</span>
-                <select id="session-format">
-                  <optgroup label="Americano">
-                    <option value="americano" data-i18n="setup.fmt.americano">Americano - rotasi partner/lawan</option>
-                    <option value="mixamericano" data-i18n="setup.fmt.mixamericano">Mix Americano - partner wajib M + F</option>
-                    <option value="team-americano" data-i18n="setup.fmt.teamAmericano">Team Americano - tim tetap, rotasi lawan</option>
-                    <option value="club-americano" data-i18n="setup.fmt.clubAmericano">Club Americano - antar club, rotasi partner/lawan</option>
-                    <option value="club-team-americano" data-i18n="setup.fmt.clubTeamAmericano">Club Team Americano - antar club, tim tetap</option>
-                  </optgroup>
-                  <optgroup label="Mexicano">
-                    <option value="mexicano" data-i18n="setup.fmt.mexicano">Mexicano - pairing berdasarkan ranking</option>
-                    <option value="mixicano" data-i18n="setup.fmt.mixicano">Mixicano - Mexicano, partner wajib M + F</option>
-                    <option value="club-mexicano" data-i18n="setup.fmt.clubMexicano">Club Mexicano - antar club, pairing ranking</option>
-                  </optgroup>
-                  <optgroup label="KOTH">
-                    <option value="king" data-i18n="setup.fmt.king">King of The Hill - naik/turun court</option>
-                    <option value="team-koth" data-i18n="setup.fmt.teamKoth">Team KOTH - tim tetap naik/turun court</option>
-                  </optgroup>
-                  <optgroup label="Bracket & Groups">
-                    <option value="round-robin" data-i18n="setup.fmt.roundRobin">Round Robin - grup, semua lawan semua</option>
-                    <option value="group-stage-ko" data-i18n="setup.fmt.groupStageKo">Group & Stages - Group + Knockout</option>
-                    <option value="knockout" data-i18n="setup.fmt.knockout">Knockout - Single/Double Elimination</option>
-                  </optgroup>
-                  <optgroup label="Custom">
-                    <option value="club-custom" data-i18n="setup.fmt.clubCustom">Club Custom - antar club, aturan custom</option>
-                  </optgroup>
+                <span data-i18n="setup.formatFamily">Format permainan</span>
+                <select id="session-format-family">
+                  <option value="americano">Americano</option>
+                  <option value="mexicano">Mexicano</option>
+                  <option value="koth">KOTH</option>
+                  <option value="bracket">Bracket &amp; Groups</option>
+                  <option value="club">Club</option>
                 </select>
+              </label>
+
+              <label class="field" id="field-format-variant">
+                <span data-i18n="setup.formatVariant">Mode</span>
+                <select id="session-format"></select>
               </label>
 
               <label class="field">
@@ -202,6 +188,12 @@
                 <span data-i18n="setup.groupAdvance">Lolos per grup</span>
                 <input id="session-group-advance" type="number" min="1" max="8" value="2">
                 <span class="field-help" data-i18n="setup.groupAdvanceHelp">Jumlah tim teratas per grup yang lolos ke fase knockout.</span>
+              </label>
+
+              <label class="field hidden" id="field-round-scoring">
+                <span data-i18n="setup.roundScoring">Skor per ronde (opsional)</span>
+                <input id="session-round-scoring" type="text" placeholder="21,21,15">
+                <span class="field-help" data-i18n="setup.roundScoringHelp">Pisahkan dengan koma. Contoh double elimination: 21,21,15. Kosongkan untuk pakai default.</span>
               </label>
 
               <label class="field">
