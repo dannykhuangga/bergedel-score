@@ -1,0 +1,31 @@
+{
+  "rules": {
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+    "sessions": {
+      "$sessionId": {
+        ".read": true,
+        ".write": true
+      }
+    },
+    "sessionSecrets": {
+      "$sessionId": {
+        ".read": "auth != null && root.child('sessions').child($sessionId).child('session').child('ownerUid').val() === auth.uid",
+        ".write": "auth != null && root.child('sessions').child($sessionId).child('session').child('ownerUid').val() === auth.uid"
+      }
+    },
+    "sessionGrants": {
+      "$sessionId": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid && (!newData.exists() || newData.child('key').val() === root.child('sessionSecrets').child($sessionId).child('editorKey').val())",
+          ".validate": "newData.hasChildren(['key', 'grantedAt'])"
+        }
+      }
+    }
+  }
+}

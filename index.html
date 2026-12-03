@@ -8,12 +8,12 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icon-192.png?v=25">
-  <link rel="apple-touch-icon" href="icon-192.png?v=25">
+  <link rel="icon" href="icon-192.png?v=26">
+  <link rel="apple-touch-icon" href="icon-192.png?v=26">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=25">
+  <link rel="stylesheet" href="styles.css?v=26">
 </head>
 <body>
   <div class="bg-orb orb-a"></div>
@@ -21,7 +21,7 @@
   <div class="app-shell">
     <header class="topbar">
       <div class="brand">
-        <img class="brand-mark" src="icon-192.png?v=25" alt="Bergedel Score">
+        <img class="brand-mark" src="icon-192.png?v=26" alt="Bergedel Score">
         <div>
           <p class="brand-kicker" data-i18n="brand.kicker">Padel Scoring</p>
           <h1>Bergedel Score</h1>
@@ -467,27 +467,38 @@
     <div class="modal-card panel">
       <div class="panel-head row-between">
         <div>
-          <p class="eyebrow">Akun Saya</p>
-          <h3>Sesi Tersimpan</h3>
+          <p class="eyebrow" data-i18n="account.profileTitle">Profil Saya</p>
+          <h3 data-i18n="account.profileTitle">Profil Saya</h3>
         </div>
         <button id="btn-close-account" class="btn btn-ghost btn-sm">Tutup</button>
       </div>
-      <div class="row-between wrap">
-        <p class="muted small" id="account-email"></p>
-        <div class="row gap wrap">
+      <p class="muted small" id="account-email"></p>
+      <label class="field" style="margin-top:14px;">
+        <span data-i18n="account.displayName">Nama tampilan</span>
+        <input id="account-display-name" type="text" maxlength="40" data-i18n-placeholder="account.displayNamePh" placeholder="Nama yang tampil di sesi">
+      </label>
+      <div class="row gap wrap" style="margin-top:14px;">
+        <button id="btn-save-display-name" class="btn btn-primary btn-sm" data-i18n="account.saveName">Simpan Nama</button>
+        <button id="btn-logout" class="btn btn-danger btn-sm" data-i18n="btn.exit">Keluar</button>
+      </div>
+      <div class="row-between wrap" style="margin-top:18px;">
+        <button id="btn-account-manage" class="btn btn-ghost btn-sm" data-i18n="account.manage">Sesi &amp; Riwayat</button>
+      </div>
+      <div id="account-manage" class="hidden" style="margin-top:12px;">
+        <div class="row-between wrap" style="margin-bottom:8px;">
+          <span class="muted small" data-i18n="account.manage">Sesi &amp; Riwayat</span>
           <button id="btn-refresh-sessions" class="btn btn-ghost btn-sm">Muat Ulang</button>
-          <button id="btn-logout" class="btn btn-danger btn-sm">Keluar</button>
         </div>
-      </div>
-      <div class="account-tabs">
-        <button class="account-tab active" data-account-tab="sessions">Sesi Berjalan</button>
-        <button class="account-tab" data-account-tab="history">Riwayat Pertandingan</button>
-      </div>
-      <div id="account-tab-sessions">
-        <div id="my-session-list" class="session-library"></div>
-      </div>
-      <div id="account-tab-history" class="hidden">
-        <div id="history-list" class="session-library"></div>
+        <div class="account-tabs">
+          <button class="account-tab active" data-account-tab="sessions">Sesi Berjalan</button>
+          <button class="account-tab" data-account-tab="history">Riwayat Pertandingan</button>
+        </div>
+        <div id="account-tab-sessions">
+          <div id="my-session-list" class="session-library"></div>
+        </div>
+        <div id="account-tab-history" class="hidden">
+          <div id="history-list" class="session-library"></div>
+        </div>
       </div>
       <p class="muted small" id="account-status" style="margin-top:12px;"></p>
     </div>
@@ -560,6 +571,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="app.js?v=25"></script>
+  <script src="app.js?v=26"></script>
 </body>
 </html>
