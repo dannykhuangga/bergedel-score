@@ -54,7 +54,7 @@
       'format.clubCustom.note': 'Format club fleksibel. Atur ronde, court, dan skor sesuai kebutuhan.',
       'format.knockout.label': 'Knockout',
       'format.knockout.note': 'Bracket eliminasi. Single: kalah langsung keluar. Double: kalah turun ke lower bracket.',
-      'format.groupStageKo.label': 'Knockout & Round Robin',
+      'format.groupStageKo.label': 'Group Stage + Knockout',
       'format.groupStageKo.note': 'Round robin dalam grup, tim teratas maju ke fase knockout.',
       'format.roundRobin.label': 'Round Robin',
       'format.roundRobin.note': 'Semua tim dalam grup saling bertemu. Peringkat grup menentukan lolos ke fase berikutnya.',
@@ -86,8 +86,8 @@
       'account.guestMode': 'Mode tamu. Masuk untuk menyimpan sesi ke akun.',
       'home.eyebrow': 'Komunitas',
       'home.title': 'Profil & Riwayat',
-      'home.subtitle.default': 'Masuk akun untuk menyimpan profil. Profil dari riwayat di perangkat ini tetap tampil.',
-      'home.subtitle.user': 'Profil {name} dan pemain yang pernah bermain bersama di sesi tersimpan.',
+      'home.subtitle.default': 'Masuk akun untuk menyimpan profil dan riwayat. Riwayat di perangkat ini tetap tampil di sini.',
+      'home.subtitle.user': 'Profil {name} dan ringkasan riwayat pertandingan.',
       'home.history': 'Riwayat Saya',
       'home.login': 'Masuk / Daftar',
       'home.playersEyebrow': 'Pemain',
@@ -189,8 +189,7 @@
       'setup.fmt.clubMexicano': 'Club Mexicano - antar club, ranking',
       'setup.fmt.clubCustom': 'Club Custom - aturan custom',
       'setup.fmt.knockout': 'Knockout - Single/Double Elimination',
-      'setup.fmt.groupStageKo': 'Knockout & Round Robin - group round robin, top advance to Knockout',
-      'setup.fmt.groupStageKo': 'Knockout & Round Robin - Round Robin grup, top maju Knockout',
+      'setup.fmt.groupStageKo': 'Group Stage + Knockout - Round Robin grup, top maju Knockout',
       'setup.fmt.roundRobin': 'Round Robin - grup, semua lawan semua',
       'sync.warning.title': 'Login diperlukan untuk sinkron sesi',
       'sync.warning.desc': 'Bila tidak login, sesi hanya tersimpan di perangkat ini dan tidak bisa sinkron/live antar perangkat. Masuk akun agar sesi bisa dibagikan dan disimpan.',
@@ -359,7 +358,7 @@
       'format.clubCustom.note': 'Flexible club format with custom rounds/scoring.',
       'format.knockout.label': 'Knockout',
       'format.knockout.note': 'Elimination bracket. Single: lose once and out. Double: losers drop to lower bracket.',
-      'format.groupStageKo.label': 'Knockout & Round Robin',
+      'format.groupStageKo.label': 'Group Stage + Knockout',
       'format.groupStageKo.note': 'Round robin in groups; top teams advance to knockout.',
       'format.roundRobin.label': 'Round Robin',
       'format.roundRobin.note': 'Teams in each group play everyone. Group standings can feed knockout.',
@@ -391,8 +390,8 @@
       'account.guestMode': 'Guest mode. Sign in to save sessions to your account.',
       'home.eyebrow': 'Community',
       'home.title': 'Profiles & History',
-      'home.subtitle.default': 'Sign in to save your profile. History from this device still appears here.',
-      'home.subtitle.user': '{name}\'s profile and players you\'ve played with in saved sessions.',
+      'home.subtitle.default': 'Sign in to save your profile and match history. History from this device still appears here.',
+      'home.subtitle.user': '{name}\'s profile and match history summary.',
       'home.history': 'My History',
       'home.login': 'Sign In / Sign Up',
       'home.playersEyebrow': 'Players',
@@ -494,8 +493,7 @@
       'setup.fmt.clubMexicano': 'Club Mexicano - club ranking',
       'setup.fmt.clubCustom': 'Club Custom - custom rules',
       'setup.fmt.knockout': 'Knockout - Single/Double Elimination',
-      'setup.fmt.groupStageKo': 'Knockout & Round Robin - group round robin, top advance to Knockout',
-      'setup.fmt.groupStageKo': 'Knockout & Round Robin - Round Robin grup, top maju Knockout',
+      'setup.fmt.groupStageKo': 'Group Stage + Knockout - group round robin, top advance to Knockout',
       'setup.fmt.roundRobin': 'Round Robin - groups, everyone plays everyone',
       'sync.warning.title': 'Sign in required for session sync',
       'sync.warning.desc': 'If you do not sign in, this session stays on this device only and cannot sync/live across devices.',
@@ -700,6 +698,7 @@
     'club-mexicano': { get label() { return t('format.clubMexicano.label'); }, get note() { return t('format.clubMexicano.note'); } },
     'club-custom': { get label() { return t('format.clubCustom.label'); }, get note() { return t('format.clubCustom.note'); } },
     knockout: { get label() { return t('format.knockout.label'); }, get note() { return t('format.knockout.note'); } },
+    'group-stage-ko': { get label() { return t('format.groupStageKo.label'); }, get note() { return t('format.groupStageKo.note'); } }
 
   };
 
@@ -1162,7 +1161,6 @@
               if (!user.isAnonymous) {
                 subscribeMySessions();
                 subscribeHistory();
-                publishMyProfile();
               }
               const hashId = getHashSessionId();
               if (hashId) subscribeSession(hashId);
@@ -1170,7 +1168,6 @@
               if (sync.personalRef) { try { sync.personalRef.off(); } catch {} sync.personalRef = null; }
               if (sync.pendingEditKey) ensureAnonymousAuth();
             }
-            if (!sync.profilesRef) subscribePublicProfiles();
             renderAccountUI();
             renderHistoryList();
             render();
@@ -1183,7 +1180,6 @@
           });
         }
       }
-      if (!sync.profilesRef) subscribePublicProfiles();
       sync.enabled = true;
       sync.ready = true;
       syncStatus(currentUser
@@ -1709,7 +1705,6 @@
       myHistory = historyFromValue(snap.val());
       saveHistoryCache();
       renderHistoryList();
-      publishMyProfile();
       if (currentHistoryId && !myHistory.some(h => h.id === currentHistoryId)) closeHistoryDetail();
     }, (err) => accountStatus('Gagal memuat riwayat: ' + (err?.message || err)));
   }
@@ -2014,8 +2009,6 @@
     </div>`;
   }
   function renderHomeDashboard() {
-    const box = $('home-profiles');
-    if (!box) return;
     const loggedIn = !!currentUser;
     const loginBtn = $('btn-home-login');
     if (loginBtn) loginBtn.classList.toggle('hidden', loggedIn);
@@ -2070,12 +2063,6 @@
       }
     }
 
-    const profiles = mergeProfiles(buildLocalProfiles());
-    const count = $('home-profile-count');
-    if (count) count.textContent = String(profiles.length);
-    box.innerHTML = profiles.length
-      ? profiles.map(profileCardHtml).join('')
-      : `<div class="session-library-empty">${escapeHtml(t('home.noProfiles'))}</div>`;
   }
   function openHomeHistory() {
     if (!currentUser && !myHistory.length) { openAuthModal(); return; }
@@ -2315,7 +2302,6 @@
     try {
       if (sync.auth?.currentUser) await sync.auth.currentUser.updateProfile({ displayName: name });
       currentUser.displayName = name;
-      publishMyProfile();
       renderAccountUI();
       render();
       accountStatus(t('account.nameSaved'));
@@ -5483,7 +5469,7 @@
       // Versi di URL memaksa browser mengambil sw.js baru segera setelah deploy,
       // jadi pengguna tidak tertahan di cache versi sebelumnya.
       navigator.serviceWorker
-        .register('./sw.js?v=26', { updateViaCache: 'none' })
+        .register('./sw.js?v=27', { updateViaCache: 'none' })
         .catch(err => console.warn('Service worker gagal didaftarkan:', err));
     });
   }
