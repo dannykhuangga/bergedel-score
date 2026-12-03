@@ -54,6 +54,8 @@
       'format.clubCustom.note': 'Format club fleksibel. Atur ronde, court, dan skor sesuai kebutuhan.',
       'format.knockout.label': 'Knockout',
       'format.knockout.note': 'Bracket eliminasi. Single: kalah langsung keluar. Double: kalah turun ke lower bracket.',
+      'format.groupStageKo.label': 'Knockout & Round Robin',
+      'format.groupStageKo.note': 'Round robin dalam grup, tim teratas maju ke fase knockout.',
       'format.roundRobin.label': 'Round Robin',
       'format.roundRobin.note': 'Semua tim dalam grup saling bertemu. Peringkat grup menentukan lolos ke fase berikutnya.',
       'lang.switch': 'EN',
@@ -175,6 +177,8 @@
       'setup.fmt.clubMexicano': 'Club Mexicano - antar club, ranking',
       'setup.fmt.clubCustom': 'Club Custom - aturan custom',
       'setup.fmt.knockout': 'Knockout - Single/Double Elimination',
+      'setup.fmt.groupStageKo': 'Knockout & Round Robin - group round robin, top advance to Knockout',
+      'setup.fmt.groupStageKo': 'Knockout & Round Robin - Round Robin grup, top maju Knockout',
       'setup.fmt.roundRobin': 'Round Robin - grup, semua lawan semua',
       'sync.warning.title': 'Login diperlukan untuk sinkron sesi',
       'sync.warning.desc': 'Bila tidak login, sesi hanya tersimpan di perangkat ini dan tidak bisa sinkron/live antar perangkat. Masuk akun agar sesi bisa dibagikan dan disimpan.',
@@ -343,6 +347,8 @@
       'format.clubCustom.note': 'Flexible club format with custom rounds/scoring.',
       'format.knockout.label': 'Knockout',
       'format.knockout.note': 'Elimination bracket. Single: lose once and out. Double: losers drop to lower bracket.',
+      'format.groupStageKo.label': 'Knockout & Round Robin',
+      'format.groupStageKo.note': 'Round robin in groups; top teams advance to knockout.',
       'format.roundRobin.label': 'Round Robin',
       'format.roundRobin.note': 'Teams in each group play everyone. Group standings can feed knockout.',
       'lang.switch': 'ID',
@@ -464,6 +470,8 @@
       'setup.fmt.clubMexicano': 'Club Mexicano - club ranking',
       'setup.fmt.clubCustom': 'Club Custom - custom rules',
       'setup.fmt.knockout': 'Knockout - Single/Double Elimination',
+      'setup.fmt.groupStageKo': 'Knockout & Round Robin - group round robin, top advance to Knockout',
+      'setup.fmt.groupStageKo': 'Knockout & Round Robin - Round Robin grup, top maju Knockout',
       'setup.fmt.roundRobin': 'Round Robin - groups, everyone plays everyone',
       'sync.warning.title': 'Sign in required for session sync',
       'sync.warning.desc': 'If you do not sign in, this session stays on this device only and cannot sync/live across devices.',
@@ -668,15 +676,14 @@
     'club-mexicano': { get label() { return t('format.clubMexicano.label'); }, get note() { return t('format.clubMexicano.note'); } },
     'club-custom': { get label() { return t('format.clubCustom.label'); }, get note() { return t('format.clubCustom.note'); } },
     knockout: { get label() { return t('format.knockout.label'); }, get note() { return t('format.knockout.note'); } },
-    'round-robin': { get label() { return t('format.roundRobin.label'); }, get note() { return t('format.roundRobin.note'); } },
-    'group-stage-ko': { get label() { return t('format.groupStageKo.label'); }, get note() { return t('format.groupStageKo.note'); } }
+
   };
 
-  const isAmericanoFamily = (fmt) => ['americano','mixamericano','team-americano','club-americano','club-team-americano','club-custom'].includes(fmt);
+  const isAmericanoFamily = (fmt) => ['americano','mixamericano','club-americano','club-custom'].includes(fmt);
   const isMexicanoFamily = (fmt) => ['mexicano','mixicano','club-mexicano'].includes(fmt);
-  const isKothFamily = (fmt) => fmt === 'king' || fmt === 'team-koth';
+  const isKothFamily = (fmt) => fmt === 'king';
   const isBracketFamily = (fmt) => fmt === 'knockout' || fmt === 'group-stage-ko';
-  const isTeamFormat = (fmt) => ['team-americano','team-koth','club-team-americano','club-americano','club-mexicano','knockout','group-stage-ko','club-custom'].includes(fmt);
+  const isTeamFormat = (fmt) => ['club-americano','club-mexicano','knockout','group-stage-ko','club-custom'].includes(fmt);
   const isClubFormat = (fmt) => String(fmt || '').startsWith('club-');
   const isMixedFormat = (fmt) => fmt === 'mixamericano' || fmt === 'mixicano';
   const usesTeams = (session) => isTeamFormat(session?.format || session);
@@ -2241,11 +2248,11 @@
   }
 
   const FORMAT_FAMILIES = {
-    americano: ['americano','mixamericano','team-americano'],
+    americano: ['americano','mixamericano'],
     mexicano: ['mexicano','mixicano'],
-    koth: ['king','team-koth'],
+    koth: ['king'],
     bracket: ['knockout','group-stage-ko'],
-    club: ['club-americano','club-team-americano','club-mexicano','club-custom']
+    club: ['club-americano','club-mexicano','club-custom']
   };
 
   function syncFormatOptions(preferred) {
@@ -2422,8 +2429,8 @@
     input.value = '';
     input.focus();
     renderSetupPlayers();
-      syncFormatFamilyFromFormat(session-format?.value || 'americano');
-      syncFormatOptions(session-format?.value || 'americano');
+  syncFormatFamilyFromFormat(session-format?.value || 'americano');
+  syncFormatOptions(session-format?.value || 'americano');
     saveState();
   }
 
@@ -4199,6 +4206,8 @@
       $('view-setup').classList.remove('hidden');
       $('view-session').classList.add('hidden');
       renderSetupPlayers();
+  syncFormatFamilyFromFormat(session-format?.value || 'americano');
+  syncFormatOptions(session-format?.value || 'americano');
       renderFormatNote();
       syncScoreModeUI();
       syncFormatUI();
@@ -5358,6 +5367,10 @@
   }
   render();
   renderAccountUI();
+  syncFormatFamilyFromFormat(session-format?.value || 'americano');
+  syncFormatOptions(session-format?.value || 'americano');
+  syncFormatUI();
+  renderFormatNote();
   startReclubAutoRefresh();
   setTimeout(maybeShowSyncWarning, 900);
 
