@@ -1,12 +1,12 @@
-﻿const CACHE = 'bergedel-score-v24';
+﻿const CACHE = 'bergedel-score-v25';
 const SHELL = [
   './',
   './index.html',
-  './styles.css?v=24',
-  './app.js?v=24',
+  './styles.css?v=25',
+  './app.js?v=25',
   './manifest.webmanifest',
-  './icon-192.png?v=24',
-  './icon-512.png?v=24'
+  './icon-192.png?v=25',
+  './icon-512.png?v=25'
 ];
 
 self.addEventListener('install', (event) => {

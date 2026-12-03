@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8">
@@ -8,12 +8,12 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icon-192.png?v=24">
-  <link rel="apple-touch-icon" href="icon-192.png?v=24">
+  <link rel="icon" href="icon-192.png?v=25">
+  <link rel="apple-touch-icon" href="icon-192.png?v=25">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=24">
+  <link rel="stylesheet" href="styles.css?v=25">
 </head>
 <body>
   <div class="bg-orb orb-a"></div>
@@ -21,7 +21,7 @@
   <div class="app-shell">
     <header class="topbar">
       <div class="brand">
-        <img class="brand-mark" src="icon-192.png?v=24" alt="Bergedel Score">
+        <img class="brand-mark" src="icon-192.png?v=25" alt="Bergedel Score">
         <div>
           <p class="brand-kicker" data-i18n="brand.kicker">Padel Scoring</p>
           <h1>Bergedel Score</h1>
@@ -34,6 +34,7 @@
         <button id="btn-spin-open" class="btn btn-ghost btn-sm" data-i18n="btn.spin">Roda Spin</button>
         <button id="btn-exit-shared" class="btn btn-ghost btn-sm hidden" data-i18n="btn.exit">Keluar</button>
         <button id="btn-share-link" class="btn btn-ghost btn-sm hidden" data-i18n="btn.share">Salin Link</button>
+        <button id="btn-share-edit" class="btn btn-primary btn-sm hidden" data-i18n="btn.shareEdit">Link Edit</button>
         <button id="btn-reset-session" class="btn btn-ghost btn-sm hidden" data-i18n="btn.newSession">Sesi Baru</button>
       </div>
     </header>
@@ -81,11 +82,29 @@
               <label class="field">
                 <span data-i18n="setup.format">Format permainan</span>
                 <select id="session-format">
-                  <option value="americano" data-i18n="setup.fmt.americano">Americano - rotasi partner/lawan</option>
-                  <option value="mixamericano" data-i18n="setup.fmt.mixamericano">Mix Americano - partner wajib M + F</option>
-                  <option value="mexicano" data-i18n="setup.fmt.mexicano">Mexicano - pairing berdasarkan ranking</option>
-                  <option value="mixicano" data-i18n="setup.fmt.mixicano">Mixicano - Mexicano, partner wajib M + F</option>
-                  <option value="king" data-i18n="setup.fmt.king">King of The Hill - naik/turun court</option>
+                  <optgroup label="Americano">
+                    <option value="americano" data-i18n="setup.fmt.americano">Americano - rotasi partner/lawan</option>
+                    <option value="mixamericano" data-i18n="setup.fmt.mixamericano">Mix Americano - partner wajib M + F</option>
+                    <option value="team-americano" data-i18n="setup.fmt.teamAmericano">Team Americano - tim tetap, rotasi lawan</option>
+                    <option value="club-americano" data-i18n="setup.fmt.clubAmericano">Club Americano - antar club, rotasi partner/lawan</option>
+                    <option value="club-team-americano" data-i18n="setup.fmt.clubTeamAmericano">Club Team Americano - antar club, tim tetap</option>
+                  </optgroup>
+                  <optgroup label="Mexicano">
+                    <option value="mexicano" data-i18n="setup.fmt.mexicano">Mexicano - pairing berdasarkan ranking</option>
+                    <option value="mixicano" data-i18n="setup.fmt.mixicano">Mixicano - Mexicano, partner wajib M + F</option>
+                    <option value="club-mexicano" data-i18n="setup.fmt.clubMexicano">Club Mexicano - antar club, pairing ranking</option>
+                  </optgroup>
+                  <optgroup label="KOTH">
+                    <option value="king" data-i18n="setup.fmt.king">King of The Hill - naik/turun court</option>
+                    <option value="team-koth" data-i18n="setup.fmt.teamKoth">Team KOTH - tim tetap naik/turun court</option>
+                  </optgroup>
+                  <optgroup label="Bracket & Groups">
+                    <option value="knockout" data-i18n="setup.fmt.knockout">Knockout - Single/Double Elimination</option>
+                    <option value="round-robin" data-i18n="setup.fmt.roundRobin">Round Robin - grup, semua lawan semua</option>
+                  </optgroup>
+                  <optgroup label="Custom">
+                    <option value="club-custom" data-i18n="setup.fmt.clubCustom">Club Custom - antar club, aturan custom</option>
+                  </optgroup>
                 </select>
               </label>
 
@@ -139,7 +158,7 @@
               </label>
 
               <label class="field" id="field-americano-rounds">
-                <span data-i18n="setup.rounds">Jumlah ronde (Americano / Mix)</span>
+                <span id="label-rounds" data-i18n="setup.rounds">Jumlah ronde (Americano / Mix)</span>
                 <input id="session-rounds" type="number" min="1" max="50" value="6">
               </label>
 
@@ -161,6 +180,27 @@
                   <option value="competitive" data-i18n="setup.mexicanoPairing.competitive">Competitive (1&amp;3, 2&amp;4, etc)</option>
                 </select>
                 <span class="field-help" data-i18n="setup.mexicanoPairing.help">Smart lebih seimbang. Competitive mempertahankan selisih ranking lebih tajam.</span>
+              </label>
+
+              <label class="field hidden" id="field-bracket-type">
+                <span data-i18n="setup.bracketType">Tipe bracket</span>
+                <select id="session-bracket-type">
+                  <option value="single" data-i18n="setup.bracket.single">Single Elimination</option>
+                  <option value="double" data-i18n="setup.bracket.double">Double Elimination</option>
+                </select>
+                <span class="field-help" id="bracket-type-help" data-i18n="setup.bracket.help">Single: kalah langsung keluar. Double: kalah turun ke lower bracket.</span>
+              </label>
+
+              <label class="field hidden" id="field-group-count">
+                <span data-i18n="setup.groupCount">Jumlah grup</span>
+                <input id="session-group-count" type="number" min="1" max="16" value="2">
+                <span class="field-help" data-i18n="setup.groupCountHelp">Minimal 2 tim per grup. Bracket/Groups bisa dipakai dengan grup + knockout.</span>
+              </label>
+
+              <label class="field hidden" id="field-group-advance">
+                <span data-i18n="setup.groupAdvance">Lolos per grup</span>
+                <input id="session-group-advance" type="number" min="1" max="8" value="2">
+                <span class="field-help" data-i18n="setup.groupAdvanceHelp">Jumlah tim teratas per grup yang lolos ke fase knockout.</span>
               </label>
 
               <label class="field">
@@ -342,12 +382,16 @@
               <div>
                 <p class="eyebrow" data-i18n="players.accessEyebrow">Akses</p>
                 <h3 data-i18n="players.cohostTitle">Host Tambahan</h3>
-                <p class="muted small" data-i18n="players.cohostDesc">Tambah akun lain supaya bisa input skor sesi ini. Host utama harus login; host tambahan login dengan email yang didaftarkan lalu buka link sesi.</p>
+                <p class="muted small" data-i18n="players.cohostDesc">Tambah akun lain (opsional) atau bagikan Link Edit tanpa login. Host utama harus login untuk membuat link.</p>
+                <p class="muted small" data-i18n="players.editLinkDesc">Link Edit hanya untuk input skor. Pengaturan court, pemain, dan sesi tetap milik host utama.</p>
               </div>
             </div>
             <div class="add-player-row compact">
               <input id="co-host-email" type="email" placeholder="email@akun.com" maxlength="80">
               <button id="btn-add-co-host" class="btn btn-ghost btn-sm" data-i18n="players.addHost">Tambah Host</button>
+            </div>
+            <div class="row gap wrap" style="margin-top:10px;">
+              <button id="btn-share-edit-cohost" class="btn btn-primary btn-sm hidden" data-i18n="players.shareEditLink">Salin Link Edit</button>
             </div>
             <div id="co-host-list" class="pair-list"></div>
           </div>
@@ -421,7 +465,7 @@
       </div>
       <p class="muted small" id="auth-status" style="margin-top:12px;"></p>
       <div class="format-note" style="margin-top:14px;">
-        <strong>Perlu disiapkan di Firebase Console:</strong> aktifkan <code>Authentication â†’ Sign-in Method</code> untuk <code>Email/Password</code> dan <code>Google</code>, lalu di <code>Realtime Database â†’ Rules</code> izinkan <code>users/$uid</code> hanya untuk user yang login.
+        <strong>Perlu disiapkan di Firebase Console:</strong> aktifkan <code>Authentication → Sign-in Method</code> untuk <code>Email/Password</code> dan <code>Google</code>, lalu di <code>Realtime Database → Rules</code> izinkan <code>users/$uid</code> hanya untuk user yang login.
       </div>
     </div>
   </div>
@@ -502,10 +546,27 @@
     </div>
   </div>
 
+  <div id="sync-warning-modal" class="modal hidden">
+    <div class="modal-card panel" style="max-width:560px;">
+      <div class="panel-head row-between">
+        <div>
+          <p class="eyebrow" data-i18n="sync.warning.eyebrow">Sinkron</p>
+          <h3 data-i18n="sync.warning.title">Login diperlukan untuk sinkron sesi</h3>
+        </div>
+        <button id="btn-close-sync-warning" class="btn btn-ghost btn-sm" data-i18n="common.close">Tutup</button>
+      </div>
+      <p class="muted" style="margin:0 0 14px;" data-i18n="sync.warning.desc">Bila tidak login, sesi hanya tersimpan di perangkat ini dan tidak bisa sinkron/live antar perangkat. Masuk akun agar sesi bisa dibagikan dan disimpan.</p>
+      <div class="row gap wrap">
+        <button id="btn-sync-warning-login" class="btn btn-primary btn-sm" data-i18n="sync.warning.login">Masuk</button>
+        <button id="btn-sync-warning-later" class="btn btn-ghost btn-sm" data-i18n="sync.warning.later">Nanti saja</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="app.js?v=24"></script>
+  <script src="app.js?v=25"></script>
 </body>
 </html>
