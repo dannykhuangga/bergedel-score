@@ -66,7 +66,10 @@ input, select {
   background: rgba(255,255,255,0.04); color: var(--text); font: inherit; outline: none; transition: border-color .2s, background .2s;
 }
 input:focus, select:focus { border-color: rgba(215,255,63,0.55); background: rgba(255,255,255,0.07); }
+select { color-scheme: dark; }
 select option { background: #162621; color: var(--text); }
+select optgroup { background: #0f1a17; color: #d7ff3f; font-weight: 700; font-style: normal; }
+select optgroup option { background: #162621; color: var(--text); font-weight: 500; }
 .form-row { display: grid; grid-template-columns: 1fr 92px; gap: 10px; }
 .field-help { font-size: 0.78rem; color: var(--muted); line-height: 1.4; }
 
