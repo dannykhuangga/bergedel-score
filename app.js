@@ -314,6 +314,8 @@
       'session.submeta.view': 'Mode lihat',
       'tennis.label.race': 'Race to {n} game',
       'tennis.label.bestof': 'Best of {n} game (menang {w})',
+      'score.hint.tennis.race': 'Isi skor game kedua sisi. Pemenang adalah yang pertama mencapai {n} game.',
+      'score.hint.tennis.bestof': 'Isi satu sisi, sisi lawan otomatis jadi sisa {n} game.',
       'reclub.imported': '{n} nama diimpor dari ReClub.',
       'reclub.noneFound': 'Daftar nama tidak ditemukan di link tersebut.',
       'reclub.fetchFailed': 'Gagal mengambil halaman ReClub. Coba tombol Refresh.',
@@ -618,6 +620,8 @@
       'session.submeta.view': 'View mode',
       'tennis.label.race': 'Race to {n} games',
       'tennis.label.bestof': 'Best of {n} games (win {w})',
+      'score.hint.tennis.race': 'Enter both sides. The winner is the first to reach {n} games.',
+      'score.hint.tennis.bestof': 'Enter one side; the other is filled automatically to the remaining {n} games.',
       'reclub.imported': '{n} names imported from ReClub.',
       'reclub.noneFound': 'No player names found in that link.',
       'reclub.fetchFailed': 'Could not fetch the ReClub page. Try Refresh.',
@@ -3099,15 +3103,14 @@
   function tennisMatchWinner(m, session) {
     const t = ensureTennisMatch(m);
     const tw = tennisTargetWins(session);
-    const bestof = session.tennisFormat?.type === 'bestof';
-    if (t.games1 >= tw && (bestof || t.games1 - t.games2 >= 1)) return 1;
-    if (t.games2 >= tw && (bestof || t.games2 - t.games1 >= 1)) return 2;
+    if (t.games1 >= tw && t.games1 > t.games2) return 1;
+    if (t.games2 >= tw && t.games2 > t.games1) return 2;
     return 0;
   }
 
   function addTennisPoint(m, session, team) {
     const t = ensureTennisMatch(m);
-    if (t.games1 + t.games2 >= tennisTotalGames(session)) return;
+    if (tennisMatchWinner(m, session)) return;
     const isT1 = team === 1;
     let a = isT1 ? t.p1 : t.p2;
     let b = isT1 ? t.p2 : t.p1;
@@ -3139,8 +3142,8 @@
     const session = typeof sessionOrPoints === 'object' ? sessionOrPoints : null;
     const sc = roundScoring(session || {}, round);
     if (sc.scoringMode === 'tennis') {
-      const t = ensureTennisMatch(m);
-      return (t.games1 + t.games2) > 0;
+      const fakeSession = { ...(session || {}), ...sc };
+      return tennisMatchWinner(m, fakeSession) > 0;
     }
     if (m.score1 === '' || m.score1 === null || m.score1 === undefined) return false;
     if (m.score2 === '' || m.score2 === null || m.score2 === undefined) return false;
@@ -4366,19 +4369,20 @@
     let hintHtml = '';
 
     if (scoringMode === 'tennis') {
-      const t = ensureTennisMatch(m);
+      const ten = ensureTennisMatch(m);
       const fakeSession = { ...session, ...sc };
       const winner = tennisMatchWinner(m, fakeSession);
       if (winner) { t1win = winner === 1; t2win = winner === 2; }
-      else if ((t.games1 + t.games2) > 0) { t1win = t.games1 > t.games2; t2win = t.games2 > t.games1; }
+      else if ((ten.games1 + ten.games2) > 0) { t1win = ten.games1 > ten.games2; t2win = ten.games2 > ten.games1; }
       const totalGames = tennisTotalGames(fakeSession);
       if (canEdit) {
-        input1Html = `<input class="score-input tennis-game-input" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Skor game team 1" data-round="${roundIdx}" data-match="${m.id}" data-team="1" data-scoretype="tennis" value="${t.games1}" placeholder="0">`;
-        input2Html = `<input class="score-input tennis-game-input" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Skor game team 2" data-round="${roundIdx}" data-match="${m.id}" data-team="2" data-scoretype="tennis" value="${t.games2}" placeholder="0">`;
-        hintHtml = `<div class="score-hint">${tennisFormatLabel(fakeSession)} • Isi satu sisi, sisi lawan otomatis jadi sisa ${totalGames} game.</div>`;
+        input1Html = `<input class="score-input tennis-game-input" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Skor game team 1" data-round="${roundIdx}" data-match="${m.id}" data-team="1" data-scoretype="tennis" value="${ten.games1}" placeholder="0">`;
+        input2Html = `<input class="score-input tennis-game-input" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Skor game team 2" data-round="${roundIdx}" data-match="${m.id}" data-team="2" data-scoretype="tennis" value="${ten.games2}" placeholder="0">`;
+        const hintKey = (fakeSession.tennisFormat?.type === 'bestof') ? 'score.hint.tennis.bestof' : 'score.hint.tennis.race';
+        hintHtml = `<div class="score-hint">${escapeHtml(tennisFormatLabel(fakeSession))} • ${escapeHtml(t(hintKey, { n: totalGames }))}</div>`;
       } else {
-        input1Html = `<span class="readonly-score">${t.games1}</span>`;
-        input2Html = `<span class="readonly-score">${t.games2}</span>`;
+        input1Html = `<span class="readonly-score">${ten.games1}</span>`;
+        input2Html = `<span class="readonly-score">${ten.games2}</span>`;
       }
     } else {
       const s1 = m.score1 === '' ? '' : Number(m.score1);
@@ -4671,16 +4675,23 @@
   function updateScoreUI(session, roundIdx, matchId, isTennis) {
     const selector = (team) => scoreInputSelector(roundIdx, matchId, team, isTennis);
     const inputs = Array.from(document.querySelectorAll(selector('1'))).concat(Array.from(document.querySelectorAll(selector('2'))));
-    const match = session.rounds[roundIdx]?.matches.find(m => m.id === matchId);
+    const round = session.rounds[roundIdx];
+    const match = round?.matches.find(m => m.id === matchId);
     if (!match) return;
-    const { s1, s2 } = matchScores(match, session);
+    const sc = roundScoring(session, round);
+    const fakeSession = { ...session, ...sc };
+    const { s1, s2 } = matchScores(match, session, round);
     const values = { '1': s1, '2': s2 };
     inputs.forEach(input => {
       const val = values[input.dataset.team];
       input.value = (val === '' || val === undefined || val === null) ? '' : String(val);
     });
-    const complete = isMatchComplete(match, session);
-    const winner = complete && s1 > s2 ? 1 : complete && s2 > s1 ? 2 : 0;
+    const complete = isMatchComplete(match, fakeSession, round);
+    let winner = complete && s1 > s2 ? 1 : complete && s2 > s1 ? 2 : 0;
+    if (isTennis) {
+      winner = tennisMatchWinner(match, fakeSession);
+      if (!winner && (s1 > 0 || s2 > 0)) winner = s1 > s2 ? 1 : (s2 > s1 ? 2 : 0);
+    }
     const cards = new Set(inputs.map(i => i.closest('.match-card')).filter(Boolean));
     cards.forEach(card => {
       const status = card.querySelector('.match-status');
@@ -4707,7 +4718,12 @@
     const match = round.matches.find(m => m.id === matchId);
     if (!match) return;
     const isTennis = t.dataset.scoretype === 'tennis';
-    const target = isTennis ? tennisTotalGames(session) : (Number(session.pointsPerMatch) || 21);
+    const sc = roundScoring(session, round);
+    const tennisSession = { ...session, ...sc };
+    const tennisBestOf = isTennis && sc.tennisFormat?.type === 'bestof';
+    const target = isTennis
+      ? (tennisBestOf ? tennisTotalGames(tennisSession) : tennisTargetWins(tennisSession))
+      : (Number(session.pointsPerMatch) || 21);
     const digits = String(t.value || '').replace(/\D/g, '').slice(0, String(target).length);
     if (digits !== t.value) t.value = digits;
     const val = digits === '' ? '' : Math.max(0, Math.min(target, parseInt(digits, 10) || 0));
@@ -4716,9 +4732,12 @@
       ten.p1 = 0; ten.p2 = 0; // direct game score entry resets point-by-point state
       if (val === '') {
         ten.games1 = 0; ten.games2 = 0;
+      } else if (team === '1') {
+        ten.games1 = val;
+        if (tennisBestOf) ten.games2 = target - val;
       } else {
-        if (team === '1') { ten.games1 = val; ten.games2 = target - val; }
-        else { ten.games2 = val; ten.games1 = target - val; }
+        ten.games2 = val;
+        if (tennisBestOf) ten.games1 = target - val;
       }
     } else if (val === '') {
       match.score1 = ''; match.score2 = '';
@@ -5469,7 +5488,7 @@
       // Versi di URL memaksa browser mengambil sw.js baru segera setelah deploy,
       // jadi pengguna tidak tertahan di cache versi sebelumnya.
       navigator.serviceWorker
-        .register('./sw.js?v=27', { updateViaCache: 'none' })
+        .register('./sw.js?v=28', { updateViaCache: 'none' })
         .catch(err => console.warn('Service worker gagal didaftarkan:', err));
     });
   }
