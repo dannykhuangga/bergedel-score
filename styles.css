@@ -525,3 +525,7 @@ body { display: flex; flex-direction: column; }
 @media (max-width: 640px) {
   .site-footer { width: min(100% - 20px, 1240px); padding-bottom: 22px; }
 }
+
+.remember-me { display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 0.9rem; cursor: pointer; }
+.remember-me input { width: auto; margin: 0; accent-color: var(--accent); }
+.remember-hint { margin: 4px 0 0; }
