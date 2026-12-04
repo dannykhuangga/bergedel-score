@@ -229,6 +229,8 @@ select optgroup option { background: #162621; color: var(--text); font-weight: 5
 .pill { font-size: 0.72rem; padding: 4px 8px; border-radius: 999px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
 .pill.active { color: var(--win); background: rgba(126,224,129,0.12); }
 .pill.sitout { color: #ffd38a; background: rgba(255,211,138,0.12); }
+.pill.tie { color: #9fd3ff; background: rgba(159,211,255,0.14); margin-left: 6px; }
+.pill.playoff { color: #ffcf7a; background: rgba(255,207,122,0.14); margin-left: 6px; }
 .session-player-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 
 .toast {

@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8">
@@ -8,12 +8,12 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icon-192.png?v=28">
-  <link rel="apple-touch-icon" href="icon-192.png?v=28">
+  <link rel="icon" href="icon-192.png?v=29">
+  <link rel="apple-touch-icon" href="icon-192.png?v=29">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=28">
+  <link rel="stylesheet" href="styles.css?v=29">
 </head>
 <body>
   <div class="bg-orb orb-a"></div>
@@ -21,7 +21,7 @@
   <div class="app-shell">
     <header class="topbar">
       <div class="brand">
-        <img class="brand-mark" src="icon-192.png?v=28" alt="Bergedel Score">
+        <img class="brand-mark" src="icon-192.png?v=29" alt="Bergedel Score">
         <div>
           <p class="brand-kicker" data-i18n="brand.kicker">Padel Scoring</p>
           <h1>Bergedel Score</h1>
@@ -101,6 +101,7 @@
                   <option value="points" data-i18n="setup.ranking.points">Berdasarkan poin</option>
                   <option value="wins" data-i18n="setup.ranking.wins">Berdasarkan menang</option>
                 </select>
+                <span class="field-help" id="ranking-mode-help"></span>
               </label>
 
               <label class="field" id="field-points">
@@ -311,6 +312,7 @@
             <p class="eyebrow" data-i18n="leaderboard.eyebrow">Klasemen</p>
             <h3 data-i18n="leaderboard.title">Leaderboard</h3>
             <p class="muted small" data-i18n="leaderboard.desc">Poin dihitung dari skor tim di setiap match, ditambah kompensasi untuk pemain yang main lebih sedikit. W/L/D = win/lose/draw.</p>
+            <p class="muted small" id="leaderboard-tie-note"></p>
           </div>
           <div class="table-wrap">
             <table class="leaderboard-table">
@@ -450,7 +452,7 @@
       </div>
       <p class="muted small" id="auth-status" style="margin-top:12px;"></p>
       <div class="format-note" style="margin-top:14px;">
-        <strong>Perlu disiapkan di Firebase Console:</strong> aktifkan <code>Authentication → Sign-in Method</code> untuk <code>Email/Password</code> dan <code>Google</code>, lalu di <code>Realtime Database → Rules</code> izinkan <code>users/$uid</code> hanya untuk user yang login.
+        <strong>Perlu disiapkan di Firebase Console:</strong> aktifkan <code>Authentication â†’ Sign-in Method</code> untuk <code>Email/Password</code> dan <code>Google</code>, lalu di <code>Realtime Database â†’ Rules</code> izinkan <code>users/$uid</code> hanya untuk user yang login.
       </div>
     </div>
   </div>
@@ -563,6 +565,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="app.js?v=28"></script>
+  <script src="app.js?v=29"></script>
 </body>
 </html>
+

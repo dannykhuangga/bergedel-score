@@ -1,4 +1,4 @@
-(() => {
+﻿(() => {
   'use strict';
 
   const STORAGE_KEY = 'bergedel-score-v1';
@@ -122,6 +122,8 @@
       'setup.rankingMode': 'Penentuan pemenang',
       'setup.ranking.points': 'Berdasarkan poin',
       'setup.ranking.wins': 'Berdasarkan menang',
+      'setup.ranking.points.help': 'By points: poin â†’ selisih poin â†’ jumlah wins â†’ head-to-head. Jika masih seri, posisi ditandai seri.',
+      'setup.ranking.wins.help': 'By wins: jumlah wins â†’ selisih game â†’ head-to-head â†’ playoff / golden point.',
       'setup.pointsPerMatch': 'Poin per match',
       'setup.tennisFormat': 'Format tenis',
       'setup.courts': 'Jumlah lapangan',
@@ -257,6 +259,12 @@
       'leaderboard.eyebrow': 'Klasemen',
       'leaderboard.title': 'Leaderboard',
       'leaderboard.desc': 'Poin dihitung dari skor tim di setiap match. Jika aktif, kompensasi ditambahkan untuk pemain yang main lebih sedikit. Urutan juara mengikuti penentuan pemenang yang dipilih. W/L/D = win/lose/draw.',
+      'leaderboard.tie.points': 'Tie-breaker: selisih poin â†’ jumlah wins â†’ head-to-head. Jika masih seri, posisi ditandai seri.',
+      'leaderboard.tie.wins': 'Tie-breaker: selisih game â†’ head-to-head â†’ playoff / golden point.',
+      'leaderboard.tie.sharedBadge': 'Seri',
+      'leaderboard.tie.playoffBadge': 'Playoff / Golden Point',
+      'leaderboard.tie.sharedHint': 'Masih seri setelah head-to-head. Posisi ditandai seri.',
+      'leaderboard.tie.playoffHint': 'Masih seri setelah head-to-head. Tentukan juara lewat playoff / golden point.',
       'leaderboard.col.player': 'Pemain',
       'leaderboard.col.played': 'Main',
       'leaderboard.col.win': 'M',
@@ -428,6 +436,8 @@
       'setup.rankingMode': 'Winner determination',
       'setup.ranking.points': 'By points',
       'setup.ranking.wins': 'By wins',
+      'setup.ranking.points.help': 'By points: points â†’ point difference â†’ wins â†’ head-to-head. If still tied, the position is marked tied.',
+      'setup.ranking.wins.help': 'By wins: wins â†’ game difference â†’ head-to-head â†’ playoff / golden point.',
       'setup.pointsPerMatch': 'Points per match',
       'setup.tennisFormat': 'Tennis format',
       'setup.courts': 'Number of courts',
@@ -563,6 +573,12 @@
       'leaderboard.eyebrow': 'Standings',
       'leaderboard.title': 'Leaderboard',
       'leaderboard.desc': 'Points are calculated from team scores in each match. If enabled, compensation is added for players who played fewer matches. Ranking follows the selected winner determination. W/L/D = win/lose/draw.',
+      'leaderboard.tie.points': 'Tie-breaker: point difference â†’ wins â†’ head-to-head. If still tied, the position is marked tied.',
+      'leaderboard.tie.wins': 'Tie-breaker: game difference â†’ head-to-head â†’ playoff / golden point.',
+      'leaderboard.tie.sharedBadge': 'Tied',
+      'leaderboard.tie.playoffBadge': 'Playoff / Golden Point',
+      'leaderboard.tie.sharedHint': 'Still tied after head-to-head. Position is marked tied.',
+      'leaderboard.tie.playoffHint': 'Still tied after head-to-head. Decide the winner with a playoff / golden point.',
       'leaderboard.col.player': 'Player',
       'leaderboard.col.played': 'Pld',
       'leaderboard.col.win': 'W',
@@ -1026,7 +1042,7 @@
   }
 
   // Pemenang court berpasangan silang: A&B menang court 1, C&D menang court 2
-  // • A&C dan B&D jadi partner di ronde yang ditentukan jedanya.
+  // â€¢ A&C dan B&D jadi partner di ronde yang ditentukan jedanya.
   // Untuk format mix, lawan jenisnya yang dipasangkan supaya tetap M+F.
   function winnerPairsForRound(session, targetIdx) {
     const gap = winnerGapFor(session);
@@ -1618,7 +1634,7 @@
       return `<div class="session-library-item">
         <div class="session-library-info">
           <div class="session-library-title">${escapeHtml(s.name || 'Sesi tanpa nama')}</div>
-          <div class="session-library-meta">${escapeHtml(fmt)} • ${s.players?.length || 0} pemain • ${escapeHtml(date)}</div>
+          <div class="session-library-meta">${escapeHtml(fmt)} â€¢ ${s.players?.length || 0} pemain â€¢ ${escapeHtml(date)}</div>
         </div>
         <div class="session-library-actions">
           <button class="btn btn-primary btn-sm" data-my-action="open" data-my-id="${safeId}">Buka</button>
@@ -1995,7 +2011,7 @@
 
   function profileCardHtml(p) {
     const initial = (String(p.name || '?').trim().charAt(0) || '?').toUpperCase();
-    const coHostMeta = p.coHosted ? ` • ${escapeHtml(t('profile.meta.cohosted', { n: p.coHosted }))}` : '';
+    const coHostMeta = p.coHosted ? ` â€¢ ${escapeHtml(t('profile.meta.cohosted', { n: p.coHosted }))}` : '';
     return `<div class="profile-card${p.isMe ? ' me' : ''}">
       <div class="profile-card-head">
         <div class="avatar profile-avatar">${escapeHtml(initial)}</div>
@@ -2044,8 +2060,8 @@
           const role = isOwner ? t('role.host') : (isCo ? t('role.cohost') : t('role.player'));
           const date = h.endedAt ? new Date(h.endedAt).toLocaleDateString(locale, { day: '2-digit', month: 'short' }) : '-';
           return `<button class="profile-recent-item" data-home-history-open="${escapeHtml(h.id)}">
-            <span><strong>${escapeHtml(h.session?.name || t('history.matchFallback'))}</strong><small>${escapeHtml(date)} • ${escapeHtml(role)}</small></span>
-            <span class="profile-recent-arrow">→</span>
+            <span><strong>${escapeHtml(h.session?.name || t('history.matchFallback'))}</strong><small>${escapeHtml(date)} â€¢ ${escapeHtml(role)}</small></span>
+            <span class="profile-recent-arrow">â†’</span>
           </button>`;
         }).join('');
         hero.innerHTML = `<div class="profile-hero">
@@ -2138,11 +2154,11 @@
       const isOwner = !!currentUser && ((!!owner.uid && owner.uid === currentUser.uid) ||
         (!owner.uid && !!userEmail() && profileKey(owner.email) === userEmail()));
       const isCo = !isOwner && !!currentUser && profileCoHostsOf(h).some(c => (c?.uid && c.uid === currentUser.uid) || (!!userEmail() && profileKey(c?.email) === userEmail()));
-      const role = !cloud ? '' : (isOwner ? ' • Host utama' : (isCo ? ' • Co-host' : ' • Pemain'));
+      const role = !cloud ? '' : (isOwner ? ' â€¢ Host utama' : (isCo ? ' â€¢ Co-host' : ' â€¢ Pemain'));
       return `<div class="session-library-item">
         <div class="session-library-info">
           <div class="session-library-title">${escapeHtml(s.name || 'Pertandingan tanpa nama')}</div>
-          <div class="session-library-meta">${escapeHtml(fmt)} • ${s.players?.length || 0} pemain • ${s.rounds?.length || 0} ronde • ${matches} skor${role} • ${escapeHtml(date)}</div>
+          <div class="session-library-meta">${escapeHtml(fmt)} â€¢ ${s.players?.length || 0} pemain â€¢ ${s.rounds?.length || 0} ronde â€¢ ${matches} skor${role} â€¢ ${escapeHtml(date)}</div>
         </div>
         <div class="session-library-actions">
           <button class="btn btn-primary btn-sm" data-history-action="open" data-history-id="${escapeHtml(h.id)}">Lihat</button>
@@ -2195,9 +2211,13 @@
       const diff = Number(s.diff) || 0;
       const cls = diff > 0 ? 'pos' : diff < 0 ? 'neg' : '';
       const text = diff > 0 ? `+${diff}` : String(diff);
+      const rank = s.rank ?? (i + 1);
+      const tieBadge = s.tieStatus === 'playoff'
+        ? ` <span class="pill playoff">${escapeHtml(t('leaderboard.tie.playoffBadge'))}</span>`
+        : (s.tieStatus === 'tied' ? ` <span class="pill tie">${escapeHtml(t('leaderboard.tie.sharedBadge'))}</span>` : '');
       return `<tr>
-        <td class="rank ${i < 3 ? 'top' : ''}">${i + 1}</td>
-        <td class="player-cell">${escapeHtml(s.name)}${s.active === false ? ' <span class="muted small">(istirahat)</span>' : ''}</td>
+        <td class="rank ${rank <= 3 ? 'top' : ''}">${rank}</td>
+        <td class="player-cell">${escapeHtml(s.name)}${tieBadge}${s.active === false ? ' <span class="muted small">(istirahat)</span>' : ''}</td>
         <td>${s.played ?? 0}</td>
         <td>${s.wins ?? 0}/${s.losses ?? 0}/${s.draws ?? 0}</td>
         <td><strong>${s.points ?? 0}</strong>${s.comp ? ` <span class="leaderboard-comp muted small">(+${s.comp})</span>` : ''}</td>
@@ -2220,7 +2240,7 @@
     const date = record.endedAt ? new Date(record.endedAt).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-';
     $('history-detail-title').textContent = s.name || 'Pertandingan tanpa nama';
     const role = !currentUser ? '' : (!record.ownerUid || record.ownerUid === currentUser.uid ? 'Host utama' : (historyCanManage(record) ? 'Co-Host' : 'Host tambahan'));
-    $('history-detail-meta').textContent = `${FORMATS[s.format]?.label || s.format || 'Sesi'} • ${s.players?.length || 0} pemain • ${s.courts || 0} court • ${s.rounds?.length || 0} ronde • ${date}${role ? ` • ${role}` : ''}`;
+    $('history-detail-meta').textContent = `${FORMATS[s.format]?.label || s.format || 'Sesi'} â€¢ ${s.players?.length || 0} pemain â€¢ ${s.courts || 0} court â€¢ ${s.rounds?.length || 0} ronde â€¢ ${date}${role ? ` â€¢ ${role}` : ''}`;
     renderHistoryScoresheet(s);
     renderHistoryLeaderboard(record);
     setHistoryTab('scores');
@@ -2324,6 +2344,11 @@
     $('field-points').classList.toggle('hidden', mode !== 'points');
     $('field-tennis').classList.toggle('hidden', mode !== 'tennis');
     updateTennisTargetUI();
+  }
+  function syncRankingModeUI() {
+    const mode = $('session-ranking-mode')?.value === 'wins' ? 'wins' : 'points';
+    const help = $('ranking-mode-help');
+    if (help) help.textContent = mode === 'wins' ? t('setup.ranking.wins.help') : t('setup.ranking.points.help');
   }
 
   const FORMAT_FAMILIES = {
@@ -2777,7 +2802,7 @@
     }
     const mode = info.auto === false ? t('reclub.status.off') : t('reclub.status.on');
     const last = info.lastAt ? t('reclub.status.updated', { time: timeLabel(info.lastAt) }) : t('reclub.status.notYet');
-    el.textContent = `${mode} • ${t('reclub.status.count', { n: info.count || 0 })} • ${last}`;
+    el.textContent = `${mode} â€¢ ${t('reclub.status.count', { n: info.count || 0 })} â€¢ ${last}`;
   }
   function applyReClubPeople(people) {
     const info = reclubInfo();
@@ -3166,8 +3191,8 @@
   function roundScoringLabel(session, round) {
     const rs = roundScoring(session, round);
     if (!rs) return '';
-    if ((session.scoringMode || 'points') === 'tennis') return ` • ${rs.type === 'bestof' ? 'Best of' : 'Race to'} ${rs.target}`;
-    if (String(rs.points) !== String(session.pointsPerMatch)) return ` • ${rs.points} pts`; 
+    if ((session.scoringMode || 'points') === 'tennis') return ` â€¢ ${rs.type === 'bestof' ? 'Best of' : 'Race to'} ${rs.target}`;
+    if (String(rs.points) !== String(session.pointsPerMatch)) return ` â€¢ ${rs.points} pts`; 
     return '';
   }
 
@@ -3183,6 +3208,103 @@
       return { s1: t.games1, s2: t.games2 };
     }
     return { s1: Number(m.score1) || 0, s2: Number(m.score2) || 0 };
+  }
+
+  function headToHeadMiniTable(session, ids) {
+    const set = new Set(ids);
+    const mini = new Map(ids.map(id => [id, { wins: 0, losses: 0, draws: 0, diff: 0, played: 0 }]));
+    for (const round of session.rounds || []) {
+      for (const m of round.matches || []) {
+        if (!isMatchComplete(m, session, round)) continue;
+        const { t1, t2 } = matchTeamIds(m);
+        const a = (t1 || []).find(id => set.has(id));
+        const b = (t2 || []).find(id => set.has(id));
+        if (!a || !b || a === b) continue;
+        const { s1, s2 } = matchScores(m, session, round);
+        const A = mini.get(a), B = mini.get(b);
+        A.played++; B.played++;
+        A.diff += s1 - s2; B.diff += s2 - s1;
+        if (s1 > s2) { A.wins++; B.losses++; }
+        else if (s2 > s1) { B.wins++; A.losses++; }
+        else { A.draws++; B.draws++; }
+      }
+    }
+    return mini;
+  }
+
+  function compareStandings(a, b, rankMode) {
+    if (rankMode === 'wins') {
+      if (b.wins !== a.wins) return b.wins - a.wins;
+      if (b.diff !== a.diff) return b.diff - a.diff;
+      return 0;
+    }
+    if (b.points !== a.points) return b.points - a.points;
+    if (b.diff !== a.diff) return b.diff - a.diff;
+    if (b.wins !== a.wins) return b.wins - a.wins;
+    return 0;
+  }
+
+  function rankingGroups(session, rows, rankMode) {
+    const out = [];
+    let i = 0;
+    while (i < rows.length) {
+      let j = i + 1;
+      while (j < rows.length && compareStandings(rows[i], rows[j], rankMode) === 0) j++;
+      const group = rows.slice(i, j);
+      if (group.length === 1) {
+        group[0].tieStatus = '';
+        group[0].tieBreak = '';
+        out.push(...group);
+      } else {
+        const ids = group.map(r => r.id);
+        const mini = headToHeadMiniTable(session, ids);
+        const hasH2H = Array.from(mini.values()).some(m => m.played > 0);
+        const sortedGroup = group.slice().sort((a, b) => {
+          const ha = mini.get(a.id) || { wins: 0, diff: 0 };
+          const hb = mini.get(b.id) || { wins: 0, diff: 0 };
+          if (hb.wins !== ha.wins) return hb.wins - ha.wins;
+          if (hb.diff !== ha.diff) return hb.diff - ha.diff;
+          return a.name.localeCompare(b.name);
+        });
+        let k = 0;
+        while (k < sortedGroup.length) {
+          let m = k + 1;
+          while (m < sortedGroup.length) {
+            const A = mini.get(sortedGroup[k].id) || { wins: 0, diff: 0 };
+            const B = mini.get(sortedGroup[m].id) || { wins: 0, diff: 0 };
+            const h2hEqual = A.wins === B.wins && A.diff === B.diff;
+            if (!h2hEqual) break;
+            m++;
+          }
+          const tied = sortedGroup.slice(k, m);
+          if (tied.length > 1) {
+            tied.forEach(r => {
+              r.tieStatus = rankMode === 'wins' ? 'playoff' : 'tied';
+              r.tieBreak = hasH2H ? 'h2h' : 'base';
+            });
+          } else {
+            tied[0].tieStatus = '';
+            tied[0].tieBreak = hasH2H ? 'h2h' : '';
+          }
+          out.push(...tied);
+          k = m;
+        }
+      }
+      i = j;
+    }
+    // Assign display rank: same rank for rows still tied after h2h.
+    for (let idx = 0; idx < out.length; idx++) {
+      if (idx === 0) { out[idx].rank = 1; continue; }
+      const prev = out[idx - 1], cur = out[idx];
+      const baseEqual = compareStandings(prev, cur, rankMode) === 0;
+      if (!baseEqual) { cur.rank = idx + 1; continue; }
+      const mini = headToHeadMiniTable(session, [prev.id, cur.id]);
+      const a = mini.get(prev.id) || { wins: 0, diff: 0, played: 0 };
+      const b = mini.get(cur.id) || { wins: 0, diff: 0, played: 0 };
+      const h2hEqual = a.wins === b.wins && a.diff === b.diff;
+      cur.rank = (h2hEqual || (prev.tieStatus && cur.tieStatus && prev.tieStatus === cur.tieStatus)) ? prev.rank : idx + 1;
+    }
+    return out;
   }
 
   function computeStandings(session) {
@@ -3223,14 +3345,16 @@
       const lateNoComp = !teamMode && isLateNoCompPlayer(session, st);
       st.comp = !teamMode && compEnabled && !lateNoComp && maxPlayed > st.played ? Math.round((maxPlayed - st.played) * avgPoints) : 0;
       st.points = st.pointsFor + st.comp;
+      st.rank = 0;
+      st.tieStatus = '';
     }
-    return all.sort((a, b) => {
-      const primary = rankMode === 'wins'
-        ? (b.wins - a.wins || b.diff - a.diff || b.points - a.points)
-        : (b.points - a.points || b.diff - a.diff || b.wins - a.wins);
-      return primary || a.name.localeCompare(b.name);
+    const baseSorted = all.slice().sort((a, b) => {
+      const base = compareStandings(a, b, rankMode);
+      return base || a.name.localeCompare(b.name);
     });
+    return rankingGroups(session, baseSorted, rankMode);
   }
+  window.__bs = Object.assign(window.__bs || {}, { computeStandings, rankingGroups, compareStandings, headToHeadMiniTable });
 
   function roundComplete(round, session) {
     return round.matches.length > 0 && round.matches.every(m => isMatchComplete(m, session, round));
@@ -4171,7 +4295,7 @@
       ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
       ctx.fillStyle = '#18240a';
       const maxChars = names.length > 18 ? 9 : names.length > 10 ? 13 : 18;
-      const label = name.length > maxChars ? name.slice(0, maxChars - 1) + '…' : name;
+      const label = name.length > maxChars ? name.slice(0, maxChars - 1) + 'â€¦' : name;
       ctx.font = `700 ${names.length > 18 ? 16 : 21}px "Space Grotesk", sans-serif`;
       ctx.fillText(label, r - 26, 0);
       ctx.restore();
@@ -4188,7 +4312,7 @@
     const names = getSpinNames();
     $('spin-count').textContent = `${names.length} / ${SPIN_MAX} nama`;
     $('spin-name-list').innerHTML = names.length
-      ? names.map((n, i) => `<div class="spin-name-item"><span class="spin-index">${i + 1}</span><span class="spin-name">${escapeHtml(n)}</span><button class="chip-remove" data-spin-remove="${i}" aria-label="Hapus ${escapeHtml(n)}">×</button></div>`).join('')
+      ? names.map((n, i) => `<div class="spin-name-item"><span class="spin-index">${i + 1}</span><span class="spin-name">${escapeHtml(n)}</span><button class="chip-remove" data-spin-remove="${i}" aria-label="Hapus ${escapeHtml(n)}">Ã—</button></div>`).join('')
       : '<div class="spin-empty">Belum ada nama. Tambahkan lewat kolom di atas.</div>';
     drawWheel(wheelRotation);
     const last = state.spin?.history?.[0];
@@ -4289,6 +4413,7 @@
   syncFormatOptions($('session-format')?.value || 'americano');
       renderFormatNote();
       syncScoreModeUI();
+      syncRankingModeUI();
       syncFormatUI();
       renderSetupCourtNames();
       renderReclubStatus();
@@ -4307,15 +4432,15 @@
       : t('session.mode.points', { n: session.pointsPerMatch });
     const rankLabel = rankingModeFor(session) === 'wins' ? t('setup.ranking.wins') : t('setup.ranking.points');
     $('session-meta').textContent = FORMATS[session.format].label;
-    const pairInfo = getFixedPairs(session).length ? ` • ${t('session.submeta.pairs', { n: getFixedPairs(session).length })}` : '';
-    const winnerInfo = isAmericanoFamily(session.format) ? ` • ${t('session.submeta.winnerGap', { n: winnerGapFor(session) })}` : '';
+    const pairInfo = getFixedPairs(session).length ? ` â€¢ ${t('session.submeta.pairs', { n: getFixedPairs(session).length })}` : '';
+    const winnerInfo = isAmericanoFamily(session.format) ? ` â€¢ ${t('session.submeta.winnerGap', { n: winnerGapFor(session) })}` : '';
     const isOwner = isSessionOwner(session);
     const role = isOwner
       ? t('session.submeta.host')
       : (isLinkEditor(session) ? t('session.submeta.editor') : (isCoHost(session) ? t('session.submeta.cohost') : t('session.submeta.view')));
-    const compInfo = compensationEnabledFor(session) ? '' : ` • ${t('setup.compensation.off')}`;
-    const lateInfo = lateRuleFor(session) === 'noCompFewer' ? ` • ${t('setup.lateRule.on')}` : '';
-    $('session-submeta').textContent = `${modeLabel} • ${rankLabel} • ${session.courts} ${t('session.stat.courts').toLowerCase()} • ${t('session.submeta.players', { n: session.players.length })}${pairInfo}${winnerInfo}${compInfo}${lateInfo}${role ? ` • ${role}` : ''}`;
+    const compInfo = compensationEnabledFor(session) ? '' : ` â€¢ ${t('setup.compensation.off')}`;
+    const lateInfo = lateRuleFor(session) === 'noCompFewer' ? ` â€¢ ${t('setup.lateRule.on')}` : '';
+    $('session-submeta').textContent = `${modeLabel} â€¢ ${rankLabel} â€¢ ${session.courts} ${t('session.stat.courts').toLowerCase()} â€¢ ${t('session.submeta.players', { n: session.players.length })}${pairInfo}${winnerInfo}${compInfo}${lateInfo}${role ? ` â€¢ ${role}` : ''}`;
     ['btn-archive-session', 'btn-finish-session', 'btn-edit-court-names'].forEach(id => $(id).classList.toggle('hidden', !isOwner));
     $('stat-round').textContent = String(session.rounds.length);
     $('stat-courts').textContent = String(session.courts);
@@ -4379,7 +4504,7 @@
         input1Html = `<input class="score-input tennis-game-input" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Skor game team 1" data-round="${roundIdx}" data-match="${m.id}" data-team="1" data-scoretype="tennis" value="${ten.games1}" placeholder="0">`;
         input2Html = `<input class="score-input tennis-game-input" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Skor game team 2" data-round="${roundIdx}" data-match="${m.id}" data-team="2" data-scoretype="tennis" value="${ten.games2}" placeholder="0">`;
         const hintKey = (fakeSession.tennisFormat?.type === 'bestof') ? 'score.hint.tennis.bestof' : 'score.hint.tennis.race';
-        hintHtml = `<div class="score-hint">${escapeHtml(tennisFormatLabel(fakeSession))} • ${escapeHtml(t(hintKey, { n: totalGames }))}</div>`;
+        hintHtml = `<div class="score-hint">${escapeHtml(tennisFormatLabel(fakeSession))} â€¢ ${escapeHtml(t(hintKey, { n: totalGames }))}</div>`;
       } else {
         input1Html = `<span class="readonly-score">${ten.games1}</span>`;
         input2Html = `<span class="readonly-score">${ten.games2}</span>`;
@@ -4420,7 +4545,7 @@
     const card = document.createElement('div');
     card.className = `match-card${canEdit ? '' : ' readonly'}`;
     const headLabel = m.bracket ? m.bracket : courtName(session, m.court);
-    const groupLabel = m.groupName ? ` • ${escapeHtml(m.groupName)}` : '';
+    const groupLabel = m.groupName ? ` â€¢ ${escapeHtml(m.groupName)}` : '';
     card.innerHTML = `
       <div class="match-head">
         <div class="court-name">${escapeHtml(headLabel)}${groupLabel}</div>
@@ -4494,7 +4619,7 @@
       tabs.classList.remove('hidden');
       tabs.innerHTML = session.rounds.map((r, i) => {
         const done = roundComplete(r, session);
-        return `<button class="round-tab ${i === idx ? 'active' : ''} ${done ? 'done' : ''}" data-round-idx="${i}">Ronde ${r.number}${done ? ' ✓' : ''}</button>`;
+        return `<button class="round-tab ${i === idx ? 'active' : ''} ${done ? 'done' : ''}" data-round-idx="${i}">Ronde ${r.number}${done ? ' âœ“' : ''}</button>`;
       }).join('');
       allContainer.classList.remove('hidden');
       allContainer.innerHTML = '';
@@ -4528,6 +4653,15 @@
   function renderLeaderboard(session) {
     const tbody = $('leaderboard-body');
     const standings = computeStandings(session);
+    const rankMode = rankingModeFor(session);
+    const tieNote = $('leaderboard-tie-note');
+    if (tieNote) {
+      const playoff = standings.find(s => s.tieStatus === 'playoff');
+      const tied = standings.find(s => s.tieStatus === 'tied');
+      const base = rankMode === 'wins' ? t('leaderboard.tie.wins') : t('leaderboard.tie.points');
+      const extra = playoff ? ` ${t('leaderboard.tie.playoffHint')}` : (tied ? ` ${t('leaderboard.tie.sharedHint')}` : '');
+      tieNote.textContent = base + extra;
+    }
     tbody.innerHTML = '';
     if (!standings.length) {
       tbody.innerHTML = '<tr class="empty-row"><td colspan="6">Belum ada pemain.</td></tr>';
@@ -4537,9 +4671,13 @@
       const tr = document.createElement('tr');
       const diffClass = s.diff > 0 ? 'pos' : s.diff < 0 ? 'neg' : '';
       const diffText = s.diff > 0 ? `+${s.diff}` : String(s.diff);
+      const rank = s.rank ?? (i + 1);
+      const tieBadge = s.tieStatus === 'playoff'
+        ? ` <span class="pill playoff">${escapeHtml(t('leaderboard.tie.playoffBadge'))}</span>`
+        : (s.tieStatus === 'tied' ? ` <span class="pill tie">${escapeHtml(t('leaderboard.tie.sharedBadge'))}</span>` : '');
       tr.innerHTML = `
-        <td class="rank ${i < 3 ? 'top' : ''}">${i + 1}</td>
-        <td class="player-cell">${escapeHtml(s.name)}${!s.active ? ' <span class="muted small">(istirahat)</span>' : ''}</td>
+        <td class="rank ${rank <= 3 ? 'top' : ''}">${rank}</td>
+        <td class="player-cell">${escapeHtml(s.name)}${tieBadge}${!s.active ? ' <span class="muted small">(istirahat)</span>' : ''}</td>
         <td>${s.played}</td>
         <td>${s.wins}/${s.losses}/${s.draws}</td>
         <td><strong>${s.points}</strong>${s.comp ? ` <span class="leaderboard-comp muted small">(+${s.comp})</span>` : ''}</td>
@@ -4653,7 +4791,7 @@
           <div class="avatar">${escapeHtml(initial)}</div>
           <div style="min-width:0">
             <div class="session-player-name">${escapeHtml(p.name)}${p.lateArrived ? ` <span class="pill sitout">${escapeHtml(t('players.lateBadge'))}</span>` : ''}</div>
-            <div class="session-player-meta">${st ? `${st.played} ${t('players.matchUnit')} • ${st.pointsFor} ${t('players.pointsUnit')}` : t('players.notPlayed')}</div>
+            <div class="session-player-meta">${st ? `${st.played} ${t('players.matchUnit')} â€¢ ${st.pointsFor} ${t('players.pointsUnit')}` : t('players.notPlayed')}</div>
           </div>
           <span class="pill ${p.active ? 'active' : 'sitout'}">${p.active ? t('players.active') : t('players.resting')}</span>
         </div>
@@ -5238,6 +5376,7 @@
     if (famEl) famEl.addEventListener('change', () => { syncFormatOptions(); renderFormatNote(); syncFormatUI(); });
     $('session-format').addEventListener('change', () => { renderFormatNote(); syncFormatUI(); });
     $('session-score-mode').addEventListener('change', syncScoreModeUI);
+    $('session-ranking-mode').addEventListener('change', syncRankingModeUI);
     $('session-tennis-type').addEventListener('change', updateTennisTargetUI);
     $('session-tennis-target').addEventListener('input', updateTennisTargetUI);
     $('session-tennis-target').addEventListener('change', () => {
@@ -5480,7 +5619,9 @@
   syncFormatOptions($('session-format')?.value || 'americano');
   syncFormatUI();
   renderFormatNote();
+  syncRankingModeUI();
   startReclubAutoRefresh();
+  window.__bs = { computeStandings, rankingGroups, compareStandings, headToHeadMiniTable };
 
   // ---------- Installable app (PWA) ----------
   if ('serviceWorker' in navigator) {
@@ -5488,7 +5629,7 @@
       // Versi di URL memaksa browser mengambil sw.js baru segera setelah deploy,
       // jadi pengguna tidak tertahan di cache versi sebelumnya.
       navigator.serviceWorker
-        .register('./sw.js?v=28', { updateViaCache: 'none' })
+        .register('./sw.js?v=29', { updateViaCache: 'none' })
         .catch(err => console.warn('Service worker gagal didaftarkan:', err));
     });
   }
@@ -5508,3 +5649,6 @@
     btnInstall.classList.add('hidden');
   });
 })();
+
+
+
