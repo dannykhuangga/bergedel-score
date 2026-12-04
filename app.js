@@ -1,4 +1,4 @@
-﻿(() => {
+(() => {
   'use strict';
 
   const STORAGE_KEY = 'bergedel-score-v1';
@@ -122,8 +122,8 @@
       'setup.rankingMode': 'Penentuan pemenang',
       'setup.ranking.points': 'Berdasarkan poin',
       'setup.ranking.wins': 'Berdasarkan menang',
-      'setup.ranking.points.help': 'By points: poin â†’ selisih poin â†’ jumlah wins â†’ head-to-head. Jika masih seri, posisi ditandai seri.',
-      'setup.ranking.wins.help': 'By wins: jumlah wins â†’ selisih game â†’ head-to-head â†’ playoff / golden point.',
+      'setup.ranking.points.help': 'By points: poin ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ selisih poin ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ jumlah wins ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ head-to-head. Jika masih seri, posisi ditandai seri.',
+      'setup.ranking.wins.help': 'By wins: jumlah wins ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ selisih game ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ head-to-head ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ playoff / golden point.',
       'setup.pointsPerMatch': 'Poin per match',
       'setup.tennisFormat': 'Format tenis',
       'setup.courts': 'Jumlah lapangan',
@@ -259,8 +259,8 @@
       'leaderboard.eyebrow': 'Klasemen',
       'leaderboard.title': 'Leaderboard',
       'leaderboard.desc': 'Poin dihitung dari skor tim di setiap match. Jika aktif, kompensasi ditambahkan untuk pemain yang main lebih sedikit. Urutan juara mengikuti penentuan pemenang yang dipilih. W/L/D = win/lose/draw.',
-      'leaderboard.tie.points': 'Tie-breaker: selisih poin â†’ jumlah wins â†’ head-to-head. Jika masih seri, posisi ditandai seri.',
-      'leaderboard.tie.wins': 'Tie-breaker: selisih game â†’ head-to-head â†’ playoff / golden point.',
+      'leaderboard.tie.points': 'Tie-breaker: selisih poin ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ jumlah wins ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ head-to-head. Jika masih seri, posisi ditandai seri.',
+      'leaderboard.tie.wins': 'Tie-breaker: selisih game ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ head-to-head ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ playoff / golden point.',
       'leaderboard.tie.sharedBadge': 'Seri',
       'leaderboard.tie.playoffBadge': 'Playoff / Golden Point',
       'leaderboard.tie.sharedHint': 'Masih seri setelah head-to-head. Posisi ditandai seri.',
@@ -436,8 +436,8 @@
       'setup.rankingMode': 'Winner determination',
       'setup.ranking.points': 'By points',
       'setup.ranking.wins': 'By wins',
-      'setup.ranking.points.help': 'By points: points â†’ point difference â†’ wins â†’ head-to-head. If still tied, the position is marked tied.',
-      'setup.ranking.wins.help': 'By wins: wins â†’ game difference â†’ head-to-head â†’ playoff / golden point.',
+      'setup.ranking.points.help': 'By points: points ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ point difference ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ wins ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ head-to-head. If still tied, the position is marked tied.',
+      'setup.ranking.wins.help': 'By wins: wins ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ game difference ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ head-to-head ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ playoff / golden point.',
       'setup.pointsPerMatch': 'Points per match',
       'setup.tennisFormat': 'Tennis format',
       'setup.courts': 'Number of courts',
@@ -573,8 +573,8 @@
       'leaderboard.eyebrow': 'Standings',
       'leaderboard.title': 'Leaderboard',
       'leaderboard.desc': 'Points are calculated from team scores in each match. If enabled, compensation is added for players who played fewer matches. Ranking follows the selected winner determination. W/L/D = win/lose/draw.',
-      'leaderboard.tie.points': 'Tie-breaker: point difference â†’ wins â†’ head-to-head. If still tied, the position is marked tied.',
-      'leaderboard.tie.wins': 'Tie-breaker: game difference â†’ head-to-head â†’ playoff / golden point.',
+      'leaderboard.tie.points': 'Tie-breaker: point difference ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ wins ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ head-to-head. If still tied, the position is marked tied.',
+      'leaderboard.tie.wins': 'Tie-breaker: game difference ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ head-to-head ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ playoff / golden point.',
       'leaderboard.tie.sharedBadge': 'Tied',
       'leaderboard.tie.playoffBadge': 'Playoff / Golden Point',
       'leaderboard.tie.sharedHint': 'Still tied after head-to-head. Position is marked tied.',
@@ -1042,7 +1042,7 @@
   }
 
   // Pemenang court berpasangan silang: A&B menang court 1, C&D menang court 2
-  // â€¢ A&C dan B&D jadi partner di ronde yang ditentukan jedanya.
+  // ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ A&C dan B&D jadi partner di ronde yang ditentukan jedanya.
   // Untuk format mix, lawan jenisnya yang dipasangkan supaya tetap M+F.
   function winnerPairsForRound(session, targetIdx) {
     const gap = winnerGapFor(session);
@@ -1634,7 +1634,7 @@
       return `<div class="session-library-item">
         <div class="session-library-info">
           <div class="session-library-title">${escapeHtml(s.name || 'Sesi tanpa nama')}</div>
-          <div class="session-library-meta">${escapeHtml(fmt)} â€¢ ${s.players?.length || 0} pemain â€¢ ${escapeHtml(date)}</div>
+          <div class="session-library-meta">${escapeHtml(fmt)} ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ ${s.players?.length || 0} pemain ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ ${escapeHtml(date)}</div>
         </div>
         <div class="session-library-actions">
           <button class="btn btn-primary btn-sm" data-my-action="open" data-my-id="${safeId}">Buka</button>
@@ -2011,7 +2011,7 @@
 
   function profileCardHtml(p) {
     const initial = (String(p.name || '?').trim().charAt(0) || '?').toUpperCase();
-    const coHostMeta = p.coHosted ? ` â€¢ ${escapeHtml(t('profile.meta.cohosted', { n: p.coHosted }))}` : '';
+    const coHostMeta = p.coHosted ? ` ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ ${escapeHtml(t('profile.meta.cohosted', { n: p.coHosted }))}` : '';
     return `<div class="profile-card${p.isMe ? ' me' : ''}">
       <div class="profile-card-head">
         <div class="avatar profile-avatar">${escapeHtml(initial)}</div>
@@ -2060,8 +2060,8 @@
           const role = isOwner ? t('role.host') : (isCo ? t('role.cohost') : t('role.player'));
           const date = h.endedAt ? new Date(h.endedAt).toLocaleDateString(locale, { day: '2-digit', month: 'short' }) : '-';
           return `<button class="profile-recent-item" data-home-history-open="${escapeHtml(h.id)}">
-            <span><strong>${escapeHtml(h.session?.name || t('history.matchFallback'))}</strong><small>${escapeHtml(date)} â€¢ ${escapeHtml(role)}</small></span>
-            <span class="profile-recent-arrow">â†’</span>
+            <span><strong>${escapeHtml(h.session?.name || t('history.matchFallback'))}</strong><small>${escapeHtml(date)} ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ ${escapeHtml(role)}</small></span>
+            <span class="profile-recent-arrow">ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢</span>
           </button>`;
         }).join('');
         hero.innerHTML = `<div class="profile-hero">
@@ -2154,11 +2154,11 @@
       const isOwner = !!currentUser && ((!!owner.uid && owner.uid === currentUser.uid) ||
         (!owner.uid && !!userEmail() && profileKey(owner.email) === userEmail()));
       const isCo = !isOwner && !!currentUser && profileCoHostsOf(h).some(c => (c?.uid && c.uid === currentUser.uid) || (!!userEmail() && profileKey(c?.email) === userEmail()));
-      const role = !cloud ? '' : (isOwner ? ' â€¢ Host utama' : (isCo ? ' â€¢ Co-host' : ' â€¢ Pemain'));
+      const role = !cloud ? '' : (isOwner ? ' ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ Host utama' : (isCo ? ' ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ Co-host' : ' ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ Pemain'));
       return `<div class="session-library-item">
         <div class="session-library-info">
           <div class="session-library-title">${escapeHtml(s.name || 'Pertandingan tanpa nama')}</div>
-          <div class="session-library-meta">${escapeHtml(fmt)} â€¢ ${s.players?.length || 0} pemain â€¢ ${s.rounds?.length || 0} ronde â€¢ ${matches} skor${role} â€¢ ${escapeHtml(date)}</div>
+          <div class="session-library-meta">${escapeHtml(fmt)} ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ ${s.players?.length || 0} pemain ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ ${s.rounds?.length || 0} ronde ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ ${matches} skor${role} ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ ${escapeHtml(date)}</div>
         </div>
         <div class="session-library-actions">
           <button class="btn btn-primary btn-sm" data-history-action="open" data-history-id="${escapeHtml(h.id)}">Lihat</button>
@@ -2240,7 +2240,7 @@
     const date = record.endedAt ? new Date(record.endedAt).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-';
     $('history-detail-title').textContent = s.name || 'Pertandingan tanpa nama';
     const role = !currentUser ? '' : (!record.ownerUid || record.ownerUid === currentUser.uid ? 'Host utama' : (historyCanManage(record) ? 'Co-Host' : 'Host tambahan'));
-    $('history-detail-meta').textContent = `${FORMATS[s.format]?.label || s.format || 'Sesi'} â€¢ ${s.players?.length || 0} pemain â€¢ ${s.courts || 0} court â€¢ ${s.rounds?.length || 0} ronde â€¢ ${date}${role ? ` â€¢ ${role}` : ''}`;
+    $('history-detail-meta').textContent = `${FORMATS[s.format]?.label || s.format || 'Sesi'} ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ ${s.players?.length || 0} pemain ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ ${s.courts || 0} court ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ ${s.rounds?.length || 0} ronde ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ ${date}${role ? ` ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ ${role}` : ''}`;
     renderHistoryScoresheet(s);
     renderHistoryLeaderboard(record);
     setHistoryTab('scores');
@@ -2682,18 +2682,21 @@
       const bare = target.replace(/^https?:\/\//, '');
       const cb = '_=' + Date.now();
       const urls = [
+        `https://r.jina.ai/http://${bare}`,
+        `https://corsproxy.io/?${encoded}`,
         `https://api.allorigins.win/raw?url=${encoded}&${cb}`,
         `https://api.codetabs.com/v1/proxy?quest=${encoded}&${cb}`,
-        `https://r.jina.ai/http://${bare}`,
         `https://api.allorigins.win/raw?url=${encodedHttp}&${cb}`
       ];
       const controller = new AbortController();
       const attempts = urls.map(url => fetchOneProxy(url, controller.signal));
       const html = await new Promise((resolve) => {
-        let done = false;
-        const finish = (text) => { if (!done && text) { done = true; controller.abort(); resolve(text); } };
-        attempts.forEach(p => p.then(finish));
-        Promise.all(attempts).then(() => { if (!done) resolve(''); });
+        let done = false, pending = attempts.length;
+        attempts.forEach(p => p.then(text => {
+          pending--;
+          if (!done && text) { done = true; controller.abort(); resolve(text); }
+          else if (!done && pending === 0) resolve('');
+        }));
       });
       return html;
     })().then((html) => {
@@ -2760,16 +2763,62 @@
   function parseReClubDom(html) {
     if (typeof DOMParser === 'undefined') return [];
     const doc = new DOMParser().parseFromString(String(html), 'text/html');
-    const heading = Array.from(doc.querySelectorAll('h2,h3')).find(el => /who.?s joining/i.test(el.textContent || ''));
-    if (!heading) return [];
-    const section = heading.closest('section') || heading.parentElement;
-    const rows = Array.from(section.querySelectorAll('div')).filter(el => {
-      const cls = String(el.className || '');
-      return cls.includes('text-xs') && cls.includes('font-semibold');
+    const out = [];
+    const seen = new Set();
+    const push = (name, gender = '') => {
+      const n = cleanReClubName(name);
+      const key = setupGenderKey(n);
+      if (!n || !key || seen.has(key)) return;
+      seen.add(key);
+      out.push({ name: n, gender: normalizeGender(gender) });
+    };
+
+    // Current ReClub layout: player links/cards in "Who's joining" section.
+    const heading = Array.from(doc.querySelectorAll('h2,h3,h4,div,p')).find(el => /who.?s joining|confirmed|dikonfirmasi/i.test(el.textContent || ''));
+    const scope = heading?.closest('section,div')?.parentElement || doc;
+    scope.querySelectorAll('a[href*="/players/"]').forEach(a => {
+      const txt = cleanReClubName(a.textContent);
+      if (txt) push(txt, '');
     });
-    return rows.map(el => ({ name: cleanReClubName(el.textContent), gender: '' })).filter(p => p.name);
+
+    // Older layout fallback.
+    if (!out.length) {
+      const h2 = Array.from(doc.querySelectorAll('h2,h3')).find(el => /who.?s joining/i.test(el.textContent || ''));
+      if (h2) {
+        const section = h2.closest('section') || h2.parentElement;
+        const rows = Array.from(section.querySelectorAll('div')).filter(el => {
+          const cls = String(el.className || '');
+          return cls.includes('text-xs') && cls.includes('font-semibold');
+        });
+        rows.forEach(el => push(el.textContent, ''));
+      }
+    }
+    return out;
   }
 
+  function parseReClubMarkdown(text) {
+    const out = [];
+    const seen = new Set();
+    const lines = String(text || '').split(/\r?\n/);
+    for (const line of lines) {
+      const m = line.match(/\]\s*([^\]\[]+?)\s*\]\((?:https?:\/\/reclub\.co)?\/(?:id\/)?players\/@[^)]+\)/i);
+      if (m) {
+        const name = cleanReClubName(m[1]);
+        const key = setupGenderKey(name);
+        if (name && key && !seen.has(key)) { seen.add(key); out.push({ name, gender: '' }); }
+        continue;
+      }
+      const m2 = line.match(/\[([^\]]+)\]\((?:https?:\/\/reclub\.co)?\/(?:id\/)?players\/@[^)]+\)/i);
+      if (m2) {
+        const name = cleanReClubName(m2[1]);
+        const key = setupGenderKey(name);
+        if (name && key && !seen.has(key) && !/^image\s*\d+$/i.test(name)) { seen.add(key); out.push({ name, gender: '' }); }
+      }
+    }
+    return out;
+  }
+
+  window.__bs = Object.assign(window.__bs || {}, { parseReClubNuxt, parseReClubDom, parseReClubMarkdown, cleanReClubName, normalizeGender });
   function reclubInfo() {
     if (!state._reclub || typeof state._reclub !== 'object') {
       state._reclub = defaultReclubInfo();
@@ -2802,7 +2851,7 @@
     }
     const mode = info.auto === false ? t('reclub.status.off') : t('reclub.status.on');
     const last = info.lastAt ? t('reclub.status.updated', { time: timeLabel(info.lastAt) }) : t('reclub.status.notYet');
-    el.textContent = `${mode} â€¢ ${t('reclub.status.count', { n: info.count || 0 })} â€¢ ${last}`;
+    el.textContent = `${mode} ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ ${t('reclub.status.count', { n: info.count || 0 })} ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ ${last}`;
   }
   function applyReClubPeople(people) {
     const info = reclubInfo();
@@ -2858,8 +2907,10 @@
       let people = parseReClubNuxt(html);
       let source = 'ReClub';
       if (!people.length) { people = parseReClubDom(html); source = 'halaman ReClub'; }
+      if (!people.length) { people = parseReClubMarkdown(html); source = 'ReClub'; }
       if (!people.length) {
         if (!opts.silent) toast(t('reclub.noneFound'));
+        renderReclubStatus();
         return null;
       }
       info.url = String(raw).trim();
@@ -3191,8 +3242,8 @@
   function roundScoringLabel(session, round) {
     const rs = roundScoring(session, round);
     if (!rs) return '';
-    if ((session.scoringMode || 'points') === 'tennis') return ` â€¢ ${rs.type === 'bestof' ? 'Best of' : 'Race to'} ${rs.target}`;
-    if (String(rs.points) !== String(session.pointsPerMatch)) return ` â€¢ ${rs.points} pts`; 
+    if ((session.scoringMode || 'points') === 'tennis') return ` ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ ${rs.type === 'bestof' ? 'Best of' : 'Race to'} ${rs.target}`;
+    if (String(rs.points) !== String(session.pointsPerMatch)) return ` ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ ${rs.points} pts`; 
     return '';
   }
 
@@ -3354,7 +3405,7 @@
     });
     return rankingGroups(session, baseSorted, rankMode);
   }
-  window.__bs = Object.assign(window.__bs || {}, { computeStandings, rankingGroups, compareStandings, headToHeadMiniTable });
+  window.__bs = Object.assign(window.__bs || {}, { computeStandings, rankingGroups, compareStandings, headToHeadMiniTable, generateNextRound, partnerUnitsForRound, activeFixedPairs, getFixedPairs, parseReClubNuxt, parseReClubDom, parseReClubMarkdown, cleanReClubName });
 
   function roundComplete(round, session) {
     return round.matches.length > 0 && round.matches.every(m => isMatchComplete(m, session, round));
@@ -4006,48 +4057,60 @@
 
   function pickBestGroup(pool, history, units, session, gm) {
     const mode = formatMode(session, 'americano');
-    if (pool.length <= 4) return splitFourForMatch(pool, history, units, mode, gm, mexicanoPairingFor(session));
-    const arr = shuffle(pool);
-    let combos;
-    if (modeIsMixed(mode)) {
+    const pairing = isMexicanoFamily(session.format) ? mexicanoPairingFor(session) : 'smart';
+    const unitMate = new Map((units || []).flatMap(([a,b]) => [[a,b],[b,a]]));
+    const mixed = modeIsMixed(mode);
+    const validGroup = (g) => {
+      if (g.length !== 4) return false;
+      for (const id of g) {
+        const mate = unitMate.get(id);
+        if (mate && pool.includes(mate) && !g.includes(mate)) return false;
+      }
+      if (mixed && gm) {
+        const men = g.filter(id => gm.get(id) === 'M').length;
+        const women = g.filter(id => gm.get(id) === 'F').length;
+        if (men !== 2 || women !== 2) return false;
+      }
+      return true;
+    };
+
+    if (pool.length <= 4) return splitFourForMatch(pool, history, units, mode, gm, pairing);
+
+    const arr = shuffle(pool.slice());
+    let combos = [];
+    if (mixed) {
       const men = arr.filter(id => gm.get(id) === 'M');
       const women = arr.filter(id => gm.get(id) === 'F');
-      combos = [];
-      if (men.length >= 2 && women.length >= 2) {
-        for (let i = 0; i < men.length - 1; i++) {
-          for (let j = i + 1; j < men.length; j++) {
-            for (let k = 0; k < women.length - 1; k++) {
-              for (let l = k + 1; l < women.length; l++) {
-                combos.push([men[i], men[j], women[k], women[l]]);
-              }
+      for (let i = 0; i < men.length - 1; i++)
+        for (let j = i + 1; j < men.length; j++)
+          for (let k = 0; k < women.length - 1; k++)
+            for (let l = k + 1; l < women.length; l++) {
+              const g = [men[i], men[j], women[k], women[l]];
+              if (validGroup(g)) combos.push(g);
             }
-          }
-        }
-      } else {
-        combos = [arr.slice(0, 4)];
-      }
     } else {
-      combos = arr.length <= 16
-        ? fourCombinations(arr)
-        : Array.from({ length: 600 }, () => shuffle(arr).slice(0, 4));
+      combos = fourCombinations(arr).filter(validGroup);
     }
-    // Jika terlalu banyak kombinasi, ambil sebagian secara acak agar tetap ringan.
+    if (!combos.length) {
+      const g = [];
+      for (const id of arr) {
+        if (g.length >= 4) break;
+        if (g.includes(id)) continue;
+        g.push(id);
+        const mate = unitMate.get(id);
+        if (mate && !g.includes(mate) && g.length < 4 && pool.includes(mate)) g.push(mate);
+      }
+      while (g.length < 4) { const next = arr.find(id => !g.includes(id)); if (!next) break; g.push(next); }
+      return splitFourForMatch(g.slice(0,4), history, units, mode, gm, pairing);
+    }
     if (combos.length > 1200) combos = shuffle(combos).slice(0, 1200);
-    let best = null;
-    let bestScore = Infinity;
+    let best = null, bestScore = Infinity;
     for (const combo of combos) {
-      const arranged = splitFourForMatch(combo, history, units, mode, gm);
-      const score = rankPairingScore(
-        [arranged[0], arranged[1]],
-        [arranged[2], arranged[3]],
-        history,
-        mode,
-        combo,
-        gm
-      ) + Math.random() * 0.001; // tie-break acak supaya tidak terlalu deterministik
+      const arranged = splitFourForMatch(combo, history, units, mode, gm, pairing);
+      const score = rankPairingScore([arranged[0],arranged[1]],[arranged[2],arranged[3]], history, mode, combo, gm, pairing) + Math.random() * 0.001;
       if (score < bestScore) { bestScore = score; best = arranged; }
     }
-    return best || splitFourForMatch(arr.slice(0, 4), history, units, mode, gm);
+    return best || splitFourForMatch(arr.slice(0,4), history, units, mode, gm, pairing);
   }
 
   function bestPairingForFour(g, history, units, session, gm) { return splitFourForMatch(g, history, units, formatMode(session, 'americano'), gm); }
@@ -4295,7 +4358,7 @@
       ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
       ctx.fillStyle = '#18240a';
       const maxChars = names.length > 18 ? 9 : names.length > 10 ? 13 : 18;
-      const label = name.length > maxChars ? name.slice(0, maxChars - 1) + 'â€¦' : name;
+      const label = name.length > maxChars ? name.slice(0, maxChars - 1) + 'ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦' : name;
       ctx.font = `700 ${names.length > 18 ? 16 : 21}px "Space Grotesk", sans-serif`;
       ctx.fillText(label, r - 26, 0);
       ctx.restore();
@@ -4312,7 +4375,7 @@
     const names = getSpinNames();
     $('spin-count').textContent = `${names.length} / ${SPIN_MAX} nama`;
     $('spin-name-list').innerHTML = names.length
-      ? names.map((n, i) => `<div class="spin-name-item"><span class="spin-index">${i + 1}</span><span class="spin-name">${escapeHtml(n)}</span><button class="chip-remove" data-spin-remove="${i}" aria-label="Hapus ${escapeHtml(n)}">Ã—</button></div>`).join('')
+      ? names.map((n, i) => `<div class="spin-name-item"><span class="spin-index">${i + 1}</span><span class="spin-name">${escapeHtml(n)}</span><button class="chip-remove" data-spin-remove="${i}" aria-label="Hapus ${escapeHtml(n)}">ÃƒÆ’Ã¢â‚¬â€</button></div>`).join('')
       : '<div class="spin-empty">Belum ada nama. Tambahkan lewat kolom di atas.</div>';
     drawWheel(wheelRotation);
     const last = state.spin?.history?.[0];
@@ -4432,15 +4495,15 @@
       : t('session.mode.points', { n: session.pointsPerMatch });
     const rankLabel = rankingModeFor(session) === 'wins' ? t('setup.ranking.wins') : t('setup.ranking.points');
     $('session-meta').textContent = FORMATS[session.format].label;
-    const pairInfo = getFixedPairs(session).length ? ` â€¢ ${t('session.submeta.pairs', { n: getFixedPairs(session).length })}` : '';
-    const winnerInfo = isAmericanoFamily(session.format) ? ` â€¢ ${t('session.submeta.winnerGap', { n: winnerGapFor(session) })}` : '';
+    const pairInfo = getFixedPairs(session).length ? ` ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ ${t('session.submeta.pairs', { n: getFixedPairs(session).length })}` : '';
+    const winnerInfo = isAmericanoFamily(session.format) ? ` ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ ${t('session.submeta.winnerGap', { n: winnerGapFor(session) })}` : '';
     const isOwner = isSessionOwner(session);
     const role = isOwner
       ? t('session.submeta.host')
       : (isLinkEditor(session) ? t('session.submeta.editor') : (isCoHost(session) ? t('session.submeta.cohost') : t('session.submeta.view')));
-    const compInfo = compensationEnabledFor(session) ? '' : ` â€¢ ${t('setup.compensation.off')}`;
-    const lateInfo = lateRuleFor(session) === 'noCompFewer' ? ` â€¢ ${t('setup.lateRule.on')}` : '';
-    $('session-submeta').textContent = `${modeLabel} â€¢ ${rankLabel} â€¢ ${session.courts} ${t('session.stat.courts').toLowerCase()} â€¢ ${t('session.submeta.players', { n: session.players.length })}${pairInfo}${winnerInfo}${compInfo}${lateInfo}${role ? ` â€¢ ${role}` : ''}`;
+    const compInfo = compensationEnabledFor(session) ? '' : ` ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ ${t('setup.compensation.off')}`;
+    const lateInfo = lateRuleFor(session) === 'noCompFewer' ? ` ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ ${t('setup.lateRule.on')}` : '';
+    $('session-submeta').textContent = `${modeLabel} ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ ${rankLabel} ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ ${session.courts} ${t('session.stat.courts').toLowerCase()} ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ ${t('session.submeta.players', { n: session.players.length })}${pairInfo}${winnerInfo}${compInfo}${lateInfo}${role ? ` ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ ${role}` : ''}`;
     ['btn-archive-session', 'btn-finish-session', 'btn-edit-court-names'].forEach(id => $(id).classList.toggle('hidden', !isOwner));
     $('stat-round').textContent = String(session.rounds.length);
     $('stat-courts').textContent = String(session.courts);
@@ -4504,7 +4567,7 @@
         input1Html = `<input class="score-input tennis-game-input" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Skor game team 1" data-round="${roundIdx}" data-match="${m.id}" data-team="1" data-scoretype="tennis" value="${ten.games1}" placeholder="0">`;
         input2Html = `<input class="score-input tennis-game-input" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Skor game team 2" data-round="${roundIdx}" data-match="${m.id}" data-team="2" data-scoretype="tennis" value="${ten.games2}" placeholder="0">`;
         const hintKey = (fakeSession.tennisFormat?.type === 'bestof') ? 'score.hint.tennis.bestof' : 'score.hint.tennis.race';
-        hintHtml = `<div class="score-hint">${escapeHtml(tennisFormatLabel(fakeSession))} â€¢ ${escapeHtml(t(hintKey, { n: totalGames }))}</div>`;
+        hintHtml = `<div class="score-hint">${escapeHtml(tennisFormatLabel(fakeSession))} ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ ${escapeHtml(t(hintKey, { n: totalGames }))}</div>`;
       } else {
         input1Html = `<span class="readonly-score">${ten.games1}</span>`;
         input2Html = `<span class="readonly-score">${ten.games2}</span>`;
@@ -4545,7 +4608,7 @@
     const card = document.createElement('div');
     card.className = `match-card${canEdit ? '' : ' readonly'}`;
     const headLabel = m.bracket ? m.bracket : courtName(session, m.court);
-    const groupLabel = m.groupName ? ` â€¢ ${escapeHtml(m.groupName)}` : '';
+    const groupLabel = m.groupName ? ` ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ ${escapeHtml(m.groupName)}` : '';
     card.innerHTML = `
       <div class="match-head">
         <div class="court-name">${escapeHtml(headLabel)}${groupLabel}</div>
@@ -4619,7 +4682,7 @@
       tabs.classList.remove('hidden');
       tabs.innerHTML = session.rounds.map((r, i) => {
         const done = roundComplete(r, session);
-        return `<button class="round-tab ${i === idx ? 'active' : ''} ${done ? 'done' : ''}" data-round-idx="${i}">Ronde ${r.number}${done ? ' âœ“' : ''}</button>`;
+        return `<button class="round-tab ${i === idx ? 'active' : ''} ${done ? 'done' : ''}" data-round-idx="${i}">Ronde ${r.number}${done ? ' ÃƒÂ¢Ã…â€œÃ¢â‚¬Å“' : ''}</button>`;
       }).join('');
       allContainer.classList.remove('hidden');
       allContainer.innerHTML = '';
@@ -4791,7 +4854,7 @@
           <div class="avatar">${escapeHtml(initial)}</div>
           <div style="min-width:0">
             <div class="session-player-name">${escapeHtml(p.name)}${p.lateArrived ? ` <span class="pill sitout">${escapeHtml(t('players.lateBadge'))}</span>` : ''}</div>
-            <div class="session-player-meta">${st ? `${st.played} ${t('players.matchUnit')} â€¢ ${st.pointsFor} ${t('players.pointsUnit')}` : t('players.notPlayed')}</div>
+            <div class="session-player-meta">${st ? `${st.played} ${t('players.matchUnit')} ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ ${st.pointsFor} ${t('players.pointsUnit')}` : t('players.notPlayed')}</div>
           </div>
           <span class="pill ${p.active ? 'active' : 'sitout'}">${p.active ? t('players.active') : t('players.resting')}</span>
         </div>
@@ -5363,6 +5426,7 @@
   }
 
   function bindEvents() {
+    try {
     $('btn-lang-toggle').addEventListener('click', () => setLang(currentLang === 'id' ? 'en' : 'id'));
     const syncWarnClose = $('btn-close-sync-warning');
     if (syncWarnClose) syncWarnClose.addEventListener('click', closeSyncWarning);
@@ -5621,7 +5685,7 @@
   renderFormatNote();
   syncRankingModeUI();
   startReclubAutoRefresh();
-  window.__bs = { computeStandings, rankingGroups, compareStandings, headToHeadMiniTable };
+  window.__bs = { computeStandings, rankingGroups, compareStandings, headToHeadMiniTable, generateNextRound, partnerUnitsForRound, activeFixedPairs, getFixedPairs, parseReClubNuxt, parseReClubDom, parseReClubMarkdown, cleanReClubName, normalizeGender };
 
   // ---------- Installable app (PWA) ----------
   if ('serviceWorker' in navigator) {
@@ -5629,7 +5693,7 @@
       // Versi di URL memaksa browser mengambil sw.js baru segera setelah deploy,
       // jadi pengguna tidak tertahan di cache versi sebelumnya.
       navigator.serviceWorker
-        .register('./sw.js?v=29', { updateViaCache: 'none' })
+        .register('./sw.js?v=30', { updateViaCache: 'none' })
         .catch(err => console.warn('Service worker gagal didaftarkan:', err));
     });
   }
@@ -5649,6 +5713,13 @@
     btnInstall.classList.add('hidden');
   });
 })();
+
+
+
+
+
+
+
 
 
 
