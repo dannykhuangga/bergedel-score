@@ -529,3 +529,15 @@ body { display: flex; flex-direction: column; }
 .remember-me { display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 0.9rem; cursor: pointer; }
 .remember-me input { width: auto; margin: 0; accent-color: var(--accent); }
 .remember-hint { margin: 4px 0 0; }
+
+.balance-badge { display: inline-flex; align-items: center; padding: 6px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 700; border: 1px solid transparent; }
+.balance-badge.ok { background: rgba(126,224,129,0.14); color: var(--win); border-color: rgba(126,224,129,0.35); }
+.balance-badge.warn { background: rgba(255,205,86,0.14); color: #ffd166; border-color: rgba(255,205,86,0.4); }
+.balance-badge.bad { background: rgba(255,122,122,0.14); color: var(--danger); border-color: rgba(255,122,122,0.4); }
+.schedule-table td.num, .schedule-table th.num { text-align: center; white-space: nowrap; }
+.schedule-table tr.is-resting { opacity: 0.55; }
+.schedule-table td.num-low { color: #ffd166; font-weight: 700; }
+.schedule-table td.num-high { color: var(--danger); font-weight: 700; }
+.partner-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.partner-chip { font-size: 0.74rem; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,0.07); }
+.partner-chip.repeat { background: rgba(255,205,86,0.18); color: #ffd166; border: 1px solid rgba(255,205,86,0.45); font-weight: 700; }

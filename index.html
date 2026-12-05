@@ -8,12 +8,12 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icon-192.png?v=32">
-  <link rel="apple-touch-icon" href="icon-192.png?v=32">
+  <link rel="icon" href="icon-192.png?v=33">
+  <link rel="apple-touch-icon" href="icon-192.png?v=33">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=32">
+  <link rel="stylesheet" href="styles.css?v=33">
 </head>
 <body>
   <div class="bg-orb orb-a"></div>
@@ -21,7 +21,7 @@
   <div class="app-shell">
     <header class="topbar">
       <div class="brand">
-        <img class="brand-mark" src="icon-192.png?v=32" alt="Bergedel Score">
+        <img class="brand-mark" src="icon-192.png?v=33" alt="Bergedel Score">
         <div>
           <p class="brand-kicker" data-i18n="brand.kicker">Padel Scoring</p>
           <h1>Bergedel Score</h1>
@@ -382,6 +382,26 @@
             </div>
             <div id="co-host-list" class="pair-list"></div>
           </div>
+          <div class="sub-panel" id="schedule-stats-panel">
+            <div class="panel-head row-between wrap">
+              <div>
+                <p class="eyebrow">Pemerataan</p>
+                <h3>Statistik &amp; Pemerataan Jadwal</h3>
+                <p class="muted small">Dibaca dari semua ronde yang sudah disusun, baik yang sudah maupun belum ada skor. Partner yang berulang ditandai kuning.</p>
+              </div>
+              <span id="schedule-balance-badge" class="balance-badge"></span>
+            </div>
+            <div class="row gap wrap" style="margin:8px 0 10px; align-items:center;">
+              <button id="btn-rebuild-empty" class="btn btn-primary btn-sm hidden">Susun Ulang Ronde Kosong</button>
+              <span id="schedule-stats-note" class="muted small"></span>
+            </div>
+            <div class="table-wrap">
+              <table class="leaderboard-table schedule-table">
+                <thead><tr><th>Pemain</th><th class="num">Main</th><th class="num">Bye</th><th>Partner</th></tr></thead>
+                <tbody id="schedule-stats-body"></tbody>
+              </table>
+            </div>
+          </div>
           <div id="session-player-list" class="session-player-list"></div>
         </div>
       </section>
@@ -567,7 +587,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="app.js?v=32"></script>
+  <script src="app.js?v=33"></script>
 </body>
 </html>
 
