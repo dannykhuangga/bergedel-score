@@ -1135,6 +1135,22 @@
     return cfg;
   }
 
+  function syncAppName(cfgKey) {
+    let h = 5381;
+    for (let i = 0; i < cfgKey.length; i++) h = ((h * 33) ^ cfgKey.charCodeAt(i)) >>> 0;
+    return 'bergedel-' + h.toString(36);
+  }
+  // Bersihkan sisa key sesi dari versi lama (nama app berubah tiap reload) agar storage tidak menumpuk.
+  function cleanupLegacyAuthKeys() {
+    try {
+      [localStorage, sessionStorage].forEach((store) => {
+        Object.keys(store).forEach((k) => {
+          if (/^firebase:[^:]+:[^:]+:bergedel-\d{10,}$/.test(k)) store.removeItem(k);
+        });
+      });
+    } catch {}
+  }
+
   function initFirebaseIfConfigured() {
     const cfg = getSyncConfig();
     if (!cfg) { sync.enabled = false; sync.ready = false; syncStatus('Sync belum dikonfigurasi.'); return false; }
@@ -1153,7 +1169,18 @@
         currentUser = null; mySessions = []; myHistory = []; publicProfiles = []; sync.authUid = null; sync.autoRestoreFor = null;
       }
       if (!sync.app) {
-        sync.app = firebase.initializeApp(cfg, 'bergedel-' + Date.now());
+        cleanupLegacyAuthKeys();
+        // PENTING: nama app harus STABIL. Firebase menyimpan sesi login dengan key
+        // 'firebase:authUser:<apiKey>:<appName>'. Dulu nama app memakai Date.now() sehingga
+        // berubah di setiap reload dan sesi tersimpan tidak pernah ditemukan lagi.
+        const appName = syncAppName(cfgKey);
+        try {
+          sync.app = firebase.initializeApp(cfg, appName);
+        } catch (err) {
+          // Nama sama masih dipakai app lama yang belum selesai di-delete (ganti config cepat).
+          if (err && err.code === 'app/duplicate-app') sync.app = firebase.initializeApp(cfg, appName + '-' + Date.now());
+          else throw err;
+        }
         sync.db = sync.app.database();
         sync.cfgKey = cfgKey;
         if (typeof firebase.auth === 'function') {
