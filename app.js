@@ -201,7 +201,7 @@
       'setup.winnerGap.after1': 'Setelah jeda 1 ronde',
       'setup.winnerGap.after2': 'Setelah jeda 2 ronde',
       'setup.winnerGap.after3': 'Setelah jeda 3 ronde',
-      'setup.winnerGap.help': 'Pemenang court 1 & 2 saling tukar partner. 0 = ronde N+1, 1 = ronde N+2.',
+      'setup.winnerGap.help': 'Pemenang court 1 & 2 saling tukar partner. 0 = ronde N+1, 1 = ronde N+2. Hanya berlaku saat ronde dibuat/disusun ulang setelah skor terisi (Tambah Ronde, tambah/istirahatkan pemain, dll). Jadwal yang sudah ada tidak berubah saat skor diinput.',
       'setup.mexicanoPairing': 'Pairing Mexicano / Mixicano',
       'setup.mexicanoPairing.smart': 'Smart (1&4, 2&3, etc)',
       'setup.mexicanoPairing.competitive': 'Competitive (1&3, 2&4, etc)',
@@ -515,7 +515,7 @@
       'setup.winnerGap.after1': 'After 1 round gap',
       'setup.winnerGap.after2': 'After 2 round gap',
       'setup.winnerGap.after3': 'After 3 round gap',
-      'setup.winnerGap.help': 'Winners of courts 1 & 2 swap partners. 0 = round N+1, 1 = round N+2.',
+      'setup.winnerGap.help': 'Winners of courts 1 & 2 swap partners. 0 = round N+1, 1 = round N+2. Only applies when rounds are created/rebuilt after scores exist (Add Round, add/rest player, etc). Existing rounds never change when scores are entered.',
       'setup.mexicanoPairing': 'Mexicano / Mixicano pairing',
       'setup.mexicanoPairing.smart': 'Smart (1&4, 2&3, etc)',
       'setup.mexicanoPairing.competitive': 'Competitive (1&3, 2&4, etc)',
@@ -854,7 +854,7 @@
     }
   }
 
-  function saveState() {
+  function saveState(opts) {
     if (state.session && !state.session.sharedId && currentUser) {
       state.session.sharedId = 'me_' + currentUser.uid.slice(0, 6) + '_' + uid();
     }
@@ -877,7 +877,7 @@
       sync.sessionId = state.session.sharedId;
       subscribeSession(state.session.sharedId);
     }
-    pushSession();
+    pushSession(opts);
     pushPersonal();
   }
 
@@ -1291,7 +1291,22 @@
     if (location.hash !== newHash) history.replaceState(null, '', newHash);
   }
 
-  function pushSession() {
+  // Path Firebase untuk MENYIMPAN SKOR SATU MATCH saja (tanpa menyentuh ronde lain).
+  function scorePatchUpdates(session, patch) {
+    const round = session?.rounds?.[patch?.roundIdx];
+    if (!round) return null;
+    const mIdx = (round.matches || []).findIndex(m => m.id === patch.matchId);
+    if (mIdx < 0) return null;
+    const m = round.matches[mIdx];
+    const base = `session/rounds/${patch.roundIdx}/matches/${mIdx}`;
+    const updates = {};
+    updates[base + '/score1'] = m.score1 ?? '';
+    updates[base + '/score2'] = m.score2 ?? '';
+    if (m.tennis) updates[base + '/tennis'] = m.tennis;
+    return updates;
+  }
+
+  function pushSession(opts) {
     if (!sync.enabled || !sync.ready || !sync.sessionId || sync.applyingRemote) return Promise.resolve();
     if (!state.session || !canEditSession(state.session)) return Promise.resolve();
     try {
@@ -1300,6 +1315,24 @@
       const pushToken = uid();
       sync.selfTokens.add(pushToken);
       if (sync.selfTokens.size > 60) sync.selfTokens.delete(sync.selfTokens.values().next().value);
+      // Simpan skor: tulis hanya field skor match yang berubah (host maupun editor link).
+      // Struktur ronde lain tidak ditulis ulang. Kalau sesi belum pernah ada di server,
+      // jatuh ke penulisan penuh di bawah.
+      const patch = opts && opts.scorePatch;
+      if (patch && sync.remoteSeeded) {
+        const updates = scorePatchUpdates(state.session, patch);
+        if (updates) {
+          updates.updatedAt = Date.now();
+          updates.pushToken = pushToken;
+          return sync.db.ref('sessions/' + sync.sessionId).update(updates).catch(e => {
+            console.error(e);
+            if (e?.code === 'PERMISSION_DENIED' && !sync.editRulesWarned) {
+              sync.editRulesWarned = true;
+              toast(t('share.editRules'));
+            }
+          });
+        }
+      }
       // Editor lewat link hanya boleh menulis ronde & metadata push. Field
       // struktural seperti court/pemain/host tetap dilindungi Firebase Rules.
       if (isLinkEditor(state.session)) {
@@ -1320,7 +1353,7 @@
         spin: state.spin,
         updatedAt: Date.now(),
         pushToken
-      }).catch(e => console.error(e));
+      }).then(() => { sync.remoteSeeded = true; }).catch(e => console.error(e));
     } catch (e) {
       console.error(e);
       return Promise.resolve();
@@ -1331,6 +1364,7 @@
     if (!initFirebaseIfConfigured()) return;
     if (sync.ref) { sync.ref.off(); sync.ref = null; }
     sync.sessionId = id;
+    sync.remoteSeeded = false;
     sync.ref = sync.db.ref('sessions/' + id);
     syncStatus('Menghubungkan sesi bersama...');
     sync.ref.on('value', (snap) => {
@@ -1340,6 +1374,7 @@
         if (state.session && state.session.sharedId === id && canEditSession(state.session)) pushSession();
         return;
       }
+      sync.remoteSeeded = true;
       // Pertandingan sudah di-Selesai dari perangkat lain: jangan aktifkan lagi.
       if (val.session.finishedAt) {
         if (!sync.applyingRemote) {
@@ -5232,10 +5267,10 @@
     } else {
       match.score2 = val; match.score1 = target - val;
     }
-    const rebuilt = maybeRebuildWinnerRounds(session, roundIdx);
-    saveState();
-    if (rebuilt) renderMatches(session);
-    else updateScoreUI(session, roundIdx, matchId, isTennis);
+    // Jadwal ronde TIDAK disentuh saat skor berubah. Hanya skor match ini yang disimpan
+    // (lokal + Firebase), lalu skor dan leaderboard diperbarui.
+    saveState({ scorePatch: { roundIdx, matchId } });
+    updateScoreUI(session, roundIdx, matchId, isTennis);
     renderLeaderboard(session);
   }
 
@@ -5341,8 +5376,7 @@
     } else if (action === 'reset-match') {
       match.tennis = { games1: 0, games2: 0, p1: 0, p2: 0 };
     }
-    maybeRebuildWinnerRounds(session, roundIdx);
-    saveState();
+    saveState({ scorePatch: { roundIdx, matchId } });
     renderMatches(session);
     renderLeaderboard(session);
   }
@@ -5506,16 +5540,12 @@
     });
   }
 
-  // Americano dibuat random di awal. Saat ada pemain diistirahatkan di tengah,
-  // ronde berikutnya yang masih kosong disusun ulang agar pemain aktif tetap
-  // terbagi merata (mengutamakan yang paling sedikit main) tanpa mengubah
-  // ronde yang sudah diisi skornya.
-  function maybeRebuildWinnerRounds(session, roundIdx) {
-    if (!session || !isAmericanoFamily(session.format) || usesTeams(session)) return 0;
-    const round = session.rounds[roundIdx];
-    if (!round || !roundComplete(round, session)) return 0;
-    return rebuildFutureRounds(session, roundIdx);
-  }
+  // CATATAN: jadwal Americano dibuat penuh saat sesi dimulai dan TETAP (locked).
+  // Input/edit/hapus skor tidak boleh menyusun ulang ronde mana pun. Ronde kosong
+  // hanya disusun ulang lewat aksi eksplisit host: tambah pemain, istirahatkan /
+  // aktifkan pemain, ubah court, ubah Fixed Partner, Tambah Ronde, atau tombol
+  // "Susun Ulang Ronde Kosong". Pasangan winner (jeda partner) ikut dipakai pada
+  // penyusunan eksplisit tersebut bila ronde sumbernya sudah selesai.
 
   // Susun ulang ronde mulai startIdx. Dipakai untuk pemain istirahat, perubahan
   // pasangan/court, dan saat pemain ditambah/dihapus: ronde berskor tidak
@@ -5633,7 +5663,6 @@
         // Isi skor acak ronde ini lalu susun ulang ronde berikutnya (memakai pasangan winner).
         const rd = session.rounds[session.rounds.length - 1];
         rd.matches.forEach(m => { const a = Math.floor(Math.random() * 22); m.score1 = String(a); m.score2 = String(21 - a); });
-        if (i < rounds - 1 && isAmericanoFamily(format)) maybeRebuildWinnerRounds(session, session.rounds.length - 1);
       }
     }
     const stats = computeScheduleStats(session);
@@ -6100,7 +6129,7 @@
   syncRankingModeUI();
   startReclubAutoRefresh();
   window.__bs = { computeStandings, rankingGroups, compareStandings, headToHeadMiniTable, generateNextRound, partnerUnitsForRound, activeFixedPairs, getFixedPairs, parseReClubNuxt, parseReClubDom, parseReClubMarkdown, cleanReClubName, normalizeGender };
-  Object.assign(window.__bs, { computeScheduleStats, simulateSchedule, rebuildUnscoredRounds });
+  Object.assign(window.__bs, { computeScheduleStats, simulateSchedule, rebuildUnscoredRounds, scorePatchUpdates });
 
   // ---------- Installable app (PWA) ----------
   if ('serviceWorker' in navigator) {
