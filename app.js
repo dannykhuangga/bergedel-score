@@ -3140,9 +3140,23 @@
     if (!Array.isArray(session.teams)) session.teams = [];
     if (session.teams.length) return session.teams;
     const players = session.players || [];
+    const byId = new Map(players.map(p => [p.id, p]));
     const teams = [];
-    for (let i = 0; i < players.length; i += 2) {
-      const p1 = players[i], p2 = players[i + 1];
+    const used = new Set();
+    // Pasangan tetap (Fixed Partner) SELALU jadi satu tim. Sisa pemain baru
+    // dipasangkan berurutan. Dulu semua pemain dipasangkan berurutan sehingga
+    // pasangan tetap yang tidak bersebelahan di daftar terpisah.
+    for (const pair of getFixedPairs(session)) {
+      const ids = pair?.playerIds;
+      if (!Array.isArray(ids) || ids.length !== 2 || ids[0] === ids[1]) continue;
+      const p1 = byId.get(ids[0]), p2 = byId.get(ids[1]);
+      if (!p1 || !p2 || used.has(p1.id) || used.has(p2.id)) continue;
+      used.add(p1.id); used.add(p2.id);
+      teams.push({ id: uid(), name: `${p1.name} / ${p2.name}`, playerIds: [p1.id, p2.id], club: '', active: true });
+    }
+    const rest = players.filter(p => !used.has(p.id));
+    for (let i = 0; i < rest.length; i += 2) {
+      const p1 = rest[i], p2 = rest[i + 1];
       if (!p1 || !p2) break;
       teams.push({ id: uid(), name: `${p1.name} / ${p2.name}`, playerIds: [p1.id, p2.id], club: '', active: true });
     }
@@ -5429,6 +5443,10 @@
       toast('Pemain sudah masuk pasangan lain.');
       return;
     }
+    if (usesTeams(session)) {
+      toast('Format tim: pasangan ditentukan saat setup dan tim sudah terbentuk. Buat sesi baru untuk mengubah pasangan.');
+      return;
+    }
     session.fixedPairs = getFixedPairs(session);
     session.fixedPairs.push({ id: uid(), playerIds: [a, b] });
     const currentIdx = Math.max(0, Math.min(state.ui.viewingRound, session.rounds.length - 1));
@@ -5440,6 +5458,10 @@
   function removeSessionPair(id) {
     const session = getSession();
     if (!session || !requireOwner()) return;
+    if (usesTeams(session)) {
+      toast('Format tim: tim sudah terbentuk saat sesi dimulai dan tidak bisa diubah di tengah sesi.');
+      return;
+    }
     session.fixedPairs = getFixedPairs(session).filter(p => p.id !== id);
     const currentIdx = Math.max(0, Math.min(state.ui.viewingRound, session.rounds.length - 1));
     const rebuilt = rebuildUpcomingRounds(session, currentIdx);
