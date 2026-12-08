@@ -541,3 +541,11 @@ body { display: flex; flex-direction: column; }
 .partner-chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .partner-chip { font-size: 0.74rem; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,0.07); }
 .partner-chip.repeat { background: rgba(255,205,86,0.18); color: #ffd166; border: 1px solid rgba(255,205,86,0.45); font-weight: 700; }
+
+.stage-scoring-list { display: grid; gap: 10px; margin-top: 14px; }
+.stage-row { padding: 12px; border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; background: rgba(255,255,255,0.03); }
+.stage-row-title { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.stage-row-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.stage-row-controls select, .stage-row-controls input { min-width: 0; }
+.stage-row-controls .ss-points, .stage-row-controls .ss-ttarget { width: 76px; }
+.ss-points-wrap, .ss-tennis-wrap { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; }
