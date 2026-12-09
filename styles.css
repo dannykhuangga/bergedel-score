@@ -549,3 +549,6 @@ body { display: flex; flex-direction: column; }
 .stage-row-controls select, .stage-row-controls input { min-width: 0; }
 .stage-row-controls .ss-points, .stage-row-controls .ss-ttarget { width: 76px; }
 .ss-points-wrap, .ss-tennis-wrap { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; }
+
+#btn-keep-awake.is-on { border-color: rgba(126,224,129,0.45); color: var(--win); }
+#btn-keep-awake:disabled { opacity: 0.5; cursor: not-allowed; }

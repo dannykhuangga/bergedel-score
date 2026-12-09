@@ -4853,9 +4853,107 @@
   }
 
   // ---------- Rendering ----------
+  // ---------- Layar Tetap Nyala (Screen Wake Lock) ----------
+  // Aktif otomatis selama sesi pertandingan dibuka (default ON, bisa dimatikan lewat tombol
+  // "Layar Nyala"). Semua pemanggilan API dibungkus try/catch: browser lama, Low Power
+  // Mode, atau izin ditolak tidak boleh menimbulkan error maupun mengganggu input skor.
+  const wakeLockManager = (() => {
+    const KEY = 'bergedel-keep-awake';
+    let sentinel = null;      // objek WakeLockSentinel aktif
+    let wanted = false;       // sedang berada di dalam sesi?
+    let requesting = false;
+    let gestureArmed = false;
+    const supported = () => {
+      try { return typeof navigator !== 'undefined' && 'wakeLock' in navigator && typeof navigator.wakeLock?.request === 'function'; }
+      catch { return false; }
+    };
+    const loadPref = () => { try { const v = localStorage.getItem(KEY); return v === null ? true : v === '1'; } catch { return true; } };
+    let pref = loadPref();
+
+    function updateUI() {
+      const btn = document.getElementById('btn-keep-awake');
+      if (!btn) return;
+      if (!supported()) {
+        btn.textContent = 'Layar Nyala: -';
+        btn.disabled = true;
+        btn.title = 'Browser ini tidak mendukung fitur layar tetap nyala';
+        btn.classList.remove('is-on');
+        btn.setAttribute('aria-pressed', 'false');
+        return;
+      }
+      btn.disabled = false;
+      btn.textContent = `Layar Nyala: ${pref ? 'ON' : 'OFF'}`;
+      btn.classList.toggle('is-on', pref);
+      btn.setAttribute('aria-pressed', pref ? 'true' : 'false');
+      btn.title = pref
+        ? (sentinel ? 'Layar tidak akan mati selama sesi dibuka' : 'Aktif, menunggu izin browser (mode hemat baterai bisa menahannya)')
+        : 'Layar mengikuti pengaturan perangkat';
+    }
+
+    // Beberapa browser (mis. Safari) hanya mengizinkan wake lock setelah ada sentuhan pengguna.
+    function armGestureRetry() {
+      if (gestureArmed) return;
+      gestureArmed = true;
+      const retry = () => {
+        gestureArmed = false;
+        ['pointerdown', 'touchend', 'keydown'].forEach(ev => document.removeEventListener(ev, retry, true));
+        acquire();
+      };
+      ['pointerdown', 'touchend', 'keydown'].forEach(ev => document.addEventListener(ev, retry, true));
+    }
+
+    async function acquire() {
+      if (!supported() || !wanted || !pref || sentinel || requesting) return;
+      if (document.visibilityState !== 'visible') return;
+      requesting = true;
+      try {
+        const lock = await navigator.wakeLock.request('screen');
+        if (!(wanted && pref)) { try { await lock.release(); } catch {} return; }
+        sentinel = lock;
+        lock.addEventListener('release', () => { if (sentinel === lock) sentinel = null; updateUI(); });
+      } catch (e) {
+        armGestureRetry();
+      } finally {
+        requesting = false;
+        updateUI();
+      }
+    }
+
+    async function release() {
+      const lock = sentinel;
+      sentinel = null;
+      if (lock) { try { await lock.release(); } catch {} }
+      updateUI();
+    }
+
+    return {
+      // Dipanggil dari render(): inSession = true kalau tampilan sesi sedang terbuka.
+      sync(inSession) {
+        wanted = !!inSession;
+        if (wanted && pref) acquire(); else release();
+        updateUI();
+      },
+      toggle() {
+        pref = !pref;
+        try { localStorage.setItem(KEY, pref ? '1' : '0'); } catch {}
+        if (wanted && pref) acquire(); else release();
+        updateUI();
+      },
+      reacquire() { acquire(); },
+      isActive: () => !!sentinel,
+      isSupported: supported
+    };
+  })();
+  // Wake lock otomatis dilepas browser saat tab disembunyikan; minta ulang saat kembali.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') wakeLockManager.reacquire();
+  });
+  window.addEventListener('pageshow', () => wakeLockManager.reacquire());
+
   function render() {
     const session = getSession();
     const spinOpen = !!state.ui?.spinOpen;
+    wakeLockManager.sync(!!session && !spinOpen);
     $('view-spin').classList.toggle('hidden', !spinOpen);
     if (spinOpen) {
       $('view-setup').classList.add('hidden');
@@ -6230,6 +6328,7 @@
     $('btn-next-round').addEventListener('click', nextRound);
     $('btn-prev-round').addEventListener('click', prevRound);
     $('btn-last-round')?.addEventListener('click', lastRound);
+    $('btn-keep-awake')?.addEventListener('click', () => wakeLockManager.toggle());
     $('btn-stage-scoring')?.addEventListener('click', openStageScoring);
     $('btn-save-stage-scoring')?.addEventListener('click', saveStageScoring);
     $('btn-close-stage-scoring')?.addEventListener('click', () => $('stage-scoring-modal').classList.add('hidden'));
@@ -6405,7 +6504,7 @@
   syncRankingModeUI();
   startReclubAutoRefresh();
   window.__bs = { computeStandings, rankingGroups, compareStandings, headToHeadMiniTable, generateNextRound, partnerUnitsForRound, activeFixedPairs, getFixedPairs, parseReClubNuxt, parseReClubDom, parseReClubMarkdown, cleanReClubName, normalizeGender };
-  Object.assign(window.__bs, { computeScheduleStats, simulateSchedule, rebuildUnscoredRounds, scorePatchUpdates, koStageKeys, koStageKey, koStageName, applyStageScoring, roundScoring, bracketChampionName });
+  Object.assign(window.__bs, { computeScheduleStats, simulateSchedule, rebuildUnscoredRounds, scorePatchUpdates, koStageKeys, koStageKey, koStageName, applyStageScoring, roundScoring, bracketChampionName, wakeLockManager });
 
   // ---------- Installable app (PWA) ----------
   if ('serviceWorker' in navigator) {
