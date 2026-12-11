@@ -552,3 +552,51 @@ body { display: flex; flex-direction: column; }
 
 #btn-keep-awake.is-on { border-color: rgba(126,224,129,0.45); color: var(--win); }
 #btn-keep-awake:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ---------- v39: pool manual, klasemen per pool, bracket Upper/Lower ---------- */
+.pair-pool-select {
+  padding: 4px 8px; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
+  background: rgba(0,0,0,0.25); color: var(--text); border: 1px solid rgba(215,255,63,0.3);
+}
+.seed-tag {
+  display: inline-block; padding: 1px 6px; margin-left: 2px; border-radius: 6px; font-size: 0.72rem; font-weight: 700;
+  background: rgba(122,167,255,0.18); color: #b9cdff; vertical-align: middle; letter-spacing: 0.02em;
+}
+.player-cell .seed-tag { margin-left: 0; margin-right: 4px; }
+.leaderboard-table tr.pool-head-row td {
+  padding: 8px 10px; font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em;
+  color: var(--accent); background: rgba(215,255,63,0.07); border-top: 4px solid var(--accent); border-bottom: 1px solid rgba(215,255,63,0.25);
+}
+.leaderboard-table tr.pool-head-row.first td { border-top-width: 2px; }
+.leaderboard-table tr.pool-row.qualify td:first-child { box-shadow: inset 3px 0 0 var(--win); }
+.app-version { opacity: 0.7; }
+
+.ko-section-head {
+  grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center;
+  padding: 8px 12px; border-radius: 10px; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
+  background: rgba(215,255,63,0.08); color: var(--accent); border-left: 4px solid var(--accent);
+}
+.ko-section-head.ko-lower { background: rgba(255,143,163,0.1); color: #ffb3c1; border-left-color: #ff8fa3; }
+.ko-section-head.ko-grand { background: rgba(246,199,107,0.12); color: #f6c76b; border-left-color: #f6c76b; }
+.match-card.ko-upper { border-top: 3px solid rgba(215,255,63,0.55); }
+.match-card.ko-lower { border-top: 3px solid rgba(255,143,163,0.6); }
+.match-card.ko-grand { border-top: 3px solid rgba(246,199,107,0.75); }
+
+.bracket-overview {
+  margin-top: 18px; padding: 16px; border-radius: 16px; background: rgba(0,0,0,0.14); border: 1px solid rgba(255,255,255,0.06);
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px;
+}
+.bracket-overview-head, .bracket-champion { grid-column: 1 / -1; }
+.bracket-overview-head h4 { margin: 2px 0 0; }
+.bracket-col { display: flex; flex-direction: column; gap: 8px; }
+.bracket-match { padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); }
+.bracket-match.done { opacity: 0.85; }
+.bracket-match-head { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; font-size: 0.85rem; flex-wrap: wrap; }
+.bracket-team { font-size: 0.88rem; padding: 2px 0; }
+.bracket-team.win { color: var(--win); font-weight: 700; }
+.bracket-champion { padding: 10px 12px; border-radius: 10px; background: rgba(246,199,107,0.12); color: #f6c76b; }
+@media (max-width: 640px) {
+  .bracket-overview { grid-template-columns: 1fr; padding: 12px; }
+  .seed-tag { font-size: 0.66rem; padding: 0 4px; }
+}
+.team-names .seed-tag { display: inline-block; width: auto; margin-left: 4px; }
