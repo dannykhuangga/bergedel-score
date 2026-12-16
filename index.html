@@ -8,12 +8,12 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icon-192.png?v=39">
-  <link rel="apple-touch-icon" href="icon-192.png?v=39">
+  <link rel="icon" href="icon-192.png?v=40">
+  <link rel="apple-touch-icon" href="icon-192.png?v=40">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=39">
+  <link rel="stylesheet" href="styles.css?v=40">
 </head>
 <body>
   <div class="bg-orb orb-a"></div>
@@ -21,7 +21,7 @@
   <div class="app-shell">
     <header class="topbar">
       <div class="brand">
-        <img class="brand-mark" src="icon-192.png?v=39" alt="Bergedel Score">
+        <img class="brand-mark" src="icon-192.png?v=40" alt="Bergedel Score">
         <div>
           <p class="brand-kicker" data-i18n="brand.kicker">Padel Scoring</p>
           <h1>Bergedel Score</h1>
@@ -169,6 +169,15 @@
                   <option value="double" data-i18n="setup.bracket.double">Double Elimination</option>
                 </select>
                 <span class="field-help" id="bracket-type-help" data-i18n="setup.bracket.help">Single: kalah langsung keluar. Double: kalah turun ke lower bracket.</span>
+              </label>
+
+              <label class="field hidden" id="field-third-place">
+                <span>Perebutan Juara 3</span>
+                <select id="session-third-place">
+                  <option value="on">Ya</option>
+                  <option value="off">Tidak</option>
+                </select>
+                <span class="field-help">Single Elimination: dua tim yang kalah di semifinal bertanding memperebutkan juara 3 (dimainkan bersamaan dengan final). Double Elimination: juara 3 otomatis tim yang kalah di Lower Final.</span>
               </label>
 
               <label class="field hidden" id="field-group-count">
@@ -452,7 +461,7 @@
   <footer class="site-footer">
     <div class="site-footer-inner">
       <p><span data-i18n="footer.feedback">Kritik &amp; saran:</span> <a href="mailto:dannykhuangga@gmail.com?subject=Bergedel%20Score" data-i18n-aria="footer.emailAria">dannykhuangga@gmail.com</a></p>
-      <p class="app-version muted small" id="app-version">Bergedel Score v39</p>
+      <p class="app-version muted small" id="app-version">Bergedel Score v40</p>
       <p><a class="footer-support" href="https://saweria.co/doktergigigamer" target="_blank" rel="noopener noreferrer" data-i18n="footer.support" data-i18n-aria="footer.supportAria">Dukung Bergedel Score di Saweria</a></p>
     </div>
   </footer>
@@ -610,7 +619,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="app.js?v=39"></script>
+  <script src="app.js?v=40"></script>
 </body>
 </html>
 

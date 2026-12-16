@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'v39';
+  const APP_VERSION = 'v40';
   const STORAGE_KEY = 'bergedel-score-v1';
   const DRAFT_SCOPE_VERSION = 2;
   const SYNC_CONFIG_KEY = 'bergedel-score-firebase-config';
@@ -2490,6 +2490,7 @@
     $('field-winner-gap').classList.toggle('hidden', !(fmt === 'americano' || fmt === 'mixamericano'));
     $('field-mexicano-pairing').classList.toggle('hidden', !isMexicanoFamily(fmt));
     const bracket = $('field-bracket-type'); if (bracket) bracket.classList.toggle('hidden', !isBracketFamily(fmt));
+    const third = $('field-third-place'); if (third) third.classList.toggle('hidden', !isBracketFamily(fmt));
     const gcount = $('field-group-count'); if (gcount) gcount.classList.toggle('hidden', fmt !== 'group-stage-ko');
     const gadv = $('field-group-advance'); if (gadv) gadv.classList.toggle('hidden', fmt !== 'group-stage-ko');
     const rsc = $('field-round-scoring'); if (rsc) rsc.classList.toggle('hidden', !(fmt === 'knockout' || fmt === 'group-stage-ko'));
@@ -3263,6 +3264,7 @@
     const winnerGap = Math.max(0, Math.min(3, parseInt($('session-winner-gap').value, 10) || 0));
     const courtNames = readCourtNameInputs($('setup-court-names'));
     const bracketType = $('session-bracket-type')?.value === 'double' ? 'double' : 'single';
+    const thirdPlace = $('session-third-place')?.value !== 'off';
     const groupCount = Math.max(1, Math.min(16, parseInt($('session-group-count')?.value, 10) || 2));
     const groupAdvance = Math.max(1, Math.min(8, parseInt($('session-group-advance')?.value, 10) || 2));
     const names = getSetupPlayers();
@@ -3321,6 +3323,7 @@
       winnerGap: isAmericanoFamily(format) ? winnerGap : 0,
       plannedRounds: (isAmericanoFamily(format) || isKothFamily(format) || format === 'club-custom') ? roundsCount : null,
       bracketType: isBracketFamily(format) ? bracketType : null,
+      thirdPlace: isBracketFamily(format) ? thirdPlace : false,
       stageScoring: {},
       groupRounds: format === 'group-stage-ko' ? roundsCount : null,
       groupCount: format === 'group-stage-ko' ? groupCount : null,
@@ -3345,7 +3348,10 @@
     // Nama yang dipakai di sesi ini sudah menjadi session.players. Draft setup
     // (termasuk link ReClub) tidak boleh terbawa ke pertandingan berikutnya.
     resetSetupDraft();
-    const initialRounds = (isAmericanoFamily(format) || isKothFamily(format) || format === 'group-stage-ko' || format === 'club-custom') ? roundsCount : 1;
+    // King of the Hill bergantung hasil ronde sebelumnya (naik/turun court), jadi
+    // seperti Mexicano hanya ronde pertama yang dibuat di awal. Dulu semua ronde
+    // dibuat sekaligus sebelum ada skor, sehingga pemain tidak pernah pindah court.
+    const initialRounds = (isAmericanoFamily(format) || format === 'group-stage-ko' || format === 'club-custom') ? roundsCount : 1;
     for (let i = 0; i < initialRounds; i++) {
       if (!generateNextRound(session, { silent: true, keepView: true })) break;
     }
@@ -3665,7 +3671,8 @@
       if (!matches.length) {
         if (!opts.silent) {
           const champ = bracketChampionName(session);
-          toast(champ ? `Knockout selesai. Juara: ${champ}` : 'Tidak ada match yang bisa dibuat. Isi skor semua match di babak ini dulu.');
+          const podium = bracketPodiumText(session);
+          toast(podium ? `Knockout selesai. ${podium}` : (champ ? `Knockout selesai. Juara: ${champ}` : 'Tidak ada match yang bisa dibuat. Isi skor semua match di babak ini dulu.'));
         }
         return false;
       }
@@ -4075,8 +4082,26 @@
     }));
     const upperFinal = b.main[k - 1]?.[0] || null;
     b.champion = null;
+    b.podium = null;
     if (b.type !== 'double') {
+      // Perebutan juara 3 (Single Elimination): dua tim yang kalah di semifinal.
+      // Dibuat saat dibutuhkan dari pengaturan sesi, jadi bracket lama tetap valid.
+      if (session.thirdPlace && k >= 2 && !b.thirdPlace) b.thirdPlace = { id: uid(), aSet: false, bSet: false, done: false };
+      if (!session.thirdPlace && b.thirdPlace && !created.has(b.thirdPlace.id)) b.thirdPlace = null;
+      if (b.thirdPlace) {
+        const semis = b.main[k - 2] || [];
+        setSlot(b.thirdPlace, 'a', semis[0], 'loser');
+        setSlot(b.thirdPlace, 'b', semis[1], 'loser');
+        finish(b.thirdPlace);
+      }
       b.champion = upperFinal?.done ? (upperFinal.winner || null) : null;
+      if (b.champion) {
+        b.podium = {
+          first: b.champion,
+          second: upperFinal.loser || null,
+          third: b.thirdPlace ? (b.thirdPlace.done ? (b.thirdPlace.winner || null) : undefined) : null
+        };
+      }
       return { b, res, created };
     }
     const lowerChampSrc = b.lower.length
@@ -4094,9 +4119,16 @@
       gr.aSet = true; gr.bSet = true; gr.a = gf.a; gr.b = gf.b;
       finish(gr);
       b.champion = gr.done ? gr.winner : null;
+      if (b.champion) b.podium = { first: b.champion, second: gr.loser || null };
     } else {
       if (b.grandFinalReset && !created.has(b.grandFinalReset.id)) b.grandFinalReset = null;
       b.champion = gf.done ? (gf.winner || null) : null;
+      if (b.champion) b.podium = { first: b.champion, second: gf.loser || null };
+    }
+    // Double Elimination: juara 3 = tim yang kalah di Lower Final.
+    if (b.podium) {
+      const lowerFinal = b.lower.length ? b.lower[b.lower.length - 1][0] : null;
+      b.podium.third = lowerFinal?.done ? (lowerFinal.loser || null) : null;
     }
     return { b, res, created };
   }
@@ -4117,6 +4149,7 @@
   }
   function bracketMatchLabel(b, path, ri, j) {
     if (path === 'grand') return ri === 1 ? 'Grand Final Reset' : 'Grand Final';
+    if (path === 'third') return 'Perebutan Juara 3';
     if (path === 'upper') {
       const name = bracketUpperRoundName(b, ri);
       const count = b.main[ri].length;
@@ -4133,6 +4166,7 @@
     const out = [];
     b.main.forEach((round, r) => round.forEach((bm, j) => out.push({ bm, path: 'upper', ri: r, j, wave: r, stageStr: `Main R${r + 1}`, label: bracketMatchLabel(b, 'upper', r, j) })));
     b.lower.forEach((round, i) => round.forEach((bm, j) => out.push({ bm, path: 'lower', ri: i, j, wave: i + 1, stageStr: `Lower R${i + 1}`, label: bracketMatchLabel(b, 'lower', i, j) })));
+    if (b.thirdPlace) out.push({ bm: b.thirdPlace, path: 'third', ri: 0, j: 0, wave: b.main.length - 1, stageStr: 'Third Place', label: 'Perebutan Juara 3' });
     const gfWave = Math.max(b.main.length, b.lower.length + 1);
     if (b.grandFinal) out.push({ bm: b.grandFinal, path: 'grand', ri: 0, j: 0, wave: gfWave, stageStr: 'Grand Final', label: 'Grand Final' });
     if (b.grandFinalReset) out.push({ bm: b.grandFinalReset, path: 'grand', ri: 1, j: 0, wave: gfWave + 1, stageStr: 'Grand Final Reset', label: 'Grand Final Reset' });
@@ -4141,10 +4175,14 @@
   function advanceBracketV2(session) {
     const { b, created } = recomputeBracketV2(session);
     const courtLimit = Math.max(1, Number(session.courts) || 1);
+    const pathRank = { third: -1, upper: 0, lower: 1, grand: 2 };
+    // Prioritas: perebutan juara 3 dimainkan sebelum / bersamaan dengan final.
     const ready = bracketV2Entries(b)
       .filter(e => e.bm.aSet && e.bm.bSet && e.bm.a && e.bm.b && !e.bm.done && !created.has(e.bm.id))
-      .sort((x, y) => (x.wave - y.wave) || ((x.path === 'upper' ? 0 : x.path === 'lower' ? 1 : 2) - (y.path === 'upper' ? 0 : y.path === 'lower' ? 1 : 2)) || (x.ri - y.ri) || (x.j - y.j))
-      .slice(0, courtLimit); // sisa match muncul di wave berikutnya
+      .sort((x, y) => (x.wave - y.wave) || (pathRank[x.path] - pathRank[y.path]) || (x.ri - y.ri) || (x.j - y.j))
+      .slice(0, courtLimit) // sisa match muncul di wave berikutnya
+      // Urutan court: final/upper di court awal, juara 3 sesudahnya.
+      .sort((x, y) => ((x.path === 'third' ? 0.5 : pathRank[x.path]) - (y.path === 'third' ? 0.5 : pathRank[y.path])) || (x.ri - y.ri) || (x.j - y.j));
     if (!ready.length) return { matches: [], sitOutIds: [] };
     b.stage = ready[0].stageStr;
     const matches = ready.map((e, i) => ({
@@ -4166,6 +4204,17 @@
     return advanceKnockout(session);
   }
 
+  function bracketPodiumText(session) {
+    const b = session.bracket;
+    if (!b || b.v !== 2) return '';
+    const pod = recomputeBracketV2(session).b.podium;
+    if (!pod || !pod.first) return '';
+    const nm = id => (session.teams || []).find(t => t.id === id)?.name || '';
+    const parts = [`🥇 ${nm(pod.first)}`];
+    if (pod.second) parts.push(`🥈 ${nm(pod.second)}`);
+    if (pod.third) parts.push(`🥉 ${nm(pod.third)}`);
+    return parts.join(' • ');
+  }
   function bracketChampionName(session) {
     const b = session.bracket;
     if (b && b.v === 2) {
@@ -4987,6 +5036,7 @@
         all.forEach(pid => { if (!courtResult.has(pid)) courtResult.set(pid, ci); });
       });
 
+      let kothTotals = null;
       for (let ci = 0; ci < prev.matches.length; ci++) {
         const m = prev.matches[ci];
         const idsM = matchTeamIds(m);
@@ -4996,8 +5046,16 @@
         }
         const { s1, s2 } = matchScores(m, session, prev);
         let winners, losers;
-        if (s1 === s2) { winners = idsM.t1; losers = idsM.t2; } // draw: keep split stable
-        else if (s1 > s2) { winners = idsM.t1; losers = idsM.t2; }
+        let t1Up = s1 > s2;
+        if (s1 === s2) {
+          // Seri: tetap harus ada satu tim naik & satu turun supaya tiap court tetap
+          // berisi 4 pemain. Tim dengan total poin sesi lebih tinggi yang naik
+          // (dulu selalu tim 1). Kalau masih sama, tim 1.
+          if (!kothTotals) kothTotals = new Map(computeStandings(session).map(st => [st.id, st.pointsFor]));
+          const sum = ids => ids.reduce((acc, id) => acc + (kothTotals.get(id) || 0), 0);
+          t1Up = sum(idsM.t1) >= sum(idsM.t2);
+        }
+        if (t1Up) { winners = idsM.t1; losers = idsM.t2; }
         else { winners = idsM.t2; losers = idsM.t1; }
         const up = Math.max(0, ci - 1);
         const down = Math.min(courtCount - 1, ci + 1);
@@ -5547,6 +5605,7 @@
     const sections = [
       ['upper', b.type === 'double' ? 'Upper Bracket' : 'Bracket'],
       ['lower', 'Lower Bracket'],
+      ['third', 'Perebutan Juara 3'],
       ['grand', 'Grand Final']
     ];
     let html = `<div class="bracket-overview-head"><p class="eyebrow">Bagan Knockout</p><h4>${b.type === 'double' ? 'Double Elimination' : 'Single Elimination'} • ${b.teamCount || b.seeds?.length || ''} tim</h4></div>`;
@@ -5580,8 +5639,11 @@
       }
       html += '</div>';
     }
-    const champ = b.champion ? entityName(session, b.champion) : '';
-    if (champ) html += `<div class="bracket-champion">🏆 Juara: <strong>${escapeHtml(champ)}</strong></div>`;
+    const pod = b.podium;
+    if (pod && pod.first) {
+      const row = (medal, label, id) => `<div class="podium-row"><span>${medal} ${label}</span><strong>${escapeHtml(entityName(session, id))}</strong></div>`;
+      html += `<div class="bracket-champion"><div class="podium-title">🏆 Podium</div>${row('🥇', 'Juara 1', pod.first)}${pod.second ? row('🥈', 'Juara 2', pod.second) : ''}${pod.third ? row('🥉', 'Juara 3', pod.third) : (pod.third === undefined ? '<div class="podium-row muted small">🥉 Juara 3: menunggu Perebutan Juara 3</div>' : '')}</div>`;
+    }
     box.innerHTML = html;
     box.classList.remove('hidden');
   }
@@ -5677,6 +5739,7 @@
       const sections = [
         ['upper', session.bracket?.type === 'double' ? 'Upper Bracket' : 'Bracket'],
         ['lower', 'Lower Bracket'],
+        ['third', 'Perebutan Juara 3'],
         ['grand', 'Grand Final']
       ];
       for (const [path, title] of sections) {
@@ -6112,10 +6175,11 @@
     if (m) { const k = koTotalRounds(session) - Number(m[1]) + 1; return k >= 1 ? koKeyFromDistance(k) : null; }
     if (/^Lower R\d+$/.test(str)) return 'lower';
     if (/^Grand Final/.test(str)) return 'grandfinal';
+    if (str === 'Third Place') return 'third';
     return null;
   }
   function koStageName(key) {
-    const names = { final: 'Final', semi: 'Semifinal', quarter: 'Perempat Final', lower: 'Lower Bracket', grandfinal: 'Grand Final' };
+    const names = { final: 'Final', semi: 'Semifinal', quarter: 'Perempat Final', lower: 'Lower Bracket', grandfinal: 'Grand Final', third: 'Perebutan Juara 3' };
     if (names[key]) return names[key];
     const m = /^r(\d+)$/.exec(key || '');
     return m ? `Babak ${m[1]} Besar` : String(key || '');
@@ -6128,6 +6192,7 @@
     const keys = [];
     for (let k = koTotalRounds(session); k >= 1; k--) keys.push(koKeyFromDistance(k));
     if (session.bracketType === 'double') keys.push('lower', 'grandfinal');
+    else if (session.thirdPlace && koTotalRounds(session) >= 2) keys.push('third');
     return keys;
   }
   // Mengembalikan true kalau ronde berubah. Tanpa pengaturan babak, ronde mengikuti sesi.
@@ -6235,6 +6300,21 @@
     const session = getSession();
     if (!session || !requireEditor()) return;
     const isLast = state.ui.viewingRound === session.rounds.length - 1;
+    // King of the Hill: ronde berikutnya disusun dari hasil ronde ini. Sesi lama
+    // (sebelum v40) sudah punya ronde-ronde berikutnya yang dibuat tanpa hasil;
+    // ronde yang belum ada skornya disusun ulang supaya pemenang naik / yang kalah turun.
+    if (!isLast && isKothFamily(session.format) && !usesTeams(session)) {
+      const cur = session.rounds[state.ui.viewingRound];
+      const later = session.rounds.slice(state.ui.viewingRound + 1);
+      if (cur && roundComplete(cur, session) && later.every(r => !roundHasScores(r, session))) {
+        const viewing = state.ui.viewingRound;
+        session.rounds.length = viewing + 1;
+        state.ui.viewingRound = viewing;
+        if (generateNextRound(session)) { saveState(); render(); toast(`Ronde ${session.rounds.length} disusun dari hasil ronde ${viewing + 1}.`); }
+        else { saveState(); render(); }
+        return;
+      }
+    }
     if (!isLast) {
       // Maju satu ronde (dulu langsung loncat ke ronde terakhir).
       state.ui.viewingRound = Math.min(state.ui.viewingRound + 1, session.rounds.length - 1);
@@ -7014,7 +7094,7 @@
   syncRankingModeUI();
   startReclubAutoRefresh();
   window.__bs = { computeStandings, rankingGroups, compareStandings, headToHeadMiniTable, generateNextRound, partnerUnitsForRound, activeFixedPairs, getFixedPairs, parseReClubNuxt, parseReClubDom, parseReClubMarkdown, cleanReClubName, normalizeGender };
-  Object.assign(window.__bs, { poolStandings, isPoolSession, buildPoolGroups, createBracketV2, recomputeBracketV2, bracketV2Entries, startKnockoutFromGroups, computeScheduleStats, simulateSchedule, rebuildUnscoredRounds, scorePatchUpdates, koStageKeys, koStageKey, koStageName, applyStageScoring, roundScoring, bracketChampionName, wakeLockManager });
+  Object.assign(window.__bs, { bracketPodiumText, poolStandings, isPoolSession, buildPoolGroups, createBracketV2, recomputeBracketV2, bracketV2Entries, startKnockoutFromGroups, computeScheduleStats, simulateSchedule, rebuildUnscoredRounds, scorePatchUpdates, koStageKeys, koStageKey, koStageName, applyStageScoring, roundScoring, bracketChampionName, wakeLockManager });
 
   // ---------- Installable app (PWA) ----------
   if ('serviceWorker' in navigator) {

@@ -600,3 +600,10 @@ body { display: flex; flex-direction: column; }
   .seed-tag { font-size: 0.66rem; padding: 0 4px; }
 }
 .team-names .seed-tag { display: inline-block; width: auto; margin-left: 4px; }
+
+/* ---------- v40: perebutan juara 3 & podium ---------- */
+.ko-section-head.ko-third { background: rgba(205,127,50,0.14); color: #e0a46b; border-left-color: #cd7f32; }
+.match-card.ko-third { border-top: 3px solid rgba(205,127,50,0.75); }
+.bracket-champion .podium-title { font-weight: 700; margin-bottom: 6px; }
+.podium-row { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; color: var(--text); }
+.podium-row strong { color: #f6c76b; }
