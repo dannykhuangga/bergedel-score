@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'v40';
+  const APP_VERSION = 'v41';
   const STORAGE_KEY = 'bergedel-score-v1';
   const DRAFT_SCOPE_VERSION = 2;
   const SYNC_CONFIG_KEY = 'bergedel-score-firebase-config';
@@ -1076,13 +1076,17 @@
         // Ada 2 cara menyilang pemenang; pilih yang partner-nya paling jarang berulang.
         const sa = shuffle(a);
         const sb = shuffle(b);
+        const optX = [[sa[0], sb[0]], [sa[1], sb[1]]];
+        const optY = [[sa[0], sb[1]], [sa[1], sb[0]]];
         const costX = hist.partner(sa[0], sb[0]) + hist.partner(sa[1], sb[1]);
         const costY = hist.partner(sa[0], sb[1]) + hist.partner(sa[1], sb[0]);
-        if (costY < costX) pairs.push([sa[0], sb[1]], [sa[1], sb[0]]);
-        else pairs.push([sa[0], sb[0]], [sa[1], sb[1]]);
+        // Pasangan pemenang yang sudah pernah berpartner tidak dipaksakan lagi.
+        const opt = costY < costX ? optY : optX;
+        opt.forEach(pr => { if (!hist.partner(pr[0], pr[1])) pairs.push(pr); });
       }
     }
-    if (winners.length % 2 === 1) pairs.push(winners[winners.length - 1].slice());
+    // Pemenang court ganjil terakhir tidak lagi dikunci bersama (dulu dipasangkan
+    // ulang dengan partner yang sama, sehingga partner berulang di Americano).
     return mixed ? pairs.filter(p => teamIsMixed(gm, p)) : pairs;
   }
 
@@ -3591,7 +3595,16 @@
       const name = teamMode ? entityName(session, e.id) : e.name;
       stats.set(e.id, { id: e.id, name, active: e.active !== false, lateArrived: !!e.lateArrived, played: 0, wins: 0, draws: 0, losses: 0, pointsFor: 0, pointsAgainst: 0, diff: 0, comp: 0, points: 0 });
     }
-    for (const round of session.rounds || []) {
+    // Kompensasi hanya dihitung dari ronde yang sudah "selesai": semua ronde sebelum
+    // ronde terakhir yang punya skor, plus ronde itu sendiri kalau semua match-nya
+    // sudah diisi. Dulu pemain yang match-nya di ronde berjalan belum diskor langsung
+    // dapat kompensasi seolah-olah istirahat, sehingga leaderboard live melonjak.
+    const roundsArr = session.rounds || [];
+    let lastScoredIdx = -1;
+    roundsArr.forEach((round, ri) => { if ((round.matches || []).some(m => isMatchComplete(m, session, round))) lastScoredIdx = ri; });
+    const settledUntil = lastScoredIdx >= 0 && roundComplete(roundsArr[lastScoredIdx], session) ? lastScoredIdx : lastScoredIdx - 1;
+    const settledPlayed = new Map();
+    for (const [ri, round] of roundsArr.entries()) {
       for (const m of round.matches || []) {
         if (!isMatchComplete(m, session, round)) continue;
         const { s1, s2 } = matchScores(m, session, round);
@@ -3600,6 +3613,7 @@
           for (const id of ids || []) {
             const st = stats.get(id); if (!st) continue;
             st.played++; st.pointsFor += forPts; st.pointsAgainst += againstPts;
+            if (ri <= settledUntil) settledPlayed.set(id, (settledPlayed.get(id) || 0) + 1);
             if (drew) st.draws++; else if (won) st.wins++; else if (lost) st.losses++;
           }
         };
@@ -3609,14 +3623,18 @@
       }
     }
     const all = [...stats.values()];
-    const maxPlayed = all.reduce((m, st) => Math.max(m, st.played), 0);
+    const maxSettled = all.reduce((m, st) => Math.max(m, settledPlayed.get(st.id) || 0), 0);
+    // Format tim non-bracket (Club Americano/Mexicano) juga dapat kompensasi untuk
+    // tim yang kebagian istirahat. Bracket & fase grup tidak memakai kompensasi.
+    const compAllowed = compEnabled && !(teamMode && isBracketFamily(session.format));
     const totalPoints = all.reduce((sum, st) => sum + st.pointsFor, 0);
     const totalPlayed = all.reduce((sum, st) => sum + st.played, 0);
     const avgPoints = totalPlayed ? totalPoints / totalPlayed : 0;
     for (const st of all) {
       st.diff = st.pointsFor - st.pointsAgainst;
       const lateNoComp = !teamMode && isLateNoCompPlayer(session, st);
-      st.comp = !teamMode && compEnabled && !lateNoComp && maxPlayed > st.played ? Math.round((maxPlayed - st.played) * avgPoints) : 0;
+      const mine = settledPlayed.get(st.id) || 0;
+      st.comp = compAllowed && !lateNoComp && maxSettled > mine ? Math.round((maxSettled - mine) * avgPoints) : 0;
       st.points = st.pointsFor + st.comp;
       st.rank = 0;
       st.tieStatus = '';
@@ -4629,7 +4647,9 @@
       if (!lists.has(g)) lists.set(g, []);
       lists.get(g).push(id);
     }
-    const cutoff = new Map(), quota = new Map(), usedBoundary = new Map();
+    const lastRoundSel = session?.rounds?.length ? session.rounds[session.rounds.length - 1] : null;
+    const satLastSel = new Set(lastRoundSel ? (lastRoundSel.sitOutIds || []) : []);
+    const cutoff = new Map(), quota = new Map(), usedBoundary = new Map(), protectedSlots = new Map(), usedFree = new Map();
     for (const [g, list] of lists) {
       const sorted = list.slice().sort((a, b) => cnt(a) - cnt(b));
       const cap = capOf();
@@ -4637,6 +4657,9 @@
       cutoff.set(g, c);
       quota.set(g, Math.max(0, cap - sorted.filter(id => cnt(id) < c).length));
       usedBoundary.set(g, 0);
+      // Slot batas yang "dijatah" untuk pemain yang istirahat di ronde sebelumnya.
+      protectedSlots.set(g, Math.min(quota.get(g), sorted.filter(id => cnt(id) === c && satLastSel.has(id)).length));
+      usedFree.set(g, 0);
     }
     const unitOk = (a, b) => {
       const need = new Map();
@@ -4646,6 +4669,14 @@
         if (cnt(id) === cutoff.get(g)) need.set(g, (need.get(g) || 0) + 1);
       }
       for (const [g, n] of need) if (usedBoundary.get(g) + n > quota.get(g)) return false;
+      // Pasangan (winner) tidak boleh merebut slot pemain yang baru istirahat,
+      // supaya tidak ada yang istirahat dua ronde berturut-turut karena pasangan ini.
+      const needFree = new Map();
+      for (const id of [a, b]) {
+        const g = groupOf(id);
+        if (cnt(id) === cutoff.get(g) && !satLastSel.has(id)) needFree.set(g, (needFree.get(g) || 0) + 1);
+      }
+      for (const [g, n] of needFree) if (usedFree.get(g) + n > quota.get(g) - protectedSlots.get(g)) return false;
       return true;
     };
 
@@ -4675,6 +4706,7 @@
       if (selected.length + 2 > usable) continue;
       if (mixed && (!teamIsMixed(gm, [a, b]) || countM >= needPerGender || countF >= needPerGender)) continue;
       if (!unitOk(a, b)) continue;
+      for (const id of [a, b]) { const g = groupOf(id); if (cnt(id) === cutoff.get(g) && !satLastSel.has(id)) usedFree.set(g, usedFree.get(g) + 1); }
       take(a); take(b);
     }
     for (const id of ordered) {
@@ -4988,11 +5020,44 @@
     // Setelah ada ranking, kelompok 4 pemain diurutkan menurut klasemen. Kalau
     // ada pasangan tetap, urutan pilihan dipertahankan supaya pasangan tidak
     // terpisah ke court berbeda.
-    const playing = (useRanking && rankMap && !units.length)
+    let playing = (useRanking && rankMap && !units.length)
       ? shuffledIds
           .filter(id => playingSet.has(id))
           .sort((a, b) => (rankMap.get(a) ?? 999) - (rankMap.get(b) ?? 999))
       : picked.playing;
+    // Dengan pasangan tetap: pasangan diperlakukan sebagai satu blok (ranking rata-rata
+    // kedua anggota), lalu blok diurutkan menurut klasemen dan diisi ke court 4 orang
+    // tanpa memisahkan pasangan. Dulu adanya satu pasangan tetap membuat seluruh
+    // pembagian court Mexicano mengabaikan ranking.
+    if (useRanking && rankMap && units.length && !mixed) {
+      const mate = new Map(units.flatMap(([a, b]) => [[a, b], [b, a]]));
+      const seen = new Set();
+      const blocks = [];
+      for (const id of picked.playing) {
+        if (seen.has(id)) continue;
+        const m = mate.get(id);
+        if (m && playingSet.has(m)) {
+          seen.add(id); seen.add(m);
+          blocks.push({ ids: [id, m], r: ((rankMap.get(id) ?? 999) + (rankMap.get(m) ?? 999)) / 2 });
+        } else { seen.add(id); blocks.push({ ids: [id], r: rankMap.get(id) ?? 999 }); }
+      }
+      blocks.sort((a, b) => a.r - b.r);
+      const ordered = [];
+      while (blocks.length) {
+        let room = 4;
+        for (let i = 0; i < blocks.length && room > 0;) {
+          if (blocks[i].ids.length <= room) { room -= blocks[i].ids.length; ordered.push(...blocks[i].ids); blocks.splice(i, 1); }
+          else i++;
+        }
+        if (room === 4) break;
+      }
+      // Urutan di dalam grup tetap menurut ranking supaya pola 1&4 vs 2&3 berlaku.
+      for (let i = 0; i < ordered.length; i += 4) {
+        const g = ordered.slice(i, i + 4).sort((a, b) => (rankMap.get(a) ?? 999) - (rankMap.get(b) ?? 999));
+        ordered.splice(i, g.length, ...g);
+      }
+      if (ordered.length === picked.playing.length) playing = ordered;
+    }
     const sitOutIds = picked.sitOutIds.slice();
     const rankGroups = [];
     if (mixed) {
