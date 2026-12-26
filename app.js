@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'v41';
+  const APP_VERSION = 'v43';
   const STORAGE_KEY = 'bergedel-score-v1';
   const DRAFT_SCOPE_VERSION = 2;
   const SYNC_CONFIG_KEY = 'bergedel-score-firebase-config';
@@ -284,6 +284,13 @@
       'players.newGenderAria': 'Gender pemain baru',
       'players.fixedEyebrow': 'Pasangan Tetap',
       'players.lateBadge': 'Terlambat',
+      'players.clearLate': 'Bukan terlambat',
+      'players.rename': 'Ganti Nama',
+      'players.renamePrompt': 'Ganti nama {name} menjadi:',
+      'players.renameScored': 'Skor yang sudah ada ikut pindah ke nama baru.',
+      'players.renamed': '{old} diganti menjadi {name}.',
+      'players.statPlay': 'Main',
+      'players.statBye': 'Bye',
       'players.fixedDesc': 'Kunci pasangan kapan saja. Berlaku untuk ronde berikutnya di semua format.',
       'players.pairCount': '{n} pasangan',
       'players.pairCountSuffix': 'pasangan',
@@ -600,6 +607,13 @@
       'players.newGenderAria': 'New player gender',
       'players.fixedEyebrow': 'Fixed Partners',
       'players.lateBadge': 'Late',
+      'players.clearLate': 'Not late',
+      'players.rename': 'Rename',
+      'players.renamePrompt': 'Rename {name} to:',
+      'players.renameScored': 'Existing scores move to the new name.',
+      'players.renamed': '{old} renamed to {name}.',
+      'players.statPlay': 'Played',
+      'players.statBye': 'Bye',
       'players.fixedDesc': 'Lock a pair anytime. Applies to the next round in all formats.',
       'players.pairCount': '{n} pairs',
       'players.pairCountSuffix': 'pairs',
@@ -4531,8 +4545,13 @@
   function playCounts(session) {
     const counts = new Map();
     for (const p of session.players) counts.set(p.id, 0);
-    for (const r of session.rounds) {
+    // Match di ronde lama yang tidak pernah diisi skornya (batal/ditinggal) padahal ronde
+    // sesudahnya sudah berjalan tidak dihitung sebagai jatah main, supaya pemainnya
+    // didahulukan lagi. Match yang masih berjalan & ronde berikutnya tetap dihitung.
+    const lastScored = lastScoredRoundIndex(session);
+    for (const [ri, r] of session.rounds.entries()) {
       for (const m of r.matches) {
+        if (ri < lastScored && !isMatchComplete(m, session, r)) continue;
         { const idsM=matchTeamIds(m); for (const id of [...idsM.t1, ...idsM.t2]) counts.set(id, (counts.get(id)||0)+1); }
       }
     }
@@ -5734,6 +5753,34 @@
     return block;
   }
 
+  // Tombol lompat ke ronde mana pun, dipakai semua format.
+  function renderRoundTabs(session) {
+    const tabs = $('round-tabs');
+    const idx = Math.max(0, Math.min(state.ui.viewingRound, session.rounds.length - 1));
+    state.ui.viewingRound = idx;
+    tabs.classList.remove('hidden');
+    tabs.innerHTML = session.rounds.map((r, i) => {
+      const done = roundComplete(r, session);
+      return `<button class="round-tab ${i === idx ? 'active' : ''} ${done ? 'done' : ''}" data-round-idx="${i}">Ronde ${r.number}${done ? ' ✓' : ''}</button>`;
+    }).join('');
+    // Geser deretan tombol (bukan halaman) supaya ronde yang dibuka selalu terlihat.
+    const active = tabs.children[idx];
+    if (active && tabs.clientWidth) {
+      const a = active.getBoundingClientRect(), box = tabs.getBoundingClientRect();
+      if (a.left < box.left || a.right > box.right) tabs.scrollLeft += a.left - box.left - (box.width - a.width) / 2;
+    }
+  }
+
+  // Ronde yang sedang dimainkan. Di Mexicano/King ronde dibuat satu per satu, jadi host
+  // bisa saja sedang membuka ronde lama saat mengubah pemain; ronde terakhir yang
+  // berjalan tetap harus jadi acuan, bukan ronde yang sedang dilihat.
+  function currentRoundIndex(session) {
+    const last = session.rounds.length - 1;
+    const viewing = Math.max(0, Math.min(state.ui.viewingRound, last));
+    if (isAmericanoFamily(session.format) || usesTeams(session)) return viewing;
+    return last - lastScoredRoundIndex(session) <= 1 ? Math.max(0, last) : viewing;
+  }
+
   function renderMatches(session) {
     const container = $('matches-container');
     const allContainer = $('all-rounds-container');
@@ -5768,22 +5815,15 @@
       container.innerHTML = '';
       sitout.classList.add('hidden');
       sitout.innerHTML = '';
-      const tabs = $('round-tabs');
-      const idx = Math.max(0, Math.min(state.ui.viewingRound, session.rounds.length - 1));
-      state.ui.viewingRound = idx;
-      tabs.classList.remove('hidden');
-      tabs.innerHTML = session.rounds.map((r, i) => {
-        const done = roundComplete(r, session);
-        return `<button class="round-tab ${i === idx ? 'active' : ''} ${done ? 'done' : ''}" data-round-idx="${i}">Ronde ${r.number}${done ? ' ✓' : ''}</button>`;
-      }).join('');
+      renderRoundTabs(session);
+      const idx = state.ui.viewingRound;
       allContainer.classList.remove('hidden');
       allContainer.innerHTML = '';
       allContainer.appendChild(renderRoundBlock(session, session.rounds[idx], idx));
       return;
     }
 
-    $('round-tabs').classList.add('hidden');
-    $('round-tabs').innerHTML = '';
+    renderRoundTabs(session);
     allContainer.classList.add('hidden');
     allContainer.innerHTML = '';
     container.classList.remove('hidden');
@@ -5986,39 +6026,13 @@
   function renderPlayers(session) {
     renderFixedPairs(session);
     renderCoHosts(session);
-    renderScheduleStats(session);
+    renderPlayerStats(session);
     const canManage = isSessionOwner(session);
     $('btn-add-session-player').closest('.add-player-row').classList.toggle('hidden', !canManage);
     $('btn-add-pair').closest('.add-player-row').classList.toggle('hidden', !canManage);
     $('btn-add-co-host').closest('.add-player-row').classList.toggle('hidden', !canManage);
     const shareEditCohost = $('btn-share-edit-cohost');
     if (shareEditCohost) shareEditCohost.classList.toggle('hidden', !canManage);
-    const wrap = $('session-player-list');
-    wrap.innerHTML = '';
-    const standings = computeStandings(session);
-    const statsMap = new Map(standings.map(s => [s.id, s]));
-    session.players.forEach(p => {
-      const st = statsMap.get(p.id);
-      const item = document.createElement('div');
-      item.className = 'session-player-item';
-      const initial = (p.name.trim()[0] || '?').toUpperCase();
-      item.innerHTML = `
-        <div class="session-player-info">
-          <div class="avatar">${escapeHtml(initial)}</div>
-          <div style="min-width:0">
-            <div class="session-player-name">${escapeHtml(p.name)}${p.lateArrived ? ` <span class="pill sitout">${escapeHtml(t('players.lateBadge'))}</span>` : ''}</div>
-            <div class="session-player-meta">${st ? `${st.played} ${t('players.matchUnit')} • ${st.pointsFor} ${t('players.pointsUnit')}` : t('players.notPlayed')}</div>
-          </div>
-          <span class="pill ${p.active ? 'active' : 'sitout'}">${p.active ? t('players.active') : t('players.resting')}</span>
-        </div>
-        ${canManage ? `<div class="session-player-actions">
-          <select class="gender-select" data-session-gender="${p.id}" title="${t('players.gender')}">${genderOptionsHtml(p.gender)}</select>
-          <button class="btn btn-ghost btn-sm" data-action="toggle-player" data-id="${p.id}">${p.active ? t('players.rest') : t('players.activate')}</button>
-          <button class="btn btn-danger btn-sm" data-action="remove-player" data-id="${p.id}">${t('players.remove')}</button>
-        </div>` : ''}
-      `;
-      wrap.appendChild(item);
-    });
   }
 
   // ---------- Events / actions ----------
@@ -6439,7 +6453,7 @@
     }
     session.fixedPairs = getFixedPairs(session);
     session.fixedPairs.push({ id: uid(), playerIds: [a, b] });
-    const currentIdx = Math.max(0, Math.min(state.ui.viewingRound, session.rounds.length - 1));
+    const currentIdx = currentRoundIndex(session);
     const rebuilt = rebuildUpcomingRounds(session, currentIdx);
     saveState(); render();
     toast(`${playerById(session, a).name} + ${playerById(session, b).name} dikunci sebagai pasangan.${rebuilt ? ` ${rebuilt} ronde berikutnya disusun ulang.` : ''}`);
@@ -6453,7 +6467,7 @@
       return;
     }
     session.fixedPairs = getFixedPairs(session).filter(p => p.id !== id);
-    const currentIdx = Math.max(0, Math.min(state.ui.viewingRound, session.rounds.length - 1));
+    const currentIdx = currentRoundIndex(session);
     const rebuilt = rebuildUpcomingRounds(session, currentIdx);
     saveState(); render();
     toast(`Pasangan dilepas.${rebuilt ? ` ${rebuilt} ronde berikutnya disusun ulang.` : ''}`);
@@ -6476,14 +6490,14 @@
     const lateArrived = lateRuleFor(session) === 'noCompFewer' && session.rounds.length > 0;
     session.players.push({ id: uid(), name, gender, active: true, lateArrived });
     input.value = '';
-    const currentIdx = Math.max(0, Math.min(state.ui.viewingRound, session.rounds.length - 1));
+    const currentIdx = currentRoundIndex(session);
     const rebuilt = rebuildUpcomingRounds(session, currentIdx);
     saveState(); render();
     toast(`${name} ditambahkan.${rebuilt ? ` ${rebuilt} ronde berikutnya disusun ulang.` : ' Akan masuk di ronde berikutnya.'}`);
   }
 
   function releasePlayersFromCurrentRound(session, ids) {
-    const round = getViewingRound(session);
+    const round = session.rounds[currentRoundIndex(session)];
     if (!round) return 0;
     const leaving = new Set(ids);
     const partner = fixedPartnerMap(session);
@@ -6604,47 +6618,53 @@
     return { rows: list, minPlay, maxPlay, balanced: maxPlay - minPlay <= 1, repeatPairs, unscored, roundCount: (session.rounds || []).length };
   }
 
-  function renderScheduleStats(session) {
-    const panel = $('schedule-stats-panel');
-    if (!panel) return;
-    if (usesTeams(session) || !(session.rounds || []).length) { panel.classList.add('hidden'); return; }
-    panel.classList.remove('hidden');
+  // Satu daftar untuk statistik pemerataan + tombol kelola pemain.
+  function renderPlayerStats(session) {
+    const canManage = isSessionOwner(session);
+    const teams = usesTeams(session);
+    const showStats = !teams && (session.rounds || []).length > 0;
     const st = computeScheduleStats(session);
-    const diff = st.maxPlay - st.minPlay;
-    const badge = $('schedule-balance-badge');
-    badge.className = 'balance-badge ' + (st.balanced ? 'ok' : (diff === 2 ? 'warn' : 'bad'));
-    badge.textContent = st.balanced
-      ? 'Merata (Selisih main \u2264 1)'
-      : `Belum Merata (Min ${st.minPlay} \u2013 Max ${st.maxPlay} main)`;
-    const note = $('schedule-stats-note');
-    if (note) {
+    $('schedule-stats-head').classList.toggle('hidden', !showStats);
+    if (showStats) {
+      const badge = $('schedule-balance-badge');
+      badge.className = 'balance-badge ' + (st.balanced ? 'ok' : (st.maxPlay - st.minPlay === 2 ? 'warn' : 'bad'));
+      badge.textContent = st.balanced
+        ? 'Merata (Selisih main \u2264 1)'
+        : `Belum Merata (Min ${st.minPlay} \u2013 Max ${st.maxPlay} main)`;
       const parts = [`${st.roundCount} ronde terjadwal`, `${st.unscored} ronde belum skor`];
       parts.push(st.repeatPairs ? `${st.repeatPairs} pasangan partner berulang` : 'tidak ada partner berulang');
-      note.textContent = parts.join(' \u2022 ');
+      $('schedule-stats-note').textContent = parts.join(' \u2022 ');
+      $('btn-rebuild-empty').classList.toggle('hidden', !(canManage && st.unscored > 0));
     }
-    const btn = $('btn-rebuild-empty');
-    if (btn) btn.classList.toggle('hidden', !(isSessionOwner(session) && st.unscored > 0));
-    const body = $('schedule-stats-body');
-    body.innerHTML = '';
-    for (const r of st.rows) {
-      const tr = document.createElement('tr');
-      if (!r.active) tr.className = 'is-resting';
-      const lowHigh = !st.balanced && r.active && !r.late
+    const nameOf = (id) => playerById(session, id)?.name || '?';
+    $('session-player-list').innerHTML = st.rows.map((r) => {
+      const p = playerById(session, r.id);
+      const lowHigh = showStats && !st.balanced && r.active && !r.late
         ? (r.play === st.minPlay ? ' num-low' : (r.play === st.maxPlay ? ' num-high' : '')) : '';
       const chips = [...r.partners.entries()]
-        .sort((a, b) => b[1] - a[1] || (playerById(session, a[0])?.name || '').localeCompare(playerById(session, b[0])?.name || '', undefined, { numeric: true }))
+        .sort((a, b) => b[1] - a[1] || nameOf(a[0]).localeCompare(nameOf(b[0]), undefined, { numeric: true }))
         .map(([pid, n]) => {
-          const nm = playerById(session, pid)?.name || '?';
           const isRepeat = n > 1 && pid !== r.fixedMate;
-          return `<span class="partner-chip${isRepeat ? ' repeat' : ''}" title="${isRepeat ? 'Partner berulang' : (pid === r.fixedMate ? 'Pasangan tetap' : '')}">${escapeHtml(nm)}${n > 1 ? ' \u00d7' + n : ''}</span>`;
+          return `<span class="partner-chip${isRepeat ? ' repeat' : ''}" title="${isRepeat ? 'Partner berulang' : (pid === r.fixedMate ? 'Pasangan tetap' : '')}">${escapeHtml(nameOf(pid))}${n > 1 ? ' \u00d7' + n : ''}</span>`;
         }).join('');
-      tr.innerHTML = `
-        <td><strong>${escapeHtml(r.name)}</strong>${r.gender ? ` <span class="pill">${escapeHtml(r.gender)}</span>` : ''}${!r.active ? ' <span class="pill sitout">istirahat</span>' : ''}</td>
-        <td class="num${lowHigh}">${r.play}</td>
-        <td class="num">${r.bye}</td>
-        <td><div class="partner-chips">${chips || '<span class="muted small">-</span>'}</div></td>`;
-      body.appendChild(tr);
-    }
+      return `<div class="player-row${r.active ? '' : ' is-resting'}">
+        <div class="player-row-top">
+          <strong class="player-row-name">${escapeHtml(r.name)}</strong>
+          ${!canManage && r.gender ? `<span class="pill">${escapeHtml(r.gender)}</span>` : ''}
+          ${p.lateArrived ? `<span class="pill sitout">${escapeHtml(t('players.lateBadge'))}</span>` : ''}
+          ${r.active ? '' : `<span class="pill sitout">${escapeHtml(t('players.resting'))}</span>`}
+          ${showStats ? `<span class="player-row-nums">${escapeHtml(t('players.statPlay'))} <b class="${lowHigh.trim()}">${r.play}</b> \u2022 ${escapeHtml(t('players.statBye'))} <b>${r.bye}</b></span>` : ''}
+        </div>
+        ${showStats && chips ? `<div class="partner-chips">${chips}</div>` : ''}
+        ${canManage ? `<div class="player-row-actions">
+          <select class="gender-select" data-session-gender="${p.id}" title="${escapeHtml(t('players.gender'))}">${genderOptionsHtml(p.gender)}</select>
+          <button class="btn btn-ghost btn-sm" data-action="toggle-player" data-id="${p.id}">${escapeHtml(p.active ? t('players.rest') : t('players.activate'))}</button>
+          <button class="btn btn-ghost btn-sm" data-action="rename-player" data-id="${p.id}">${escapeHtml(t('players.rename'))}</button>
+          <button class="btn btn-danger btn-sm" data-action="remove-player" data-id="${p.id}">${escapeHtml(t('players.remove'))}</button>
+          ${isLateNoCompPlayer(session, p) ? `<button class="btn btn-ghost btn-sm" data-action="clear-late" data-id="${p.id}">${escapeHtml(t('players.clearLate'))}</button>` : ''}
+        </div>` : ''}
+      </div>`;
+    }).join('');
   }
 
   function rebuildEmptyRoundsAction() {
@@ -6729,6 +6749,49 @@
     return rebuildRoundsFrom(session, fromIdx + 1);
   }
 
+  function completedMatchCount(session) {
+    return (session.rounds || []).reduce((n, r) => n + (r.matches || []).filter(m => isMatchComplete(m, session, r)).length, 0);
+  }
+
+  function clearLatePlayer(id) {
+    const session = getSession();
+    if (!requireOwner()) return;
+    const p = playerById(session, id);
+    if (!p || !p.lateArrived) return;
+    if (!confirm(`Hapus tanda terlambat ${p.name}? Jatah main dan kompensasinya kembali seperti pemain lain.`)) return;
+    p.lateArrived = false; delete p.lateMark;
+    const rebuilt = rebuildUpcomingRounds(session, currentRoundIndex(session));
+    saveState(); render();
+    toast(`${p.name} tidak lagi ditandai terlambat.${rebuilt ? ` ${rebuilt} ronde berikutnya disusun ulang.` : ''}`);
+  }
+
+  // Ganti nama tanpa mengubah id: slot jadwal, skor, dan pasangan tetap milik orang ini.
+  // Untuk peserta yang batal datang dan digantikan temannya.
+  function renamePlayer(id) {
+    const session = getSession();
+    if (!session || !requireOwner()) return;
+    const p = playerById(session, id);
+    if (!p) return;
+    const old = p.name;
+    const hasScore = session.rounds.some(r => r.matches.some(m => {
+      const ids = matchTeamIds(m);
+      const inMatch = [...ids.t1, ...ids.t2].some(x => x === id || (teamById(session, x)?.playerIds || []).includes(id));
+      return inMatch && isMatchComplete(m, session, r);
+    }));
+    const input = prompt(t('players.renamePrompt', { name: old }) + (hasScore ? '\n' + t('players.renameScored') : ''), old);
+    if (input === null) return;
+    const name = input.trim().replace(/\s+/g, ' ').slice(0, 32);
+    if (!name || name === old) return;
+    if (session.players.some(x => x.id !== id && x.name.toLowerCase() === name.toLowerCase())) { toast('Nama pemain sudah ada.'); return; }
+    // Nama tim otomatis ("A / B") ikut diperbarui; nama tim buatan sendiri dibiarkan.
+    const autoName = (tm) => (tm.playerIds || []).map(pid => playerById(session, pid)?.name || '?').join(' / ');
+    const autoTeams = (session.teams || []).filter(tm => (tm.playerIds || []).includes(id) && tm.name === autoName(tm));
+    p.name = name;
+    autoTeams.forEach(tm => { tm.name = autoName(tm); });
+    saveState(); render();
+    toast(t('players.renamed', { old, name }));
+  }
+
   function togglePlayer(id) {
     const session = getSession();
     if (!requireOwner()) return;
@@ -6741,19 +6804,31 @@
       const ids = [id, ...(mate && mate.active ? [mate.id] : [])];
       if (activePlayers(session).length - ids.length < 4) { toast('Minimal 4 pemain aktif harus tetap ada.'); return; }
       const standingsBefore = computeStandings(session);
+      const markedLate = [];
       ids.forEach(pid => {
         const pp = playerById(session, pid);
         pp.active = false;
         if (lateRuleFor(session) === 'noCompFewer') {
           const played = standingsBefore.find(s => s.id === pid)?.played || 0;
-          if (played === 0) pp.lateArrived = true;
+          if (played === 0 && !pp.lateArrived) {
+            pp.lateArrived = true;
+            pp.lateMark = completedMatchCount(session);
+            markedLate.push(pp.name);
+          }
         }
       });
       const replaced = releasePlayersFromCurrentRound(session, ids);
       const rebuilt = rebuildUnscoredRounds(session);
-      toast(`${ids.map(pid => playerById(session, pid).name).join(' & ')} diistirahatkan.${replaced ? ` ${replaced} slot ronde ini diganti dari pemain istirahat.` : ''}${rebuilt ? ` ${rebuilt} ronde berikutnya disusun ulang.` : ''}`);
+      toast(`${ids.map(pid => playerById(session, pid).name).join(' & ')} diistirahatkan${markedLate.length ? ' & ditandai terlambat' : ''}.${replaced ? ` ${replaced} slot ronde ini diganti dari pemain istirahat.` : ''}${rebuilt ? ` ${rebuilt} ronde berikutnya disusun ulang.` : ''}`);
     } else {
       p.active = true;
+      // Diaktifkan lagi sebelum ada match yang selesai sejak diistirahatkan (salah tekan /
+      // keluar sebentar): tidak ada yang terlewat, jadi tanda terlambat dicabut.
+      [p, mate].forEach(pp => {
+        if (pp && pp.lateArrived && typeof pp.lateMark === 'number' && completedMatchCount(session) <= pp.lateMark) {
+          pp.lateArrived = false; delete pp.lateMark;
+        }
+      });
       if (mate && !mate.active) {
         mate.active = true;
         if (lateRuleFor(session) === 'noCompFewer' && (computeStandings(session).find(s => s.id === mate.id)?.played || 0) === 0) {
@@ -7001,6 +7076,8 @@
       if (!btn) return;
       const { action, id } = btn.dataset;
       if (action === 'toggle-player') togglePlayer(id);
+      if (action === 'rename-player') renamePlayer(id);
+      if (action === 'clear-late') clearLatePlayer(id);
       if (action === 'remove-player') removePlayer(id);
     });
     $('session-player-list').addEventListener('change', (e) => {

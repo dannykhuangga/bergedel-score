@@ -534,10 +534,6 @@ body { display: flex; flex-direction: column; }
 .balance-badge.ok { background: rgba(126,224,129,0.14); color: var(--win); border-color: rgba(126,224,129,0.35); }
 .balance-badge.warn { background: rgba(255,205,86,0.14); color: #ffd166; border-color: rgba(255,205,86,0.4); }
 .balance-badge.bad { background: rgba(255,122,122,0.14); color: var(--danger); border-color: rgba(255,122,122,0.4); }
-.schedule-table td.num, .schedule-table th.num { text-align: center; white-space: nowrap; }
-.schedule-table tr.is-resting { opacity: 0.55; }
-.schedule-table td.num-low { color: #ffd166; font-weight: 700; }
-.schedule-table td.num-high { color: var(--danger); font-weight: 700; }
 .partner-chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .partner-chip { font-size: 0.74rem; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,0.07); }
 .partner-chip.repeat { background: rgba(255,205,86,0.18); color: #ffd166; border: 1px solid rgba(255,205,86,0.45); font-weight: 700; }
@@ -607,3 +603,22 @@ body { display: flex; flex-direction: column; }
 .bracket-champion .podium-title { font-weight: 700; margin-bottom: 6px; }
 .podium-row { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; color: var(--text); }
 .podium-row strong { color: #f6c76b; }
+
+/* ---------- v43: daftar pemain + statistik jadi satu ---------- */
+.player-row { display: grid; gap: 8px; padding: 12px 0; border-top: 1px solid rgba(255,255,255,0.07); }
+.player-row.is-resting .player-row-top, .player-row.is-resting .partner-chips { opacity: 0.55; }
+.player-row-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.player-row-top .pill { flex: 0 0 auto; }
+.player-row-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.player-row-nums { margin-left: auto; flex: 0 0 auto; font-size: 0.8rem; color: var(--muted); }
+.player-row-nums b { color: var(--text); }
+.player-row-nums b.num-low { color: #ffd166; }
+.player-row-nums b.num-high { color: var(--danger); }
+.player-row-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.player-row-actions .btn { padding: 7px 10px; font-size: 0.8rem; white-space: nowrap; }
+@media (max-width: 640px) {
+  .player-row { gap: 6px; padding: 10px 0; }
+  .player-row-actions { gap: 4px; }
+  .player-row-actions .btn { flex: 1 1 auto; padding: 8px 2px; font-size: 0.7rem; }
+  .player-row-actions .gender-select { min-width: 0; width: 44px !important; padding: 6px 2px; font-size: 0.76rem; }
+}
