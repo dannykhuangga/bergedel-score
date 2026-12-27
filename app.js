@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'v43';
+  const APP_VERSION = 'v45';
   const STORAGE_KEY = 'bergedel-score-v1';
   const DRAFT_SCOPE_VERSION = 2;
   const SYNC_CONFIG_KEY = 'bergedel-score-firebase-config';
@@ -213,8 +213,21 @@
       'setup.compensation.help': 'Tambahkan poin kompensasi untuk pemain yang main lebih sedikit.',
       'setup.lateRule': 'Pemain terlambat',
       'setup.lateRule.off': 'Normal (seperti biasa)',
-      'setup.lateRule.on': 'Tanpa kompensasi, match dikurangi',
-      'setup.lateRule.help': 'Jika aktif, pemain yang sempat diistirahatkan sebelum main tidak dapat kompensasi dan prioritas masuk ronde lebih rendah.',
+      'setup.lateRule.on': 'Dikejar sampai kurang 1 match',
+      'setup.lateRule.share': 'Tidak dikejar (sesuai waktu datang)',
+      'setup.lateRule.help': 'Berlaku untuk pemain yang diistirahatkan sebelum main pertamanya atau baru ditambahkan di tengah sesi, dan melewatkan lebih dari 1 ronde. Tidak dikejar: sejak datang ikut giliran biasa, match yang terlewat tidak diganti. Kedua aturan ini tanpa poin kompensasi.',
+      'join.title': 'Aktifkan {name}',
+      'join.desc': 'Ronde {n} belum selesai. Mau masuk kapan?',
+      'join.replace': 'Menggantikan',
+      'join.newMatch': 'Isi court kosong bersama {names}',
+      'join.option': '{names} (sudah {n} match)',
+      'join.this': 'Masuk Ronde {n} ini',
+      'join.next': 'Mulai ronde berikutnya',
+      'join.cancel': 'Batal',
+      'join.changed': 'Ronde sudah berubah. Pilih lagi.',
+      'join.doneThis': '{name} masuk di Ronde {n}{out}.',
+      'join.doneOut': ', menggantikan {names}',
+      'join.doneNext': '{name} aktif, ikut diundi mulai ronde berikutnya.',
       'setup.playersEyebrow': 'Pemain',
       'setup.playersTitle': 'Daftar Pemain',
       'setup.playerCountSuffix': 'pemain',
@@ -536,8 +549,21 @@
       'setup.compensation.help': 'Add compensation points for players who played fewer matches.',
       'setup.lateRule': 'Late players',
       'setup.lateRule.off': 'Normal (as usual)',
-      'setup.lateRule.on': 'No compensation, fewer matches',
-      'setup.lateRule.help': 'If enabled, players who were rested before playing get no compensation and lower priority for round entry.',
+      'setup.lateRule.on': 'Catch up to 1 match fewer',
+      'setup.lateRule.share': 'No catch-up (based on arrival)',
+      'setup.lateRule.help': 'Applies to players rested before their first match or added mid-session who missed more than 1 round. No catch-up: they take normal turns from arrival and missed matches are not made up. Both rules give no compensation points.',
+      'join.title': 'Activate {name}',
+      'join.desc': 'Round {n} is not finished yet. When should they join?',
+      'join.replace': 'Replacing',
+      'join.newMatch': 'Fill the free court with {names}',
+      'join.option': '{names} (played {n})',
+      'join.this': 'Join Round {n} now',
+      'join.next': 'From the next round',
+      'join.cancel': 'Cancel',
+      'join.changed': 'The round has changed. Choose again.',
+      'join.doneThis': '{name} joins Round {n}{out}.',
+      'join.doneOut': ', replacing {names}',
+      'join.doneNext': '{name} is active and takes turns from the next round.',
       'setup.playersEyebrow': 'Players',
       'setup.playersTitle': 'Player List',
       'setup.playerCountSuffix': 'players',
@@ -861,7 +887,7 @@
       if (merged.session) {
         merged.session.rankingMode = merged.session.rankingMode === 'wins' ? 'wins' : 'points';
         merged.session.compensationEnabled = merged.session.compensationEnabled !== false;
-        merged.session.lateRule = merged.session.lateRule === 'noCompFewer' ? 'noCompFewer' : 'normal';
+        merged.session.lateRule = ['noCompFewer', 'noCatchUp'].includes(merged.session.lateRule) ? merged.session.lateRule : 'normal';
         merged.session.mexicanoPairing = merged.session.mexicanoPairing === 'competitive' ? 'competitive' : 'smart';
         if (Array.isArray(merged.session.players)) {
           merged.session.players = merged.session.players.map(p => ({ ...p, lateArrived: !!p.lateArrived }));
@@ -1032,16 +1058,21 @@
     return session?.compensationEnabled !== false;
   }
 
+  const LATE_RULES = ['noCompFewer', 'noCatchUp'];
   function lateRuleFor(session) {
-    return session?.lateRule === 'noCompFewer' ? 'noCompFewer' : 'normal';
+    return LATE_RULES.includes(session?.lateRule) ? session.lateRule : 'normal';
   }
+  // Dua aturan menandai pemain terlambat & meniadakan kompensasinya:
+  // - noCompFewer: dikejar sampai satu match di bawah pemain tepat waktu.
+  // - noCatchUp: tidak dikejar; sejak datang ikut giliran seperti pemain lain.
+  function lateRuleOn(session) { return lateRuleFor(session) !== 'normal'; }
 
   function mexicanoPairingFor(session) {
     return session?.mexicanoPairing === 'competitive' ? 'competitive' : 'smart';
   }
 
   function isLateNoCompPlayer(session, player) {
-    return !!session && !!player && lateRuleFor(session) === 'noCompFewer' && !!player.lateArrived;
+    return !!session && !!player && lateRuleOn(session) && !!player.lateArrived;
   }
 
   function matchWinnerTeam(m, session) {
@@ -3322,7 +3353,7 @@
     }
     const rankingMode = $('session-ranking-mode')?.value === 'wins' ? 'wins' : 'points';
     const compensationEnabled = $('session-compensation')?.value !== 'off';
-    const lateRule = $('session-late-rule')?.value === 'on' ? 'noCompFewer' : 'normal';
+    const lateRule = { on: 'noCompFewer', share: 'noCatchUp' }[$('session-late-rule')?.value] || 'normal';
     const mexicanoPairing = $('session-mexicano-pairing')?.value === 'competitive' ? 'competitive' : 'smart';
     const session = {
       id: uid(),
@@ -4542,7 +4573,8 @@
     };
   }
 
-  function playCounts(session) {
+  // limit: hanya hitung ronde sebelum indeks ini (tanpa jatah titipan pemain terlambat).
+  function playCounts(session, limit = null) {
     const counts = new Map();
     for (const p of session.players) counts.set(p.id, 0);
     // Match di ronde lama yang tidak pernah diisi skornya (batal/ditinggal) padahal ronde
@@ -4550,12 +4582,47 @@
     // didahulukan lagi. Match yang masih berjalan & ronde berikutnya tetap dihitung.
     const lastScored = lastScoredRoundIndex(session);
     for (const [ri, r] of session.rounds.entries()) {
+      if (limit !== null && ri >= limit) break;
       for (const m of r.matches) {
         if (ri < lastScored && !isMatchComplete(m, session, r)) continue;
         { const idsM=matchTeamIds(m); for (const id of [...idsM.t1, ...idsM.t2]) counts.set(id, (counts.get(id)||0)+1); }
       }
     }
+    // Aturan "tidak dikejar": match yang terlewat sebelum datang dianggap sudah lewat,
+    // jadi sejak datang pemain ini mendapat giliran yang sama dengan pemain lain.
+    if (limit === null && lateRuleFor(session) === 'noCatchUp') {
+      for (const p of session.players) if (p.lateArrived && p.lateCredit > 0) counts.set(p.id, (counts.get(p.id) || 0) + p.lateCredit);
+    }
     return counts;
+  }
+
+  // Terlambat paling banyak 1 ronde setara dengan kebagian istirahat sekali, jadi pemainnya
+  // dianggap tepat waktu. `firstRound` = indeks ronde pertama yang bisa ia mainkan.
+  const LATE_GRACE_ROUNDS = 1;
+  function clearLateIfShort(session, player, firstRound) {
+    if (!player?.lateArrived || typeof player.lateFrom !== 'number') return false;
+    if (firstRound - player.lateFrom > LATE_GRACE_ROUNDS) return false;
+    // Ronde yang terlewat dicatat sebagai istirahat biasa, supaya undian ronde
+    // berikutnya memperlakukannya sama dengan pemain lain yang istirahat.
+    for (const r of session.rounds.slice(player.lateFrom, firstRound)) {
+      const ids = r.matches.flatMap(m => { const x = matchTeamIds(m); return [...x.t1, ...x.t2]; });
+      if (!ids.includes(player.id) && !(r.sitOutIds || []).includes(player.id)) r.sitOutIds = [...(r.sitOutIds || []), player.id];
+    }
+    clearLateFlag(player);
+    return true;
+  }
+  function clearLateFlag(player) { player.lateArrived = false; delete player.lateFrom; delete player.lateCredit; }
+
+  // Catat rata-rata match pemain tepat waktu saat pemain terlambat mulai ikut (sebelum
+  // ronde ke-`limit`). Boleh pecahan supaya urutannya jatuh di tengah, bukan di ujung.
+  function setLateCredit(session, player, limit) {
+    if (lateRuleFor(session) !== 'noCatchUp' || !player?.lateArrived) return;
+    const counts = playCounts(session, limit);
+    const onTime = activePlayers(session).filter(p => p.id !== player.id && !p.lateArrived);
+    if (!onTime.length) return;
+    const avg = onTime.reduce((n, p) => n + (counts.get(p.id) || 0), 0) / onTime.length;
+    const missed = Math.round((avg - (counts.get(player.id) || 0)) * 100) / 100;
+    player.lateCredit = Math.max(Number(player.lateCredit) || 0, missed, 0);
   }
 
   function sitOutCounts(session) {
@@ -4582,7 +4649,7 @@
   // dan tidak berhenti main setelah satu ronde.
   function lateCappedIds(session, counts, usable) {
     const blocked = new Set();
-    if (lateRuleFor(session) !== 'noCompFewer') return blocked;
+    if (!lateRuleOn(session)) return blocked;
     const active = activePlayers(session);
     if (!active.length || active.length <= usable) return blocked;
     const latePlayers = active.filter(p => isLateNoCompPlayer(session, p));
@@ -4595,7 +4662,9 @@
     // terhenti permanen ketika court penuh sejak ronde pertama.
     const cap = Math.max(1, maxOnTime - 1);
     for (const p of latePlayers) {
-      if ((counts.get(p.id) || 0) >= cap) blocked.add(p.id);
+      // Bandingkan match yang benar-benar dimainkan, tanpa jatah titipan (lateCredit).
+      const credit = lateRuleFor(session) === 'noCatchUp' ? (Number(p.lateCredit) || 0) : 0;
+      if ((counts.get(p.id) || 0) - credit >= cap - 1e-6) blocked.add(p.id);
     }
     return blocked;
   }
@@ -4624,8 +4693,9 @@
       const ca = counts.get(a) || 0;
       const cb = counts.get(b) || 0;
       if (ca !== cb) return ca - cb;
-      const lateA = isLateNoCompPlayer(session, playerById(session, a)) ? 1 : 0;
-      const lateB = isLateNoCompPlayer(session, playerById(session, b)) ? 1 : 0;
+      const lateLast = lateRuleFor(session) === 'noCompFewer';
+      const lateA = lateLast && isLateNoCompPlayer(session, playerById(session, a)) ? 1 : 0;
+      const lateB = lateLast && isLateNoCompPlayer(session, playerById(session, b)) ? 1 : 0;
       // Pemain tepat waktu didahulukan saat jumlah match sama.
       if (lateA !== lateB) return lateA - lateB;
       const la = satLast.has(a) ? 1 : 0;
@@ -5018,7 +5088,8 @@
     const pairing = mexicanoPairingFor(session);
     const active = activePlayers(session);
     const maxPlayedActive = active.reduce((m, p) => Math.max(m, completedCounts.get(p.id) || 0), 0);
-    const everyoneHasPlayed = active.length > 0 && active.every(p => (completedCounts.get(p.id) || 0) > 0);
+    const everyoneHasPlayed = active.length > 0 && active.every(p => (completedCounts.get(p.id) || 0) > 0
+      || (lateRuleFor(session) === 'noCatchUp' && p.lateArrived)); // yang telat belum tentu langsung main
     // Ranking baru dipakai kalau semua pemain sudah menyelesaikan minimal satu
     // match. Sebelum itu susunan ronde tetap acak/merata, bukan mengikuti
     // match yang baru dijadwalkan tetapi belum ada skornya.
@@ -5537,7 +5608,7 @@
       ? t('session.submeta.host')
       : (isLinkEditor(session) ? t('session.submeta.editor') : (isCoHost(session) ? t('session.submeta.cohost') : t('session.submeta.view')));
     const compInfo = compensationEnabledFor(session) ? '' : ` • ${t('setup.compensation.off')}`;
-    const lateInfo = lateRuleFor(session) === 'noCompFewer' ? ` • ${t('setup.lateRule.on')}` : '';
+    const lateInfo = lateRuleOn(session) ? ` • ${t('setup.lateRule')}: ${t(lateRuleFor(session) === 'noCatchUp' ? 'setup.lateRule.share' : 'setup.lateRule.on')}` : '';
     $('session-submeta').textContent = `${modeLabel} • ${rankLabel} • ${session.courts} ${t('session.stat.courts').toLowerCase()} • ${t('session.submeta.players', { n: session.players.length })}${pairInfo}${winnerInfo}${compInfo}${lateInfo}${role ? ` • ${role}` : ''}`;
     ['btn-archive-session', 'btn-finish-session', 'btn-edit-court-names'].forEach(id => $(id).classList.toggle('hidden', !isOwner));
     $('stat-round').textContent = String(session.rounds.length);
@@ -6487,8 +6558,14 @@
     }
     // Pemain yang baru ditambahkan di tengah sesi dianggap terlambat: tanpa
     // kompensasi dan jumlah match-nya dijaga satu di bawah pemain tepat waktu.
-    const lateArrived = lateRuleFor(session) === 'noCompFewer' && session.rounds.length > 0;
-    session.players.push({ id: uid(), name, gender, active: true, lateArrived });
+    const lateArrived = lateRuleOn(session) && session.rounds.length > 0;
+    const added = { id: uid(), name, gender, active: true, lateArrived };
+    session.players.push(added);
+    if (lateArrived) {
+      added.lateFrom = 0;
+      const firstRound = Math.max(lastScoredRoundIndex(session), currentRoundIndex(session)) + 1;
+      if (!clearLateIfShort(session, added, firstRound)) setLateCredit(session, added, firstRound);
+    }
     input.value = '';
     const currentIdx = currentRoundIndex(session);
     const rebuilt = rebuildUpcomingRounds(session, currentIdx);
@@ -6749,17 +6826,13 @@
     return rebuildRoundsFrom(session, fromIdx + 1);
   }
 
-  function completedMatchCount(session) {
-    return (session.rounds || []).reduce((n, r) => n + (r.matches || []).filter(m => isMatchComplete(m, session, r)).length, 0);
-  }
-
   function clearLatePlayer(id) {
     const session = getSession();
     if (!requireOwner()) return;
     const p = playerById(session, id);
     if (!p || !p.lateArrived) return;
     if (!confirm(`Hapus tanda terlambat ${p.name}? Jatah main dan kompensasinya kembali seperti pemain lain.`)) return;
-    p.lateArrived = false; delete p.lateMark;
+    clearLateFlag(p);
     const rebuilt = rebuildUpcomingRounds(session, currentRoundIndex(session));
     saveState(); render();
     toast(`${p.name} tidak lagi ditandai terlambat.${rebuilt ? ` ${rebuilt} ronde berikutnya disusun ulang.` : ''}`);
@@ -6792,6 +6865,152 @@
     toast(t('players.renamed', { old, name }));
   }
 
+  // ---------- Pemain masuk di tengah sesi: ronde ini atau berikutnya ----------
+  // Ronde yang sedang dimainkan, atau -1 kalau semua match-nya sudah selesai.
+  function liveRoundIndex(session) {
+    const last = session.rounds.length - 1;
+    if (last < 0) return -1;
+    let idx = last;
+    if (isAmericanoFamily(session.format)) {
+      const scored = lastScoredRoundIndex(session);
+      idx = scored < 0 ? 0 : (roundComplete(session.rounds[scored], session) ? scored + 1 : scored);
+    }
+    return idx <= last && !roundComplete(session.rounds[idx], session) ? idx : -1;
+  }
+
+  // Pilihan tempat untuk masuk di ronde berjalan: court kosong, atau menggantikan
+  // pemain di match yang belum ada skornya. null = tidak bisa / tidak perlu ditanya.
+  function joinPlan(session, ids) {
+    if (usesTeams(session)) return null;
+    const idx = liveRoundIndex(session);
+    if (idx < 0) return null;
+    const round = session.rounds[idx];
+    if (round.matches.some(m => [...m.team1, ...m.team2].some(x => ids.includes(x)))) return null;
+    const mixed = isMixedFormat(session.format);
+    const gm = genderMapFor(session);
+    if (mixed && ids.some(x => !gm.get(x))) return null;
+    const partner = fixedPartnerMap(session);
+    const counts = playCounts(session, idx + 1);
+    const satBefore = new Set(idx > 0 ? (session.rounds[idx - 1].sitOutIds || []) : []);
+    const nameOf = (x) => playerById(session, x)?.name || '?';
+    const options = [];
+    // Court kosong: buat match baru bersama pemain yang sedang istirahat.
+    if (round.matches.length < session.courts) {
+      const pool = (round.sitOutIds || []).filter(x => !ids.includes(x) && playerById(session, x)?.active && !partner.get(x))
+        .sort((a, b) => (counts.get(a) || 0) - (counts.get(b) || 0));
+      const group = ids.slice();
+      for (const x of pool) {
+        if (group.length === 4) break;
+        if (mixed && group.filter(y => gm.get(y) === gm.get(x)).length >= 2) continue;
+        group.push(x);
+      }
+      if (group.length === 4 && (!mixed || quadIsPairable(gm, group))) {
+        options.push({ key: 'new', kind: 'new', group, out: [], label: t('join.newMatch', { names: group.filter(x => !ids.includes(x)).map(nameOf).join(', ') }) });
+      }
+    }
+    const swaps = [];
+    for (const m of round.matches) {
+      if (roundHasScores({ ...round, matches: [m] }, session)) continue;
+      for (const side of ['team1', 'team2']) {
+        const team = m[side] || [];
+        if (ids.length === 2) {
+          if (team.length !== 2 || team.some(x => partner.get(x) && !team.includes(partner.get(x)))) continue;
+          if (mixed && !teamIsMixed(gm, ids)) continue;
+          swaps.push({ m, side, out: team.slice() });
+        } else {
+          team.forEach(x => {
+            if (partner.get(x) || (mixed && gm.get(x) !== gm.get(ids[0]))) return;
+            swaps.push({ m, side, out: [x] });
+          });
+        }
+      }
+    }
+    // Yang paling banyak main disarankan lebih dulu; yang baru istirahat paling akhir.
+    const load = (o) => o.out.reduce((n, x) => n + (counts.get(x) || 0) - (satBefore.has(x) ? 0.5 : 0), 0);
+    swaps.sort((a, b) => load(b) - load(a)).forEach(o => options.push({
+      key: o.m.id + ':' + o.out.join(','), kind: 'swap', matchId: o.m.id, side: o.side, out: o.out,
+      // Jumlah match sebelum ronde ini, supaya sama dengan yang sudah benar-benar dimainkan.
+      label: t('join.option', { names: o.out.map(nameOf).join(' & '), n: o.out.map(x => Math.max(0, (counts.get(x) || 0) - 1)).join(' & ') })
+    }));
+    return options.length ? { idx, options } : null;
+  }
+
+  let joinPending = null;
+  function openJoinModal(session, ids, plan) {
+    joinPending = { sessionId: session.id, ids };
+    const n = session.rounds[plan.idx].number;
+    $('join-title').textContent = t('join.title', { name: ids.map(x => playerById(session, x).name).join(' & ') });
+    $('join-desc').textContent = t('join.desc', { n });
+    $('join-replace-label').textContent = t('join.replace');
+    $('join-replace').innerHTML = plan.options.map(o => `<option value="${escapeHtml(o.key)}">${escapeHtml(o.label)}</option>`).join('');
+    $('btn-join-this').textContent = t('join.this', { n });
+    $('btn-join-next').textContent = t('join.next');
+    $('btn-join-cancel').textContent = t('join.cancel');
+    $('join-modal').classList.remove('hidden');
+  }
+  function closeJoinModal() { joinPending = null; $('join-modal').classList.add('hidden'); }
+
+  function confirmJoin(mode) {
+    const session = getSession();
+    const pending = joinPending;
+    if (!session || !pending || session.id !== pending.sessionId) { closeJoinModal(); return; }
+    if (!requireOwner()) return;
+    const ids = pending.ids.filter(x => playerById(session, x) && !playerById(session, x).active);
+    if (!ids.length) { closeJoinModal(); return; }
+    let option = null, plan = null;
+    if (mode === 'this') {
+      // Hitung ulang: skor bisa masuk dari HP lain selagi pertanyaan terbuka.
+      const key = $('join-replace').value;
+      plan = joinPlan(session, ids);
+      option = plan?.options.find(o => o.key === key);
+      if (!option) {
+        toast(t('join.changed'));
+        if (plan) openJoinModal(session, ids, plan); else closeJoinModal();
+        return;
+      }
+    }
+    closeJoinModal();
+    activatePlayers(session, ids, option ? { idx: plan.idx, option } : null);
+  }
+
+  function activatePlayers(session, ids, join) {
+    const live = usesTeams(session) ? -1 : liveRoundIndex(session);
+    const players = ids.map(x => playerById(session, x));
+    const names = players.map(p => p.name).join(' & ');
+    for (const p of players) {
+      p.active = true;
+    }
+    const firstRound = join ? join.idx : (live >= 0 ? live + 1 : lastScoredRoundIndex(session) + 1);
+    // Salah tekan, keluar sebentar, atau telat 1 ronde saja: tanda terlambat dicabut.
+    players.forEach(p => clearLateIfShort(session, p, firstRound));
+    players.forEach(p => setLateCredit(session, p, firstRound));
+    let msg = t('join.doneNext', { name: names });
+    if (join) {
+      const round = session.rounds[join.idx], o = join.option;
+      const sit = new Set(round.sitOutIds || []);
+      if (o.kind === 'new') {
+        const mixed = isMixedFormat(session.format);
+        const g = splitFourForMatch(o.group, pairHistory(session), activeFixedPairs(session), session.format, mixed ? genderMapFor(session) : null, mexicanoPairingFor(session));
+        const used = new Set(round.matches.map(m => m.court));
+        let court = 1; while (used.has(court)) court++;
+        round.matches.push({ id: uid(), court, team1: [g[0], g[1]], team2: [g[2], g[3]], score1: '', score2: '' });
+        round.matches.sort((a, b) => a.court - b.court);
+        o.group.forEach(x => sit.delete(x));
+      } else {
+        const m = round.matches.find(x => x.id === o.matchId);
+        o.out.forEach((x, i) => { m[o.side][m[o.side].indexOf(x)] = ids[i]; sit.add(x); });
+        ids.forEach(x => sit.delete(x));
+      }
+      round.sitOutIds = [...sit];
+      const outNames = o.out.map(x => playerById(session, x)?.name || '?').join(' & ');
+      msg = t('join.doneThis', { name: names, n: round.number, out: outNames ? t('join.doneOut', { names: outNames }) : '' });
+    }
+    // Ronde yang sedang dimainkan tidak diacak; hanya ronde kosong sesudahnya.
+    const rebuilt = rebuildRoundsFrom(session, live >= 0 ? live + 1 : lastScoredRoundIndex(session) + 1);
+    saveState(); render();
+    toast(msg + (rebuilt ? ` ${rebuilt} ronde berikutnya disusun ulang.` : ''));
+  }
+
   function togglePlayer(id) {
     const session = getSession();
     if (!requireOwner()) return;
@@ -6799,45 +7018,34 @@
     if (!p) return;
     const mateId = fixedPartnerMap(session).get(id);
     const mate = mateId ? playerById(session, mateId) : null;
-    const playedBefore = computeStandings(session).find(s => s.id === id)?.played || 0;
     if (p.active) {
       const ids = [id, ...(mate && mate.active ? [mate.id] : [])];
       if (activePlayers(session).length - ids.length < 4) { toast('Minimal 4 pemain aktif harus tetap ada.'); return; }
       const standingsBefore = computeStandings(session);
       const markedLate = [];
+      const liveIdx = liveRoundIndex(session);
+      const restFrom = liveIdx >= 0 ? liveIdx : lastScoredRoundIndex(session) + 1;
       ids.forEach(pid => {
         const pp = playerById(session, pid);
         pp.active = false;
-        if (lateRuleFor(session) === 'noCompFewer') {
+        if (lateRuleOn(session)) {
           const played = standingsBefore.find(s => s.id === pid)?.played || 0;
           if (played === 0 && !pp.lateArrived) {
             pp.lateArrived = true;
-            pp.lateMark = completedMatchCount(session);
+            pp.lateFrom = restFrom;
             markedLate.push(pp.name);
           }
         }
       });
       const replaced = releasePlayersFromCurrentRound(session, ids);
       const rebuilt = rebuildUnscoredRounds(session);
-      toast(`${ids.map(pid => playerById(session, pid).name).join(' & ')} diistirahatkan${markedLate.length ? ' & ditandai terlambat' : ''}.${replaced ? ` ${replaced} slot ronde ini diganti dari pemain istirahat.` : ''}${rebuilt ? ` ${rebuilt} ronde berikutnya disusun ulang.` : ''}`);
+      toast(`${ids.map(pid => playerById(session, pid).name).join(' & ')} diistirahatkan${markedLate.length ? ' & ditandai terlambat (dicabut otomatis kalau hanya terlewat 1 ronde)' : ''}.${replaced ? ` ${replaced} slot ronde ini diganti dari pemain istirahat.` : ''}${rebuilt ? ` ${rebuilt} ronde berikutnya disusun ulang.` : ''}`);
     } else {
-      p.active = true;
-      // Diaktifkan lagi sebelum ada match yang selesai sejak diistirahatkan (salah tekan /
-      // keluar sebentar): tidak ada yang terlewat, jadi tanda terlambat dicabut.
-      [p, mate].forEach(pp => {
-        if (pp && pp.lateArrived && typeof pp.lateMark === 'number' && completedMatchCount(session) <= pp.lateMark) {
-          pp.lateArrived = false; delete pp.lateMark;
-        }
-      });
-      if (mate && !mate.active) {
-        mate.active = true;
-        if (lateRuleFor(session) === 'noCompFewer' && (computeStandings(session).find(s => s.id === mate.id)?.played || 0) === 0) {
-          // keep lateArrived flag if previously marked; activation itself doesn't change it
-        }
-      }
-      const rebuilt = rebuildUnscoredRounds(session);
-      const lateNote = lateRuleFor(session) === 'noCompFewer' && p.lateArrived && playedBefore === 0 ? ' (aturan terlambat aktif)' : '';
-      toast(`${p.name}${mate ? ' & ' + mate.name : ''} diaktifkan kembali${lateNote}.${rebuilt ? ` ${rebuilt} ronde berikutnya disusun ulang.` : ''}`);
+      const ids = [id, ...(mate && !mate.active ? [mate.id] : [])];
+      const plan = joinPlan(session, ids);
+      if (plan) { openJoinModal(session, ids, plan); return; }
+      activatePlayers(session, ids, null);
+      return;
     }
     saveState(); render();
   }
@@ -7090,6 +7298,10 @@
       saveState();
       render();
     });
+    $('btn-join-this').addEventListener('click', () => confirmJoin('this'));
+    $('btn-join-next').addEventListener('click', () => confirmJoin('next'));
+    $('btn-join-cancel').addEventListener('click', closeJoinModal);
+    $('join-modal').addEventListener('click', (e) => { if (e.target.id === 'join-modal') closeJoinModal(); });
     $('btn-add-pair').addEventListener('click', addSessionPair);
     $('fixed-pair-list').addEventListener('click', (e) => {
       const btn = e.target.closest('[data-action="remove-pair"]');

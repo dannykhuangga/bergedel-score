@@ -8,12 +8,12 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icon-192.png?v=43">
-  <link rel="apple-touch-icon" href="icon-192.png?v=43">
+  <link rel="icon" href="icon-192.png?v=45">
+  <link rel="apple-touch-icon" href="icon-192.png?v=45">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=43">
+  <link rel="stylesheet" href="styles.css?v=45">
 </head>
 <body>
   <div class="bg-orb orb-a"></div>
@@ -21,7 +21,7 @@
   <div class="app-shell">
     <header class="topbar">
       <div class="brand">
-        <img class="brand-mark" src="icon-192.png?v=43" alt="Bergedel Score">
+        <img class="brand-mark" src="icon-192.png?v=45" alt="Bergedel Score">
         <div>
           <p class="brand-kicker" data-i18n="brand.kicker">Padel Scoring</p>
           <h1>Bergedel Score</h1>
@@ -211,9 +211,10 @@
                 <span data-i18n="setup.lateRule">Pemain terlambat</span>
                 <select id="session-late-rule">
                   <option value="off" data-i18n="setup.lateRule.off">Normal (seperti biasa)</option>
-                  <option value="on" data-i18n="setup.lateRule.on">Tanpa kompensasi, match dikurangi</option>
+                  <option value="on" data-i18n="setup.lateRule.on">Dikejar sampai kurang 1 match</option>
+                  <option value="share" data-i18n="setup.lateRule.share">Tidak dikejar (sesuai waktu datang)</option>
                 </select>
-                <span class="field-help" data-i18n="setup.lateRule.help">Jika aktif, pemain yang sempat diistirahatkan sebelum main tidak dapat kompensasi dan prioritas masuk ronde lebih rendah.</span>
+                <span class="field-help" data-i18n="setup.lateRule.help">Berlaku untuk pemain yang diistirahatkan sebelum main pertamanya atau baru ditambahkan di tengah sesi, dan melewatkan lebih dari 1 ronde. Tidak dikejar: sejak datang ikut giliran biasa, match yang terlewat tidak diganti. Kedua aturan ini tanpa poin kompensasi.</span>
               </label>
             </div>
 
@@ -457,7 +458,7 @@
   <footer class="site-footer">
     <div class="site-footer-inner">
       <p><span data-i18n="footer.feedback">Kritik &amp; saran:</span> <a href="mailto:dannykhuangga@gmail.com?subject=Bergedel%20Score" data-i18n-aria="footer.emailAria">dannykhuangga@gmail.com</a></p>
-      <p class="app-version muted small" id="app-version">Bergedel Score v43</p>
+      <p class="app-version muted small" id="app-version">Bergedel Score v45</p>
       <p><a class="footer-support" href="https://saweria.co/doktergigigamer" target="_blank" rel="noopener noreferrer" data-i18n="footer.support" data-i18n-aria="footer.supportAria">Dukung Bergedel Score di Saweria</a></p>
     </div>
   </footer>
@@ -577,6 +578,19 @@
     </div>
   </div>
 
+  <div id="join-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="join-title">
+    <div class="modal-card panel join-card">
+      <h3 id="join-title"></h3>
+      <p id="join-desc" class="muted"></p>
+      <label class="field"><span id="join-replace-label"></span><select id="join-replace"></select></label>
+      <div class="join-actions">
+        <button id="btn-join-this" class="btn btn-primary"></button>
+        <button id="btn-join-next" class="btn btn-ghost"></button>
+        <button id="btn-join-cancel" class="btn btn-ghost btn-sm"></button>
+      </div>
+    </div>
+  </div>
+
   <div id="stage-scoring-modal" class="modal hidden">
     <div class="modal-card panel">
       <div class="panel-head row-between">
@@ -615,7 +629,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="app.js?v=43"></script>
+  <script src="app.js?v=45"></script>
 </body>
 </html>
 
