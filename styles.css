@@ -867,3 +867,13 @@ body { display: flex; flex-direction: column; }
 #library-modal .account-status { margin: 0; }
 #library-modal .account-tabs { margin-top: 12px; }
 .pm-card h3 { font-size: 1.45rem; line-height: 1.2; }
+
+/* v50: nama panjang tidak boleh melebarkan halaman */
+.setup-grid > .panel, .form-grid > * { min-width: 0; }
+.player-chip, .pair-chip { max-width: 100%; }
+.player-chip > span, .pair-chip > span { min-width: 0; overflow-wrap: anywhere; }
+.player-chip > select, .chip-remove { flex-shrink: 0; }
+.add-player-row.compact { max-width: 100%; }
+.add-player-row.compact select { flex: 1 1 0; min-width: 0; max-width: 100%; text-overflow: ellipsis; }
+.add-player-row.compact .btn { flex-shrink: 0; }
+.ko-tie-note { margin-top: 10px; padding: 9px 12px; border-radius: 12px; background: rgba(255,190,92,0.14); color: #ffd08a; font-size: 0.86rem; line-height: 1.4; }
