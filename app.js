@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'v45';
+  const APP_VERSION = 'v47';
   const STORAGE_KEY = 'bergedel-score-v1';
   const DRAFT_SCOPE_VERSION = 2;
   const SYNC_CONFIG_KEY = 'bergedel-score-firebase-config';
@@ -59,6 +59,59 @@
       'format.groupStageKo.note': 'Round robin dalam grup, tim teratas maju ke fase knockout.',
       'format.roundRobin.label': 'Round Robin',
       'format.roundRobin.note': 'Semua tim dalam grup saling bertemu. Peringkat grup menentukan lolos ke fase berikutnya.',
+      'nav.home': 'Beranda',
+      'nav.create': 'Buat Sesi',
+      'nav.history': 'Riwayat',
+      'nav.spin': 'Roda Spin',
+      'nav.profile': 'Profil',
+      'nav.menu': 'Menu',
+      'nav.aria': 'Navigasi utama',
+      'menu.close': 'Tutup',
+      'menu.share': 'Bagikan',
+      'menu.session': 'Sesi',
+      'menu.other': 'Lainnya',
+      'menu.shareLive': 'Salin Link Live',
+      'menu.shareEdit': 'Salin Link Edit',
+      'menu.lang': 'Bahasa: ganti ke English',
+      'menu.keepAwake': 'Layar tetap nyala',
+      'mobile.howScored': 'Cara hitung',
+      'mobile.stepSettings': '1. Pengaturan',
+      'mobile.stepPlayers': '2. Pemain',
+      'mobile.next': 'Lanjut: Isi Pemain',
+      'mobile.more': 'Pengaturan lainnya',
+      'mobile.less': 'Sembunyikan pengaturan lainnya',
+      'mobile.newSession': 'Buat Sesi Baru',
+      'mobile.toggle': 'Buka atau tutup',
+      'mobile.activePlayers': '{n} aktif',
+      'account.changeName': 'Ganti Nama Tampilan',
+      'account.changePassword': 'Ganti Password',
+      'account.createPassword': 'Buat Password',
+      'account.currentPassword': 'Password sekarang',
+      'account.newPassword': 'Password baru (minimal 6 karakter)',
+      'account.repeatPassword': 'Ulangi password baru',
+      'account.savePassword': 'Simpan Password',
+      'account.forgotPassword': 'Lupa password? Kirim link reset ke email',
+      'account.googleOnly': 'Akun ini masuk lewat Google. Buat password supaya bisa juga masuk memakai email.',
+      'account.pwFill': 'Isi semua kolom password dulu.',
+      'account.pwShort': 'Password baru minimal 6 karakter.',
+      'account.pwMismatch': 'Ulangan password baru tidak sama.',
+      'account.pwSaving': 'Menyimpan password...',
+      'account.pwSaved': 'Password berhasil disimpan.',
+      'account.pwWrong': 'Password sekarang salah.',
+      'account.pwRelogin': 'Demi keamanan, keluar lalu masuk lagi, kemudian ulangi.',
+      'account.resetSent': 'Link reset password sudah dikirim ke {email}. Cek juga folder spam.',
+      'pm.eyebrow': 'Daftar match',
+      'pm.played': 'Main',
+      'pm.points': 'Poin',
+      'pm.pointsComp': 'Poin (+{n} kompensasi)',
+      'pm.win': 'Menang',
+      'pm.lose': 'Kalah',
+      'pm.draw': 'Seri',
+      'pm.pending': 'Belum skor',
+      'pm.rest': 'Istirahat',
+      'pm.empty': 'Belum ada match.',
+      'pm.open': 'Lihat semua match {name}',
+      'leaderboard.tapHint': 'Tekan nama untuk melihat semua match-nya.',
       'lang.switch': 'EN',
       'lang.switchAria': 'Ganti bahasa ke English',
       'brand.kicker': 'Padel Scoring',
@@ -395,6 +448,59 @@
       'format.groupStageKo.note': 'Round robin in groups; top teams advance to knockout.',
       'format.roundRobin.label': 'Round Robin',
       'format.roundRobin.note': 'Teams in each group play everyone. Group standings can feed knockout.',
+      'nav.home': 'Home',
+      'nav.create': 'New Session',
+      'nav.history': 'History',
+      'nav.spin': 'Spin',
+      'nav.profile': 'Profile',
+      'nav.menu': 'Menu',
+      'nav.aria': 'Main navigation',
+      'menu.close': 'Close',
+      'menu.share': 'Share',
+      'menu.session': 'Session',
+      'menu.other': 'Other',
+      'menu.shareLive': 'Copy Live Link',
+      'menu.shareEdit': 'Copy Edit Link',
+      'menu.lang': 'Language: switch to Indonesia',
+      'menu.keepAwake': 'Keep screen on',
+      'mobile.howScored': 'How it works',
+      'mobile.stepSettings': '1. Settings',
+      'mobile.stepPlayers': '2. Players',
+      'mobile.next': 'Next: Add Players',
+      'mobile.more': 'More settings',
+      'mobile.less': 'Hide more settings',
+      'mobile.newSession': 'Create New Session',
+      'mobile.toggle': 'Expand or collapse',
+      'mobile.activePlayers': '{n} active',
+      'account.changeName': 'Change Display Name',
+      'account.changePassword': 'Change Password',
+      'account.createPassword': 'Create Password',
+      'account.currentPassword': 'Current password',
+      'account.newPassword': 'New password (at least 6 characters)',
+      'account.repeatPassword': 'Repeat new password',
+      'account.savePassword': 'Save Password',
+      'account.forgotPassword': 'Forgot password? Email me a reset link',
+      'account.googleOnly': 'This account signs in with Google. Create a password to also sign in with your email.',
+      'account.pwFill': 'Fill in all password fields first.',
+      'account.pwShort': 'The new password needs at least 6 characters.',
+      'account.pwMismatch': 'The new passwords do not match.',
+      'account.pwSaving': 'Saving password...',
+      'account.pwSaved': 'Password saved.',
+      'account.pwWrong': 'The current password is wrong.',
+      'account.pwRelogin': 'For security, sign out and sign in again, then retry.',
+      'account.resetSent': 'A password reset link was sent to {email}. Check your spam folder too.',
+      'pm.eyebrow': 'Match list',
+      'pm.played': 'Played',
+      'pm.points': 'Points',
+      'pm.pointsComp': 'Points (+{n} compensation)',
+      'pm.win': 'Won',
+      'pm.lose': 'Lost',
+      'pm.draw': 'Draw',
+      'pm.pending': 'No score yet',
+      'pm.rest': 'Resting',
+      'pm.empty': 'No matches yet.',
+      'pm.open': 'See all matches of {name}',
+      'leaderboard.tapHint': 'Tap a name to see all their matches.',
       'lang.switch': 'ID',
       'lang.switchAria': 'Switch language to Indonesian',
       'brand.kicker': 'Padel Scoring',
@@ -1673,6 +1779,9 @@
       'auth/user-disabled': 'Akun ini dinonaktifkan.',
       'auth/user-not-found': 'Email belum terdaftar.',
       'auth/wrong-password': 'Password salah.',
+      'auth/invalid-credential': 'Email atau password salah.',
+      'auth/invalid-login-credentials': 'Email atau password salah.',
+      'auth/too-many-requests': 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.',
       'auth/email-already-in-use': 'Email sudah terdaftar.',
       'auth/weak-password': 'Password minimal 6 karakter.',
       'auth/popup-closed-by-user': 'Jendela Google ditutup.',
@@ -1681,6 +1790,65 @@
       'auth/network-request-failed': 'Gagal terhubung ke Firebase. Periksa internet.'
     };
     return messages[e?.code] || e?.message || 'Gagal memproses akun.';
+  }
+
+  // Akun Google murni tidak punya password sampai pemiliknya membuatnya.
+  function accountHasPassword() {
+    const providers = sync.auth?.currentUser?.providerData || [];
+    return !providers.length || providers.some(p => p?.providerId === 'password');
+  }
+
+  function toggleAccountForm(name) {
+    ['name', 'password'].forEach(key => {
+      const open = key === name && $(`account-form-${key}`).classList.contains('hidden');
+      $(`account-form-${key}`).classList.toggle('hidden', !open);
+      $(`btn-account-${key}`).setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    ['account-password-current', 'account-password-new', 'account-password-repeat'].forEach(id => { $(id).value = ''; });
+    accountStatus('');
+  }
+
+  async function changePassword() {
+    const user = sync.auth?.currentUser;
+    if (!isSignedInUser() || !user) { accountStatus(t('account.nameLoginRequired')); return; }
+    const hasPassword = accountHasPassword();
+    const current = $('account-password-current').value;
+    const next = $('account-password-new').value;
+    const repeat = $('account-password-repeat').value;
+    if ((hasPassword && !current) || !next || !repeat) { accountStatus(t('account.pwFill')); return; }
+    if (next.length < 6) { accountStatus(t('account.pwShort')); return; }
+    if (next !== repeat) { accountStatus(t('account.pwMismatch')); return; }
+    const btn = $('btn-save-password');
+    btn.disabled = true;
+    accountStatus(t('account.pwSaving'));
+    try {
+      const credential = (pw) => firebase.auth.EmailAuthProvider.credential(user.email, pw);
+      if (hasPassword) {
+        try { await user.reauthenticateWithCredential(credential(current)); }
+        catch (e) {
+          if (/wrong-password|invalid-credential|invalid-login-credentials/.test(e?.code || '')) { accountStatus(t('account.pwWrong')); return; }
+          throw e;
+        }
+        await user.updatePassword(next);
+      } else {
+        await user.linkWithCredential(credential(next));
+      }
+      toggleAccountForm('');
+      renderAccountUI();
+      accountStatus(t('account.pwSaved'));
+      toast(t('account.pwSaved'));
+    } catch (e) {
+      accountStatus(e?.code === 'auth/requires-recent-login' ? t('account.pwRelogin') : authError(e));
+    } finally { btn.disabled = false; }
+  }
+
+  async function sendPasswordReset() {
+    const email = sync.auth?.currentUser?.email;
+    if (!email) return;
+    try {
+      await sync.auth.sendPasswordResetEmail(email);
+      accountStatus(t('account.resetSent', { email }));
+    } catch (e) { accountStatus(authError(e)); }
   }
 
   function renderAccountUI() {
@@ -1705,6 +1873,13 @@
       const field = nameInput.closest('.field');
       if (field) field.classList.toggle('hidden', !signed);
     }
+    $('account-name').textContent = signed ? userName() : '';
+    $('account-self').classList.toggle('hidden', !signed);
+    const hasPassword = accountHasPassword();
+    $('btn-account-password').querySelector('span').textContent = t(hasPassword ? 'account.changePassword' : 'account.createPassword');
+    $('account-password-current-field').classList.toggle('hidden', !hasPassword);
+    $('account-google-note').classList.toggle('hidden', hasPassword);
+    $('btn-reset-password').classList.toggle('hidden', !hasPassword);
     const saveName = $('btn-save-display-name');
     if (saveName) saveName.classList.toggle('hidden', !signed);
     const logoutBtn = $('btn-logout');
@@ -2347,7 +2522,7 @@
         : (s.tieStatus === 'tied' ? ` <span class="pill tie">${escapeHtml(t('leaderboard.tie.sharedBadge'))}</span>` : '');
       return `<tr>
         <td class="rank ${rank <= 3 ? 'top' : ''}">${rank}</td>
-        <td class="player-cell">${escapeHtml(s.name)}${tieBadge}${s.active === false ? ' <span class="muted small">(istirahat)</span>' : ''}</td>
+        <td class="player-cell">${playerLinkHtml(s.id, s.name)}${tieBadge}${s.active === false ? ' <span class="muted small">(istirahat)</span>' : ''}</td>
         <td>${s.played ?? 0}</td>
         <td>${s.wins ?? 0}/${s.losses ?? 0}/${s.draws ?? 0}</td>
         <td><strong>${s.points ?? 0}</strong>${s.comp ? ` <span class="leaderboard-comp muted small">(+${s.comp})</span>` : ''}</td>
@@ -2481,6 +2656,7 @@
       currentUser.displayName = name;
       renderAccountUI();
       render();
+      toggleAccountForm('');
       accountStatus(t('account.nameSaved'));
       toast(t('account.nameSaved'));
     } catch (e) {
@@ -5544,6 +5720,7 @@
     const session = getSession();
     const spinOpen = !!state.ui?.spinOpen;
     wakeLockManager.sync(!!session && !spinOpen);
+    renderMobileChrome(session, spinOpen);
     $('view-spin').classList.toggle('hidden', !spinOpen);
     if (spinOpen) {
       $('view-setup').classList.add('hidden');
@@ -5594,6 +5771,145 @@
     renderSession(session);
   }
 
+  // ---------- v46: navigasi bawah (HP) ----------
+  // Tampil hanya di layar <= 640px (diatur styles.css). Menu memicu tombol asli yang
+  // disembunyikan di HP, jadi hak akses dan aturan tampilnya tetap satu sumber.
+  const NAV_ICONS = {
+    home: '<path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
+    create: '<circle cx="12" cy="12" r="8.5"/><path d="M12 8v8M8 12h8"/>',
+    history: '<path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5"/><path d="M4 4v4.5h4.5M12 8v4.5l3 1.8"/>',
+    spin: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M3.5 12h17M6 6l12 12M18 6 6 18"/>',
+    matches: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M12 5v14M3.5 12h17"/>',
+    leaderboard: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5.5H4.5V7A3.5 3.5 0 0 0 8 10.5M16 5.5h3.5V7a3.5 3.5 0 0 1-3.5 3.5M12 13v4M8.5 20h7M9.5 20c0-2 1-3 2.5-3s2.5 1 2.5 3"/>',
+    players: '<circle cx="9" cy="8.5" r="3.5"/><path d="M2.8 19.5c.4-3.6 2.8-5.5 6.2-5.5s5.8 1.9 6.2 5.5M15.5 5.3a3.5 3.5 0 0 1 0 6.4M17.5 14.5c2.2.6 3.4 2.3 3.7 5"/>',
+    profile: '<circle cx="12" cy="8.5" r="4"/><path d="M4.5 20c.6-4 3.4-6 7.5-6s6.9 2 7.5 6"/>',
+    menu: '<path d="M4 7h16M4 12h16M4 17h16"/>'
+  };
+  const MENU_GROUPS = [
+    ['menu.share', [['btn-share-link', 'menu.shareLive'], ['btn-share-edit', 'menu.shareEdit']]],
+    ['menu.session', [['btn-edit-court-names'], ['btn-stage-scoring'], ['btn-keep-awake', 'menu.keepAwake'], ['btn-archive-session'], ['btn-finish-session'], ['btn-reset-session'], ['btn-exit-shared', 'session.leave']]],
+    ['menu.other', [['btn-spin-open'], ['btn-lang-toggle', 'menu.lang'], ['btn-install']]]
+  ];
+  const openPlayerRows = new Set();
+
+  // Daftar pemain hanya untuk host, co-host, dan pemegang Link Edit. Pilihan tab yang
+  // tersimpan tidak diubah, karena status login co-host baru diketahui beberapa saat setelah dibuka.
+  function visibleTab(session) {
+    return state.ui.tab === 'players' && !canEditSession(session) ? 'matches' : state.ui.tab;
+  }
+
+  function renderMobileChrome(session, spinOpen) {
+    const body = document.body;
+    const homeTab = state.ui.homeTab === 'create' ? 'create' : 'home';
+    body.dataset.view = spinOpen ? 'spin' : (session ? 'session' : 'home');
+    body.dataset.home = homeTab;
+    body.dataset.step = state.ui.setupStep === 'players' ? 'players' : 'settings';
+    document.querySelectorAll('[data-setup-step]').forEach(b => {
+      const on = b.dataset.setupStep === body.dataset.step;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    if (session) {
+      $('topbar-session-name').textContent = session.name;
+      $('topbar-session-meta').textContent = `${FORMATS[session.format].label} \u2022 ${session.courts} ${t('session.stat.courts').toLowerCase()} \u2022 ${t('mobile.activePlayers', { n: activePlayers(session).length })}`;
+    }
+    const items = session
+      ? [['matches', t('session.tab.matches')], ['leaderboard', 'Leaderboard'], ...(canEditSession(session) ? [['players', t('session.tab.players')]] : []), ['profile', t('nav.profile')], ['menu', t('nav.menu')]]
+      : [['home', t('nav.home')], ['create', t('nav.create')], ['history', t('nav.history')], ['spin', t('nav.spin')], ['profile', t('nav.profile')]];
+    const current = spinOpen ? 'spin' : (session ? visibleTab(session) : homeTab);
+    const nav = $('bottom-nav');
+    nav.setAttribute('aria-label', t('nav.aria'));
+    nav.innerHTML = items.map(([key, label]) => `<button type="button" class="nav-item${key === current ? ' active' : ''}" data-nav="${key}"${key === current ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${NAV_ICONS[key]}</svg><span>${escapeHtml(label)}</span></button>`).join('');
+  }
+
+  function onNavClick(key) {
+    if (key === 'menu') { openMenuSheet(); return; }
+    if (key === 'profile') { $('btn-account').click(); return; }
+    if (key === 'history') { openHomeHistory(); return; }
+    state.ui.spinOpen = key === 'spin';
+    if (key === 'home' || key === 'create') state.ui.homeTab = key;
+    else if (key !== 'spin') state.ui.tab = key;
+    saveState(); render();
+    window.scrollTo(0, 0);
+  }
+
+  function setSetupStep(step) {
+    state.ui.setupStep = step;
+    saveState(); render();
+    window.scrollTo(0, 0);
+  }
+
+  function renderMenuSheet() {
+    const session = getSession();
+    $('menu-title').textContent = session?.name || t('nav.menu');
+    $('menu-desc').textContent = session ? `${FORMATS[session.format].label} \u2022 ${$('session-submeta').textContent}` : '';
+    $('menu-version').textContent = `Bergedel Score ${APP_VERSION}`;
+    $('menu-items').innerHTML = MENU_GROUPS.map(([title, items]) => {
+      const rows = items.filter(([id]) => $(id) && !$(id).classList.contains('hidden')).map(([id, key]) => {
+        const btn = $(id);
+        const toggle = id === 'btn-keep-awake'
+          ? `<span class="menu-state${btn.classList.contains('is-on') ? ' on' : ''}">${escapeHtml(btn.textContent.split(':').pop().trim())}</span>` : '';
+        const tone = id === 'btn-finish-session' ? ' primary' : (id === 'btn-reset-session' || id === 'btn-exit-shared' ? ' danger' : '');
+        return `<button type="button" class="menu-item${tone}" data-menu-for="${id}"${btn.disabled ? ' disabled' : ''}><span>${escapeHtml(key ? t(key) : btn.textContent.trim())}</span>${toggle}</button>`;
+      }).join('');
+      return rows ? `<p class="menu-group">${escapeHtml(t(title))}</p><div class="menu-list">${rows}</div>` : '';
+    }).join('');
+  }
+  function openMenuSheet() { renderMenuSheet(); $('menu-modal').classList.remove('hidden'); $('btn-menu-close').focus({ preventScroll: true }); }
+  function closeMenuSheet() { $('menu-modal').classList.add('hidden'); }
+
+  function bindMobileChrome() {
+    $('bottom-nav').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-nav]');
+      if (btn) onNavClick(btn.dataset.nav);
+    });
+    $('btn-menu-close').addEventListener('click', closeMenuSheet);
+    $('menu-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'menu-modal') { closeMenuSheet(); return; }
+      const item = e.target.closest('[data-menu-for]');
+      if (!item) return;
+      const target = $(item.dataset.menuFor);
+      if (item.dataset.menuFor === 'btn-keep-awake') { target.click(); renderMenuSheet(); return; }
+      closeMenuSheet();
+      target.click();
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeMenuSheet(); closePlayerMatches(); } });
+    document.querySelectorAll('[data-setup-step]').forEach(b => b.addEventListener('click', () => setSetupStep(b.dataset.setupStep)));
+    $('btn-setup-next').addEventListener('click', () => setSetupStep('players'));
+    $('btn-home-create').addEventListener('click', () => onNavClick('create'));
+    $('btn-setup-more').addEventListener('click', () => {
+      const open = $('view-setup').classList.toggle('show-more');
+      $('btn-setup-more').setAttribute('aria-expanded', open ? 'true' : 'false');
+      $('btn-setup-more').textContent = t(open ? 'mobile.less' : 'mobile.more');
+    });
+    $('btn-score-info').addEventListener('click', () => {
+      const open = $('tab-leaderboard').classList.toggle('show-info');
+      $('btn-score-info').setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    document.querySelectorAll('.fold').forEach(box => box.querySelector('.panel-head').addEventListener('click', () => {
+      const open = box.classList.toggle('open');
+      box.querySelector('.fold-btn').setAttribute('aria-expanded', open ? 'true' : 'false');
+    }));
+    // Di HP tombol kelola pemain baru muncul setelah nama pemain ditekan.
+    $('session-player-list').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-player-open]');
+      if (!btn) return;
+      const id = btn.dataset.playerOpen;
+      const open = !openPlayerRows.has(id);
+      if (open) openPlayerRows.add(id); else openPlayerRows.delete(id);
+      btn.closest('.player-row').classList.toggle('open', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    // Sembunyikan menu bawah saat keyboard HP memperkecil layar, supaya tidak menutupi isian.
+    let fullHeight = window.innerHeight, lastWidth = window.innerWidth;
+    window.addEventListener('resize', () => {
+      if (window.innerWidth !== lastWidth) { lastWidth = window.innerWidth; fullHeight = window.innerHeight; }
+      fullHeight = Math.max(fullHeight, window.innerHeight);
+      const typing = /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || '');
+      document.body.classList.toggle('keyboard-open', typing && window.innerHeight < fullHeight - 150);
+    });
+  }
+
   function renderSession(session) {
     $('session-title').textContent = session.name;
     const modeLabel = (session.scoringMode || 'points') === 'tennis'
@@ -5616,10 +5932,14 @@
     $('stat-active').textContent = String(activePlayers(session).length);
 
     // Tabs
-    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === state.ui.tab));
-    $('tab-matches').classList.toggle('hidden', state.ui.tab !== 'matches');
-    $('tab-leaderboard').classList.toggle('hidden', state.ui.tab !== 'leaderboard');
-    $('tab-players').classList.toggle('hidden', state.ui.tab !== 'players');
+    const tab = visibleTab(session);
+    document.querySelectorAll('.tab').forEach(el => {
+      el.classList.toggle('active', el.dataset.tab === tab);
+      if (el.dataset.tab === 'players') el.classList.toggle('hidden', !canEditSession(session));
+    });
+    $('tab-matches').classList.toggle('hidden', tab !== 'matches');
+    $('tab-leaderboard').classList.toggle('hidden', tab !== 'leaderboard');
+    $('tab-players').classList.toggle('hidden', tab !== 'players');
 
     renderMatches(session);
     renderLeaderboard(session);
@@ -5868,6 +6188,7 @@
     $('round-eyebrow').textContent = isAmericanoAll
       ? t('session.round.total', { n: session.rounds.length })
       : `${t('session.round')} ${getViewingRound(session)?.number || '-'}`;
+    $('tab-matches').classList.toggle('has-stage', isBracketFamily(session.format));
     $('matches-title').textContent = isAmericanoAll ? 'Semua Ronde' : 'Input Skor';
 
     if (!session.rounds.length) {
@@ -5941,7 +6262,75 @@
     }
   }
 
+  // ---------- v47: semua match milik satu pemain/tim, dibuka dari leaderboard ----------
+  let playerMatchesOpen = null; // { source: 'live' | 'history', id }
+
+  function playerLinkHtml(id, name) {
+    if (!id) return escapeHtml(name);
+    return `<button type="button" class="player-link" data-player-matches="${escapeHtml(id)}" aria-label="${escapeHtml(t('pm.open', { name }))}">${escapeHtml(name)}</button>`;
+  }
+
+  function playerMatchRows(session, id) {
+    const teams = usesTeams(session);
+    const rows = [];
+    (session.rounds || []).forEach((round) => {
+      const matches = (round.matches || []).filter(m => { const x = matchTeamIds(m); return x.t1.includes(id) || x.t2.includes(id); });
+      matches.forEach((m) => {
+        const x = matchTeamIds(m);
+        const first = x.t1.includes(id);
+        const { s1, s2 } = matchScores(m, session, round);
+        const mine = first ? s1 : s2, theirs = first ? s2 : s1;
+        const done = isMatchComplete(m, session, round);
+        rows.push({
+          round: round.number, court: courtName(session, m.court), label: m.koLabel || '',
+          mates: first ? x.t1 : x.t2, rivals: first ? x.t2 : x.t1, mine, theirs, done,
+          result: !done ? 'pending' : (mine > theirs ? 'win' : (mine < theirs ? 'lose' : 'draw'))
+        });
+      });
+      // Tim yang sudah gugur di bracket tidak dicatat sebagai istirahat.
+      if (!matches.length && (!teams || (round.sitOutIds || []).includes(id))) rows.push({ round: round.number, result: 'rest' });
+    });
+    return rows;
+  }
+
+  function renderPlayerMatches() {
+    if (!playerMatchesOpen) return;
+    const { source, id } = playerMatchesOpen;
+    const record = source === 'history' ? myHistory.find(h => h.id === currentHistoryId) : null;
+    const session = source === 'history' ? record?.session : getSession();
+    const entity = session && (usesTeams(session) ? teamById(session, id) : playerById(session, id));
+    if (!entity) { closePlayerMatches(); return; }
+    const standings = Array.isArray(record?.standings) ? record.standings : computeStandings(session);
+    const st = standings.find(x => x.id === id) || {};
+    const diff = Number(st.diff) || 0;
+    $('pm-title').textContent = entityName(session, id);
+    $('pm-meta').textContent = session.name || '';
+    $('pm-summary').innerHTML = [
+      [st.played ?? 0, t('pm.played')],
+      [`${st.wins ?? 0}/${st.losses ?? 0}/${st.draws ?? 0}`, 'W/L/D'],
+      [st.points ?? 0, st.comp ? t('pm.pointsComp', { n: st.comp }) : t('pm.points')],
+      [diff > 0 ? `+${diff}` : diff, '+/-']
+    ].map(([v, label]) => `<div><strong>${escapeHtml(String(v))}</strong><span>${escapeHtml(label)}</span></div>`).join('');
+    const names = (ids) => ids.map(pid => pid === id && !usesTeams(session) ? `<b>${escapeHtml(entityName(session, pid))}</b>` : escapeHtml(entityName(session, pid))).join('<br>');
+    const rows = playerMatchRows(session, id);
+    $('pm-list').innerHTML = rows.length ? rows.map(r => r.result === 'rest'
+      ? `<div class="pm-row rest"><span>${escapeHtml(t('session.round'))} ${r.round}</span><span>${escapeHtml(t('pm.rest'))}</span></div>`
+      : `<div class="pm-row ${r.result}">
+          <div class="pm-head"><span>${escapeHtml(t('session.round'))} ${r.round} \u2022 ${r.label ? `${escapeHtml(r.label)} \u2022 ` : ''}${escapeHtml(r.court)}</span><span class="pm-result">${escapeHtml(t(`pm.${r.result}`))}</span></div>
+          <div class="pm-body"><span>${names(r.mates)}</span><strong>${r.done ? `${r.mine} - ${r.theirs}` : 'vs'}</strong><span>${names(r.rivals)}</span></div>
+        </div>`).join('') : `<p class="muted">${escapeHtml(t('pm.empty'))}</p>`;
+  }
+  function openPlayerMatches(source, id) {
+    playerMatchesOpen = { source, id };
+    renderPlayerMatches();
+    if (!playerMatchesOpen) return;
+    $('player-matches-modal').classList.remove('hidden');
+    $('pm-list').scrollTop = 0;
+  }
+  function closePlayerMatches() { playerMatchesOpen = null; $('player-matches-modal').classList.add('hidden'); }
+
   function renderLeaderboard(session) {
+    if (playerMatchesOpen?.source === 'live') renderPlayerMatches();
     const tbody = $('leaderboard-body');
     const standings = computeStandings(session);
     const rankMode = rankingModeFor(session);
@@ -5971,7 +6360,7 @@
         : (s.tieStatus === 'tied' ? ` <span class="pill tie">${escapeHtml(t('leaderboard.tie.sharedBadge'))}</span>` : '');
       tr.innerHTML = `
         <td class="rank ${rank <= 3 ? 'top' : ''}">${rank}</td>
-        <td class="player-cell">${escapeHtml(s.name)}${tieBadge}${!s.active ? ' <span class="muted small">(istirahat)</span>' : ''}</td>
+        <td class="player-cell">${playerLinkHtml(s.id, s.name)}${tieBadge}${!s.active ? ' <span class="muted small">(istirahat)</span>' : ''}</td>
         <td>${s.played}</td>
         <td>${s.wins}/${s.losses}/${s.draws}</td>
         <td><strong>${s.points}</strong>${s.comp ? ` <span class="leaderboard-comp muted small">(+${s.comp})</span>` : ''}</td>
@@ -6002,7 +6391,7 @@
         const qualify = adv && s.poolRank <= adv;
         html += `<tr class="pool-row${qualify ? ' qualify' : ''}">
           <td class="rank ${s.poolRank <= 1 ? 'top' : ''}">${s.poolRank}</td>
-          <td class="player-cell"><span class="seed-tag">${escapeHtml(s.seed)}</span> ${escapeHtml(s.name)}${tieBadge}${!s.active ? ' <span class="muted small">(istirahat)</span>' : ''}</td>
+          <td class="player-cell"><span class="seed-tag">${escapeHtml(s.seed)}</span> ${playerLinkHtml(s.id, s.name)}${tieBadge}${!s.active ? ' <span class="muted small">(istirahat)</span>' : ''}</td>
           <td>${s.played}</td>
           <td>${s.wins}/${s.losses}/${s.draws}</td>
           <td><strong>${s.pointsFor}</strong></td>
@@ -6724,13 +7113,15 @@
           const isRepeat = n > 1 && pid !== r.fixedMate;
           return `<span class="partner-chip${isRepeat ? ' repeat' : ''}" title="${isRepeat ? 'Partner berulang' : (pid === r.fixedMate ? 'Pasangan tetap' : '')}">${escapeHtml(nameOf(pid))}${n > 1 ? ' \u00d7' + n : ''}</span>`;
         }).join('');
-      return `<div class="player-row${r.active ? '' : ' is-resting'}">
+      const rowOpen = openPlayerRows.has(p.id);
+      return `<div class="player-row${r.active ? '' : ' is-resting'}${rowOpen ? ' open' : ''}">
         <div class="player-row-top">
           <strong class="player-row-name">${escapeHtml(r.name)}</strong>
           ${!canManage && r.gender ? `<span class="pill">${escapeHtml(r.gender)}</span>` : ''}
           ${p.lateArrived ? `<span class="pill sitout">${escapeHtml(t('players.lateBadge'))}</span>` : ''}
           ${r.active ? '' : `<span class="pill sitout">${escapeHtml(t('players.resting'))}</span>`}
           ${showStats ? `<span class="player-row-nums">${escapeHtml(t('players.statPlay'))} <b class="${lowHigh.trim()}">${r.play}</b> \u2022 ${escapeHtml(t('players.statBye'))} <b>${r.bye}</b></span>` : ''}
+          ${canManage || (showStats && chips) ? `<button type="button" class="row-toggle" data-player-open="${p.id}" aria-expanded="${rowOpen}" aria-label="${escapeHtml(r.name)}: ${escapeHtml(t('mobile.toggle'))}"></button>` : ''}
         </div>
         ${showStats && chips ? `<div class="partner-chips">${chips}</div>` : ''}
         ${canManage ? `<div class="player-row-actions">
@@ -7314,7 +7705,10 @@
       if (btn) removeCoHost(Number(btn.dataset.coRemove));
     });
 
-    $('btn-reset-session').addEventListener('click', resetSession);
+    $('btn-reset-session').addEventListener('click', () => {
+      resetSession();
+      if (!getSession()) { state.ui.homeTab = 'create'; saveState(); render(); window.scrollTo(0, 0); }
+    });
     $('btn-exit-shared').addEventListener('click', leaveSharedSession);
     const btnLeaveSession = $('btn-leave-session');
     if (btnLeaveSession) btnLeaveSession.addEventListener('click', leaveSharedSession);
@@ -7350,6 +7744,7 @@
         accountStatus('');
         const manage = $('account-manage');
         if (manage) manage.classList.add('hidden');
+        toggleAccountForm('');
         $('account-modal').classList.remove('hidden');
       } else openAuthModal();
     });
@@ -7364,6 +7759,11 @@
     $('account-modal').addEventListener('click', (e) => { if (e.target.id === 'account-modal') $('account-modal').classList.add('hidden'); });
     const btnSaveDisplayName = $('btn-save-display-name');
     if (btnSaveDisplayName) btnSaveDisplayName.addEventListener('click', saveDisplayName);
+    $('btn-account-name').addEventListener('click', () => toggleAccountForm('name'));
+    $('btn-account-password').addEventListener('click', () => toggleAccountForm('password'));
+    $('btn-save-password').addEventListener('click', changePassword);
+    $('account-password-repeat').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); changePassword(); } });
+    $('btn-reset-password').addEventListener('click', sendPasswordReset);
     const accountNameInput = $('account-display-name');
     if (accountNameInput) accountNameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); saveDisplayName(); } });
     const btnAccountManage = $('btn-account-manage');
@@ -7397,6 +7797,13 @@
     $('btn-close-history').addEventListener('click', closeHistoryDetail);
     $('history-modal').addEventListener('click', (e) => { if (e.target.id === 'history-modal') closeHistoryDetail(); });
 
+    bindMobileChrome();
+    [['leaderboard-body', 'live'], ['history-leaderboard-body', 'history']].forEach(([id, source]) => $(id).addEventListener('click', (e) => {
+      const link = e.target.closest('tr')?.querySelector('[data-player-matches]');
+      if (link) openPlayerMatches(source, link.dataset.playerMatches);
+    }));
+    $('btn-close-player-matches').addEventListener('click', closePlayerMatches);
+    $('player-matches-modal').addEventListener('click', (e) => { if (e.target.id === 'player-matches-modal') closePlayerMatches(); });
     $('btn-rebuild-empty')?.addEventListener('click', rebuildEmptyRoundsAction);
     $('btn-share-link').addEventListener('click', copyShareLink);
     const btnShareMatch = $('btn-share-match');

@@ -2,18 +2,18 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Bergedel Score - Padel Scoring</title>
   <meta name="theme-color" content="#0f1a17">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icon-192.png?v=45">
-  <link rel="apple-touch-icon" href="icon-192.png?v=45">
+  <link rel="icon" href="icon-192.png?v=47">
+  <link rel="apple-touch-icon" href="icon-192.png?v=47">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=45">
+  <link rel="stylesheet" href="styles.css?v=47">
 </head>
 <body>
   <div class="bg-orb orb-a"></div>
@@ -21,10 +21,14 @@
   <div class="app-shell">
     <header class="topbar">
       <div class="brand">
-        <img class="brand-mark" src="icon-192.png?v=45" alt="Bergedel Score">
+        <img class="brand-mark" src="icon-192.png?v=47" alt="Bergedel Score">
         <div>
           <p class="brand-kicker" data-i18n="brand.kicker">Padel Scoring</p>
           <h1>Bergedel Score</h1>
+        </div>
+        <div class="topbar-session">
+          <strong id="topbar-session-name"></strong>
+          <span id="topbar-session-meta"></span>
         </div>
       </div>
       <div class="topbar-actions">
@@ -55,6 +59,12 @@
             </div>
           </div>
           <div id="home-my-profile"></div>
+          <button id="btn-home-create" class="btn btn-primary btn-lg mobile-only" data-i18n="mobile.newSession">Buat Sesi Baru</button>
+        </div>
+
+        <div class="setup-steps mobile-only">
+          <button type="button" class="step" data-setup-step="settings" data-i18n="mobile.stepSettings">1. Pengaturan</button>
+          <button type="button" class="step" data-setup-step="players" data-i18n="mobile.stepPlayers">2. Pemain</button>
         </div>
 
         <div class="setup-grid">
@@ -66,7 +76,7 @@
             </div>
 
             <div class="form-grid">
-              <label class="field">
+              <label class="field wide">
                 <span data-i18n="setup.sessionName">Nama sesi</span>
                 <input id="session-name" type="text" placeholder="Padel Jumat Malam" maxlength="60" data-i18n-placeholder="setup.sessionNamePh">
               </label>
@@ -95,7 +105,7 @@
                 </select>
               </label>
 
-              <label class="field">
+              <label class="field wide">
                 <span data-i18n="setup.rankingMode">Penentuan pemenang</span>
                 <select id="session-ranking-mode">
                   <option value="points" data-i18n="setup.ranking.points">Berdasarkan poin</option>
@@ -114,7 +124,7 @@
                 </select>
               </label>
 
-              <label class="field hidden" id="field-tennis">
+              <label class="field wide hidden" id="field-tennis">
                 <span data-i18n="setup.tennisFormat">Format tenis</span>
                 <div class="form-row">
                   <select id="session-tennis-type">
@@ -131,7 +141,7 @@
                 <input id="session-courts" type="number" min="1" max="50" value="2">
               </label>
 
-              <label class="field">
+              <label class="field adv">
                 <span data-i18n="setup.courtNames">Nama court (opsional)</span>
                 <div id="setup-court-names" class="court-name-list"></div>
                 <span class="field-help" data-i18n="setup.courtNamesHelp">Boleh diganti, misalnya Hitam / Biru / Pink. Kosongkan untuk memakai nama default.</span>
@@ -142,7 +152,7 @@
                 <input id="session-rounds" type="number" min="1" max="50" value="6">
               </label>
 
-              <label class="field" id="field-winner-gap">
+              <label class="field adv" id="field-winner-gap">
                 <span data-i18n="setup.winnerGap">Jeda partner winner (Americano / Mix)</span>
                 <select id="session-winner-gap">
                   <option value="0" data-i18n="setup.winnerGap.next">Ronde langsung berikutnya</option>
@@ -153,7 +163,7 @@
                 <span class="field-help" data-i18n="setup.winnerGap.help">Pemenang court 1 &amp; 2 saling tukar partner. 0 = ronde N+1, 1 = ronde N+2.</span>
               </label>
 
-              <label class="field hidden" id="field-mexicano-pairing">
+              <label class="field adv hidden" id="field-mexicano-pairing">
                 <span data-i18n="setup.mexicanoPairing">Pairing Mexicano / Mixicano</span>
                 <select id="session-mexicano-pairing">
                   <option value="smart" data-i18n="setup.mexicanoPairing.smart">Smart (1&amp;4, 2&amp;3, etc)</option>
@@ -192,13 +202,13 @@
                 <span class="field-help" data-i18n="setup.groupAdvanceHelp">Jumlah tim teratas per grup yang lolos ke fase knockout.</span>
               </label>
 
-              <label class="field hidden" id="field-round-scoring">
+              <label class="field adv hidden" id="field-round-scoring">
                 <span data-i18n="setup.roundScoring">Skor per ronde (opsional)</span>
                 <input id="session-round-scoring" type="text" placeholder="21,21,15">
                 <span class="field-help" data-i18n="setup.roundScoringHelp">Pisahkan dengan koma. Contoh double elimination: 21,21,15. Kosongkan untuk pakai default.</span>
               </label>
 
-              <label class="field">
+              <label class="field adv">
                 <span data-i18n="setup.compensation">Poin kompensasi</span>
                 <select id="session-compensation">
                   <option value="on" data-i18n="setup.compensation.on">Aktif</option>
@@ -207,7 +217,7 @@
                 <span class="field-help" data-i18n="setup.compensation.help">Tambahkan poin kompensasi untuk pemain yang main lebih sedikit.</span>
               </label>
 
-              <label class="field">
+              <label class="field wide">
                 <span data-i18n="setup.lateRule">Pemain terlambat</span>
                 <select id="session-late-rule">
                   <option value="off" data-i18n="setup.lateRule.off">Normal (seperti biasa)</option>
@@ -218,7 +228,10 @@
               </label>
             </div>
 
+            <button id="btn-setup-more" type="button" class="btn btn-ghost btn-sm mobile-only" aria-expanded="false" data-i18n="mobile.more">Pengaturan lainnya</button>
+
             <div class="format-note" id="format-note"></div>
+            <button id="btn-setup-next" type="button" class="btn btn-primary btn-lg mobile-only" data-i18n="mobile.next">Lanjut: Isi Pemain</button>
           </div>
 
           <div class="panel">
@@ -326,9 +339,11 @@
           <div class="panel-head">
             <p class="eyebrow" data-i18n="leaderboard.eyebrow">Klasemen</p>
             <h3 data-i18n="leaderboard.title">Leaderboard</h3>
+            <button id="btn-score-info" type="button" class="btn btn-ghost btn-sm mobile-only" aria-expanded="false" data-i18n="mobile.howScored">Cara hitung</button>
             <p class="muted small" data-i18n="leaderboard.desc">Poin dihitung dari skor tim di setiap match, ditambah kompensasi untuk pemain yang main lebih sedikit. W/L/D = win/lose/draw.</p>
             <p class="muted small" id="leaderboard-tie-note"></p>
           </div>
+          <p class="muted small tap-hint" data-i18n="leaderboard.tapHint">Tekan nama untuk melihat semua match-nya.</p>
           <div class="table-wrap">
             <table class="leaderboard-table">
               <thead>
@@ -363,7 +378,7 @@
               <button id="btn-add-session-player" class="btn btn-primary btn-sm" data-i18n="setup.addPlayer">Tambah</button>
             </div>
           </div>
-          <div class="sub-panel">
+          <div class="sub-panel fold">
             <div class="panel-head row-between wrap">
               <div>
                 <p class="eyebrow" data-i18n="players.fixedEyebrow">Pasangan Tetap</p>
@@ -371,6 +386,7 @@
                 <p class="muted small" data-i18n="players.fixedDesc">Kunci pasangan kapan saja. Berlaku untuk ronde berikutnya di semua format.</p>
               </div>
               <span class="player-count-badge"><span id="fixed-pair-count">0</span> <span data-i18n="players.pairCountSuffix">pasangan</span></span>
+              <button type="button" class="fold-btn" aria-expanded="false" aria-label="Buka atau tutup" data-i18n-aria="mobile.toggle"></button>
             </div>
             <div class="add-player-row compact">
               <select id="pair-player-a"></select>
@@ -379,7 +395,7 @@
             </div>
             <div id="fixed-pair-list" class="pair-list"></div>
           </div>
-          <div class="sub-panel">
+          <div class="sub-panel fold">
             <div class="panel-head row-between wrap">
               <div>
                 <p class="eyebrow" data-i18n="players.accessEyebrow">Akses</p>
@@ -387,6 +403,7 @@
                 <p class="muted small" data-i18n="players.cohostDesc">Tambah akun lain (opsional) atau bagikan Link Edit tanpa login. Host utama harus login untuk membuat link.</p>
                 <p class="muted small" data-i18n="players.editLinkDesc">Link Edit hanya untuk input skor. Pengaturan court, pemain, dan sesi tetap milik host utama.</p>
               </div>
+              <button type="button" class="fold-btn" aria-expanded="false" aria-label="Buka atau tutup" data-i18n-aria="mobile.toggle"></button>
             </div>
             <div class="add-player-row compact">
               <input id="co-host-email" type="email" placeholder="email@akun.com" maxlength="80">
@@ -458,7 +475,7 @@
   <footer class="site-footer">
     <div class="site-footer-inner">
       <p><span data-i18n="footer.feedback">Kritik &amp; saran:</span> <a href="mailto:dannykhuangga@gmail.com?subject=Bergedel%20Score" data-i18n-aria="footer.emailAria">dannykhuangga@gmail.com</a></p>
-      <p class="app-version muted small" id="app-version">Bergedel Score v45</p>
+      <p class="app-version muted small" id="app-version">Bergedel Score v47</p>
       <p><a class="footer-support" href="https://saweria.co/doktergigigamer" target="_blank" rel="noopener noreferrer" data-i18n="footer.support" data-i18n-aria="footer.supportAria">Dukung Bergedel Score di Saweria</a></p>
     </div>
   </footer>
@@ -500,18 +517,41 @@
         </div>
         <button id="btn-close-account" class="btn btn-ghost btn-sm">Tutup</button>
       </div>
+      <p class="account-name" id="account-name"></p>
       <p class="muted small" id="account-email"></p>
-      <label class="field" style="margin-top:14px;">
-        <span data-i18n="account.displayName">Nama tampilan</span>
-        <input id="account-display-name" type="text" maxlength="40" data-i18n-placeholder="account.displayNamePh" placeholder="Nama yang tampil di sesi">
-      </label>
-      <div class="row gap wrap" style="margin-top:14px;">
-        <button id="btn-save-display-name" class="btn btn-primary btn-sm" data-i18n="account.saveName">Simpan Nama</button>
-        <button id="btn-logout" class="btn btn-danger btn-sm" data-i18n="btn.exit">Keluar</button>
+      <div class="menu-list account-menu">
+        <div id="account-self">
+          <button id="btn-account-name" type="button" class="menu-item" aria-expanded="false"><span data-i18n="account.changeName">Ganti Nama Tampilan</span></button>
+          <div id="account-form-name" class="account-form hidden">
+            <label class="field">
+              <span data-i18n="account.displayName">Nama tampilan</span>
+              <input id="account-display-name" type="text" maxlength="40" autocomplete="nickname" data-i18n-placeholder="account.displayNamePh" placeholder="Nama yang tampil di sesi">
+            </label>
+            <button id="btn-save-display-name" type="button" class="btn btn-primary btn-sm" data-i18n="account.saveName">Simpan Nama</button>
+          </div>
+          <button id="btn-account-password" type="button" class="menu-item" aria-expanded="false"><span>Ganti Password</span></button>
+          <div id="account-form-password" class="account-form hidden">
+            <p id="account-google-note" class="muted small hidden" data-i18n="account.googleOnly">Akun ini masuk lewat Google. Buat password supaya bisa juga masuk memakai email.</p>
+            <label class="field" id="account-password-current-field">
+              <span data-i18n="account.currentPassword">Password sekarang</span>
+              <input id="account-password-current" type="password" autocomplete="current-password">
+            </label>
+            <label class="field">
+              <span data-i18n="account.newPassword">Password baru (minimal 6 karakter)</span>
+              <input id="account-password-new" type="password" autocomplete="new-password">
+            </label>
+            <label class="field">
+              <span data-i18n="account.repeatPassword">Ulangi password baru</span>
+              <input id="account-password-repeat" type="password" autocomplete="new-password">
+            </label>
+            <button id="btn-save-password" type="button" class="btn btn-primary btn-sm" data-i18n="account.savePassword">Simpan Password</button>
+            <button id="btn-reset-password" type="button" class="link-btn" data-i18n="account.forgotPassword">Lupa password? Kirim link reset ke email</button>
+          </div>
+        </div>
+        <button id="btn-account-manage" type="button" class="menu-item"><span data-i18n="account.manage">Sesi &amp; Riwayat</span></button>
+        <button id="btn-logout" type="button" class="menu-item danger" data-i18n="btn.exit">Keluar</button>
       </div>
-      <div class="row-between wrap" style="margin-top:18px;">
-        <button id="btn-account-manage" class="btn btn-ghost btn-sm" data-i18n="account.manage">Sesi &amp; Riwayat</button>
-      </div>
+      <p class="small account-status" id="account-status" role="status"></p>
       <div id="account-manage" class="hidden" style="margin-top:12px;">
         <div class="row-between wrap" style="margin-bottom:8px;">
           <span class="muted small" data-i18n="account.manage">Sesi &amp; Riwayat</span>
@@ -528,7 +568,6 @@
           <div id="history-list" class="session-library"></div>
         </div>
       </div>
-      <p class="muted small" id="account-status" style="margin-top:12px;"></p>
     </div>
   </div>
 
@@ -556,6 +595,21 @@
     </div>
   </div>
 
+  <div id="player-matches-modal" class="modal sheet hidden" role="dialog" aria-modal="true" aria-labelledby="pm-title">
+    <div class="modal-card panel pm-card">
+      <div class="row-between">
+        <div>
+          <p class="eyebrow" data-i18n="pm.eyebrow">Daftar match</p>
+          <h3 id="pm-title"></h3>
+        </div>
+        <button id="btn-close-player-matches" type="button" class="btn btn-ghost btn-sm" data-i18n="menu.close">Tutup</button>
+      </div>
+      <p class="muted small" id="pm-meta"></p>
+      <div id="pm-summary" class="pm-summary"></div>
+      <div id="pm-list" class="pm-list"></div>
+    </div>
+  </div>
+
   <div id="court-modal" class="modal hidden">
     <div class="modal-card panel">
       <div class="panel-head row-between">
@@ -575,6 +629,20 @@
       <div class="row gap wrap" style="margin-top:16px;">
         <button id="btn-save-court-names" class="btn btn-primary btn-sm">Simpan Court</button>
       </div>
+    </div>
+  </div>
+
+  <nav id="bottom-nav" class="bottom-nav" aria-label="Navigasi utama"></nav>
+
+  <div id="menu-modal" class="modal sheet hidden" role="dialog" aria-modal="true" aria-labelledby="menu-title">
+    <div class="modal-card panel">
+      <div class="row-between">
+        <h3 id="menu-title">Menu</h3>
+        <button id="btn-menu-close" type="button" class="btn btn-ghost btn-sm" data-i18n="menu.close">Tutup</button>
+      </div>
+      <p class="muted small" id="menu-desc"></p>
+      <div id="menu-items"></div>
+      <p class="muted small menu-foot"><span id="menu-version"></span> <a href="https://saweria.co/doktergigigamer" target="_blank" rel="noopener noreferrer" data-i18n="footer.support">Dukung Bergedel Score di Saweria</a></p>
     </div>
   </div>
 
@@ -629,7 +697,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="app.js?v=45"></script>
+  <script src="app.js?v=47"></script>
 </body>
 </html>
 
