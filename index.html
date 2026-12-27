@@ -8,12 +8,12 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icon-192.png?v=47">
-  <link rel="apple-touch-icon" href="icon-192.png?v=47">
+  <link rel="icon" href="icon-192.png?v=49">
+  <link rel="apple-touch-icon" href="icon-192.png?v=49">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=47">
+  <link rel="stylesheet" href="styles.css?v=49">
 </head>
 <body>
   <div class="bg-orb orb-a"></div>
@@ -21,7 +21,7 @@
   <div class="app-shell">
     <header class="topbar">
       <div class="brand">
-        <img class="brand-mark" src="icon-192.png?v=47" alt="Bergedel Score">
+        <img class="brand-mark" src="icon-192.png?v=49" alt="Bergedel Score">
         <div>
           <p class="brand-kicker" data-i18n="brand.kicker">Padel Scoring</p>
           <h1>Bergedel Score</h1>
@@ -35,7 +35,7 @@
         <button id="btn-lang-toggle" class="btn btn-ghost btn-sm" aria-label="Ganti bahasa ke English">EN</button>
         <button id="btn-account" class="btn btn-ghost btn-sm">Masuk</button>
         <button id="btn-install" class="btn btn-primary btn-sm hidden" data-i18n="btn.install">Install App</button>
-        <button id="btn-spin-open" class="btn btn-ghost btn-sm" data-i18n="btn.spin">Roda Spin</button>
+        <button id="btn-history" class="btn btn-ghost btn-sm" data-i18n="account.manage">Sesi &amp; Riwayat</button>
         <button id="btn-exit-shared" class="btn btn-ghost btn-sm hidden" data-i18n="btn.exit">Keluar</button>
         <button id="btn-share-link" class="btn btn-ghost btn-sm hidden" data-i18n="btn.share">Salin Link</button>
         <button id="btn-share-edit" class="btn btn-primary btn-sm hidden" data-i18n="btn.shareEdit">Link Edit</button>
@@ -343,7 +343,8 @@
             <p class="muted small" data-i18n="leaderboard.desc">Poin dihitung dari skor tim di setiap match, ditambah kompensasi untuk pemain yang main lebih sedikit. W/L/D = win/lose/draw.</p>
             <p class="muted small" id="leaderboard-tie-note"></p>
           </div>
-          <p class="muted small tap-hint" data-i18n="leaderboard.tapHint">Tekan nama untuk melihat semua match-nya.</p>
+          <p id="leaderboard-missing" class="missing-note hidden" role="status"></p>
+          <p class="muted small tap-hint" data-i18n="leaderboard.tapHint">Tekan nama untuk melihat statistik pemain.</p>
           <div class="table-wrap">
             <table class="leaderboard-table">
               <thead>
@@ -475,7 +476,7 @@
   <footer class="site-footer">
     <div class="site-footer-inner">
       <p><span data-i18n="footer.feedback">Kritik &amp; saran:</span> <a href="mailto:dannykhuangga@gmail.com?subject=Bergedel%20Score" data-i18n-aria="footer.emailAria">dannykhuangga@gmail.com</a></p>
-      <p class="app-version muted small" id="app-version">Bergedel Score v47</p>
+      <p class="app-version muted small" id="app-version">Bergedel Score v49</p>
       <p><a class="footer-support" href="https://saweria.co/doktergigigamer" target="_blank" rel="noopener noreferrer" data-i18n="footer.support" data-i18n-aria="footer.supportAria">Dukung Bergedel Score di Saweria</a></p>
     </div>
   </footer>
@@ -502,6 +503,7 @@
         <button id="btn-google" class="btn btn-ghost btn-sm">Lanjut dengan Google</button>
       </div>
       <p class="muted small" id="auth-status" style="margin-top:12px;"></p>
+      <button id="btn-spin-auth" type="button" class="link-btn" data-i18n="btn.spin">Roda Spin</button>
       <div class="format-note" style="margin-top:14px;">
         <strong>Perlu disiapkan di Firebase Console:</strong> aktifkan <code>Authentication → Sign-in Method</code> untuk <code>Email/Password</code> dan <code>Google</code>, lalu di <code>Realtime Database → Rules</code> izinkan <code>users/$uid</code> hanya untuk user yang login.
       </div>
@@ -512,7 +514,6 @@
     <div class="modal-card panel">
       <div class="panel-head row-between">
         <div>
-          <p class="eyebrow" data-i18n="account.profileTitle">Profil Saya</p>
           <h3 data-i18n="account.profileTitle">Profil Saya</h3>
         </div>
         <button id="btn-close-account" class="btn btn-ghost btn-sm">Tutup</button>
@@ -548,25 +549,32 @@
             <button id="btn-reset-password" type="button" class="link-btn" data-i18n="account.forgotPassword">Lupa password? Kirim link reset ke email</button>
           </div>
         </div>
-        <button id="btn-account-manage" type="button" class="menu-item"><span data-i18n="account.manage">Sesi &amp; Riwayat</span></button>
+        <button id="btn-spin-open" type="button" class="menu-item" data-i18n="btn.spin">Roda Spin</button>
         <button id="btn-logout" type="button" class="menu-item danger" data-i18n="btn.exit">Keluar</button>
       </div>
       <p class="small account-status" id="account-status" role="status"></p>
-      <div id="account-manage" class="hidden" style="margin-top:12px;">
-        <div class="row-between wrap" style="margin-bottom:8px;">
-          <span class="muted small" data-i18n="account.manage">Sesi &amp; Riwayat</span>
+    </div>
+  </div>
+
+  <div id="library-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="library-title">
+    <div class="modal-card panel">
+      <div class="panel-head row-between">
+        <h3 id="library-title" data-i18n="account.manage">Sesi &amp; Riwayat</h3>
+        <div class="row gap">
           <button id="btn-refresh-sessions" class="btn btn-ghost btn-sm">Muat Ulang</button>
+          <button id="btn-close-library" class="btn btn-ghost btn-sm" data-i18n="menu.close">Tutup</button>
         </div>
-        <div class="account-tabs">
-          <button class="account-tab active" data-account-tab="sessions">Sesi Berjalan</button>
-          <button class="account-tab" data-account-tab="history">Riwayat Pertandingan</button>
-        </div>
-        <div id="account-tab-sessions">
-          <div id="my-session-list" class="session-library"></div>
-        </div>
-        <div id="account-tab-history" class="hidden">
-          <div id="history-list" class="session-library"></div>
-        </div>
+      </div>
+      <p class="small account-status" role="status"></p>
+      <div class="account-tabs">
+        <button class="account-tab active" data-account-tab="sessions">Sesi Berjalan</button>
+        <button class="account-tab" data-account-tab="history">Riwayat Pertandingan</button>
+      </div>
+      <div id="account-tab-sessions">
+        <div id="my-session-list" class="session-library"></div>
+      </div>
+      <div id="account-tab-history" class="hidden">
+        <div id="history-list" class="session-library"></div>
       </div>
     </div>
   </div>
@@ -599,14 +607,38 @@
     <div class="modal-card panel pm-card">
       <div class="row-between">
         <div>
-          <p class="eyebrow" data-i18n="pm.eyebrow">Daftar match</p>
+          <p class="eyebrow" data-i18n="pm.eyebrow">Statistik pemain</p>
           <h3 id="pm-title"></h3>
         </div>
         <button id="btn-close-player-matches" type="button" class="btn btn-ghost btn-sm" data-i18n="menu.close">Tutup</button>
       </div>
       <p class="muted small" id="pm-meta"></p>
-      <div id="pm-summary" class="pm-summary"></div>
-      <div id="pm-list" class="pm-list"></div>
+      <div id="pm-scroll" class="pm-scroll">
+        <div id="pm-hero" class="pm-hero"></div>
+        <div id="pm-summary" class="pm-summary"></div>
+        <dl id="pm-points" class="pm-points"></dl>
+        <h4 class="pm-title" data-i18n="pm.scoreTitle">Statistik Skor</h4>
+        <div id="pm-score" class="pm-score"></div>
+        <h4 class="pm-title" data-i18n="pm.pairTitle">Pasangan &amp; Lawan</h4>
+        <div id="pm-toughest"></div>
+        <div id="pm-pairs" class="pm-pairs"></div>
+        <h4 class="pm-title" id="pm-list-title"></h4>
+        <div id="pm-list" class="pm-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="pm-pairs-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="pm-pairs-title">
+    <div class="modal-card panel pm-pairs-card">
+      <div class="row-between">
+        <h3 id="pm-pairs-title"></h3>
+        <button id="btn-close-pm-pairs" type="button" class="btn btn-ghost btn-sm" data-i18n="menu.close">Tutup</button>
+      </div>
+      <p class="muted small" id="pm-pairs-desc"></p>
+      <table class="pm-table">
+        <thead><tr><th data-i18n="pm.colName">Nama</th><th data-i18n="pm.played">Main</th><th>W/L/D</th><th data-i18n="pm.winRate">Win Rate</th></tr></thead>
+        <tbody id="pm-pairs-body"></tbody>
+      </table>
     </div>
   </div>
 
@@ -697,7 +729,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="app.js?v=47"></script>
+  <script src="app.js?v=49"></script>
 </body>
 </html>
 

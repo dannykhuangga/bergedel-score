@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'v47';
+  const APP_VERSION = 'v49';
   const STORAGE_KEY = 'bergedel-score-v1';
   const DRAFT_SCOPE_VERSION = 2;
   const SYNC_CONFIG_KEY = 'bergedel-score-firebase-config';
@@ -28,6 +28,7 @@
   const WHEEL_COLORS = ['#d7ff3f', '#4ec4a0', '#f6c76b', '#7aa7ff', '#ff8fa3', '#b79cff'];
   const TENNIS_MIN = 1;
   const TENNIS_MAX = 7;
+  const SYNC_BASE_KEY = 'bergedel-score-sync-base-v1';
   const LANG_KEY = 'bergedel-score-lang';
   const I18N = {
     id: {
@@ -62,7 +63,6 @@
       'nav.home': 'Beranda',
       'nav.create': 'Buat Sesi',
       'nav.history': 'Riwayat',
-      'nav.spin': 'Roda Spin',
       'nav.profile': 'Profil',
       'nav.menu': 'Menu',
       'nav.aria': 'Navigasi utama',
@@ -100,10 +100,8 @@
       'account.pwWrong': 'Password sekarang salah.',
       'account.pwRelogin': 'Demi keamanan, keluar lalu masuk lagi, kemudian ulangi.',
       'account.resetSent': 'Link reset password sudah dikirim ke {email}. Cek juga folder spam.',
-      'pm.eyebrow': 'Daftar match',
+      'pm.eyebrow': 'Statistik pemain',
       'pm.played': 'Main',
-      'pm.points': 'Poin',
-      'pm.pointsComp': 'Poin (+{n} kompensasi)',
       'pm.win': 'Menang',
       'pm.lose': 'Kalah',
       'pm.draw': 'Seri',
@@ -111,7 +109,36 @@
       'pm.rest': 'Istirahat',
       'pm.empty': 'Belum ada match.',
       'pm.open': 'Lihat semua match {name}',
-      'leaderboard.tapHint': 'Tekan nama untuk melihat semua match-nya.',
+      'pm.winRate': 'Win Rate',
+      'pm.rank': 'Rank',
+      'pm.rankPool': 'Rank Pool {pool}',
+      'pm.totalPoints': 'Total Poin',
+      'pm.diff': 'Selisih Poin',
+      'pm.comp': 'Poin Kompensasi',
+      'pm.scoreTitle': 'Statistik Skor',
+      'pm.scored': 'Scored / avg',
+      'pm.conceded': 'Conceded / avg',
+      'pm.pairTitle': 'Pasangan & Lawan',
+      'pm.toughest': 'Toughest Opponent',
+      'pm.faced': '{n}x ketemu, {w} menang, {l} kalah',
+      'pm.facedDraw': ', {d} seri',
+      'pm.wrVs': 'win rate lawan dia',
+      'pm.toughestNote': 'Dihitung dari lawan yang ketemu lebih dari 1x.',
+      'pm.paired': 'Most Paired',
+      'pm.opposed': 'Most Opposed',
+      'pm.pairedDesc': 'Semua partner {name}',
+      'pm.opposedDesc': 'Semua lawan {name}',
+      'pm.more': '+{n} lainnya',
+      'pm.allOnce': '{n} orang, masing-masing 1x',
+      'pm.times': '{n}x',
+      'pm.none': 'Belum ada',
+      'pm.details': 'Lihat detail',
+      'pm.colName': 'Nama',
+      'pm.historyTitle': 'Daftar Match ({n})',
+      'pm.form': 'Hasil berurutan: {list}',
+      'leaderboard.tapHint': 'Tekan nama untuk melihat statistik pemain.',
+      'leaderboard.missing': '{n} match belum diisi skornya, jadi jumlah main pemainnya belum lengkap: {list}.',
+      'leaderboard.missingItem': 'Ronde {round} {court}',
       'lang.switch': 'EN',
       'lang.switchAria': 'Ganti bahasa ke English',
       'brand.kicker': 'Padel Scoring',
@@ -123,7 +150,7 @@
       'btn.newSession': 'Sesi Baru',
       'btn.account.login': 'Masuk',
       'btn.account.account': 'Akun',
-      'account.manageTitle': 'Kelola akun dan sesi tersimpan',
+      'account.manageTitle': 'Kelola profil',
       'account.loginTitle': 'Masuk atau daftar akun',
       'account.loggedInAs': 'Login sebagai {email}',
       'btn.account.guest': 'Tamu',
@@ -451,7 +478,6 @@
       'nav.home': 'Home',
       'nav.create': 'New Session',
       'nav.history': 'History',
-      'nav.spin': 'Spin',
       'nav.profile': 'Profile',
       'nav.menu': 'Menu',
       'nav.aria': 'Main navigation',
@@ -489,10 +515,8 @@
       'account.pwWrong': 'The current password is wrong.',
       'account.pwRelogin': 'For security, sign out and sign in again, then retry.',
       'account.resetSent': 'A password reset link was sent to {email}. Check your spam folder too.',
-      'pm.eyebrow': 'Match list',
+      'pm.eyebrow': 'Player stats',
       'pm.played': 'Played',
-      'pm.points': 'Points',
-      'pm.pointsComp': 'Points (+{n} compensation)',
       'pm.win': 'Won',
       'pm.lose': 'Lost',
       'pm.draw': 'Draw',
@@ -500,7 +524,36 @@
       'pm.rest': 'Resting',
       'pm.empty': 'No matches yet.',
       'pm.open': 'See all matches of {name}',
-      'leaderboard.tapHint': 'Tap a name to see all their matches.',
+      'pm.winRate': 'Win Rate',
+      'pm.rank': 'Rank',
+      'pm.rankPool': 'Rank in Pool {pool}',
+      'pm.totalPoints': 'Total Points',
+      'pm.diff': 'Point Diff',
+      'pm.comp': 'Compensation Points',
+      'pm.scoreTitle': 'Score Statistics',
+      'pm.scored': 'Scored / avg',
+      'pm.conceded': 'Conceded / avg',
+      'pm.pairTitle': 'Partners & Opponents',
+      'pm.toughest': 'Toughest Opponent',
+      'pm.faced': 'faced {n}x, {w} won, {l} lost',
+      'pm.facedDraw': ', {d} drawn',
+      'pm.wrVs': 'win rate vs',
+      'pm.toughestNote': 'Based on opponents faced more than once.',
+      'pm.paired': 'Most Paired',
+      'pm.opposed': 'Most Opposed',
+      'pm.pairedDesc': 'All partners of {name}',
+      'pm.opposedDesc': 'All opponents of {name}',
+      'pm.more': '+{n} more',
+      'pm.allOnce': '{n} people, once each',
+      'pm.times': '{n}x',
+      'pm.none': 'None yet',
+      'pm.details': 'View details',
+      'pm.colName': 'Name',
+      'pm.historyTitle': 'Matches ({n})',
+      'pm.form': 'Results in order: {list}',
+      'leaderboard.tapHint': 'Tap a name to see player stats.',
+      'leaderboard.missing': '{n} matches have no score yet, so their players\' match counts are incomplete: {list}.',
+      'leaderboard.missingItem': 'Round {round} {court}',
       'lang.switch': 'ID',
       'lang.switchAria': 'Switch language to Indonesian',
       'brand.kicker': 'Padel Scoring',
@@ -512,7 +565,7 @@
       'btn.newSession': 'New Session',
       'btn.account.login': 'Sign In',
       'btn.account.account': 'Account',
-      'account.manageTitle': 'Manage account and saved sessions',
+      'account.manageTitle': 'Manage profile',
       'account.loginTitle': 'Sign in or create an account',
       'account.loggedInAs': 'Signed in as {email}',
       'btn.account.guest': 'Guest',
@@ -949,7 +1002,7 @@
   let wheelRotation = 0;
   let spinAnim = null;
   let spinning = false;
-  let sync = { app: null, db: null, auth: null, authUnsub: null, personalRef: null, historyRef: null, profilesRef: null, ref: null, sessionId: null, authUid: null, enabled: false, applyingRemote: false, ready: false, autoRestoreFor: null, selfTokens: new Set(), pendingEditKey: null, anonAuthRequested: false, editKeyTried: null, editRulesWarned: false };
+  let sync = { app: null, db: null, auth: null, authUnsub: null, personalRef: null, historyRef: null, profilesRef: null, ref: null, sessionId: null, authUid: null, enabled: false, applyingRemote: false, ready: false, autoRestoreFor: null, selfTokens: new Set(), base: null, pendingWrites: 0, heldScores: new Set(), pendingEditKey: null, anonAuthRequested: false, editKeyTried: null, editRulesWarned: false };
   let currentUser = null;
   let mySessions = [];
   let myHistory = [];
@@ -991,6 +1044,7 @@
         merged._draftScope = DRAFT_SCOPE_VERSION;
       }
       if (merged.session) {
+        normalizeSession(merged.session);
         merged.session.rankingMode = merged.session.rankingMode === 'wins' ? 'wins' : 'points';
         merged.session.compensationEnabled = merged.session.compensationEnabled !== false;
         merged.session.lateRule = ['noCompFewer', 'noCatchUp'].includes(merged.session.lateRule) ? merged.session.lateRule : 'normal';
@@ -1004,6 +1058,11 @@
       return defaultState();
     }
   }
+
+  // Perubahan tampilan (tab, ronde yang dilihat, panel ganti pemain) cukup disimpan di
+  // HP ini. Dulu ikut mengirim seluruh sesi, sehingga HP yang sinyalnya telat bisa
+  // menimpa skor yang baru diisi dari HP lain.
+  function saveLocal() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
 
   function saveState(opts) {
     if (state.session && !state.session.sharedId && currentUser) {
@@ -1388,7 +1447,7 @@
               : currentUser
                 ? `Terhubung sebagai ${currentUser.email || currentUser.displayName}. Sesi & riwayat tersimpan di akun ini.`
                 : 'Terhubung ke Firebase. Sesi bisa dibagikan lewat link.');
-            if (!$('account-modal').classList.contains('hidden')) { renderMySessions(); renderHistoryList(); }
+            if (!$('library-modal').classList.contains('hidden')) { renderMySessions(); renderHistoryList(); }
           });
         }
       }
@@ -1466,63 +1525,154 @@
     return updates;
   }
 
+  // Firebase membuang nilai kosong dan bisa mengembalikan daftar sebagai objek.
+  // Rapikan supaya ronde/pemain selalu berupa daftar dan match rusak diabaikan.
+  function normalizeSession(session) {
+    if (!session || typeof session !== 'object') return session;
+    const list = (v) => (Array.isArray(v) ? v : (v && typeof v === 'object' ? Object.values(v) : [])).filter(x => x !== null && x !== undefined);
+    session.players = list(session.players);
+    session.rounds = list(session.rounds).filter(r => typeof r === 'object').map(r => {
+      r.matches = list(r.matches).filter(m => m.id);
+      r.sitOutIds = list(r.sitOutIds);
+      return r;
+    }).filter(r => r.matches.length || r.number);
+    return session;
+  }
+
+  // Bentuk baku untuk membandingkan data lokal dengan data dari Firebase.
+  function syncShape(v) {
+    if (v === null || v === undefined) return undefined;
+    if (typeof v !== 'object') return v;
+    const out = {};
+    let n = 0;
+    Object.keys(v).sort().forEach(k => { const x = syncShape(v[k]); if (x !== undefined) { out[k] = x; n++; } });
+    return n ? out : undefined;
+  }
+  function syncSame(a, b) { return JSON.stringify(syncShape(a)) === JSON.stringify(syncShape(b)); }
+  // Firebase menolak nilai undefined; JSON membuangnya.
+  function syncValue(v) { return v === undefined ? null : JSON.parse(JSON.stringify(v)); }
+
+  // Hanya bagian yang berubah sejak data server terakhir (base). Skor yang baru diisi
+  // dari HP lain tidak ikut ditulis ulang, jadi tidak bisa tertimpa.
+  function sessionDiffUpdates(base, local, onlyKeys) {
+    const updates = {};
+    const put = (path, v) => { updates['session/' + path] = syncValue(v); };
+    const allowed = (k) => !onlyKeys || onlyKeys.includes(k);
+    new Set([...Object.keys(base || {}), ...Object.keys(local || {})]).forEach(k => {
+      if (k !== 'rounds' && allowed(k) && !syncSame(base?.[k], local?.[k])) put(k, local?.[k]);
+    });
+    if (!allowed('rounds')) return updates;
+    const was = base?.rounds || {}, now = local?.rounds || [];
+    const idsOf = (r) => Object.values(r?.matches || {}).map(m => m?.id).join('|');
+    new Set([...Object.keys(was), ...Object.keys(now)]).forEach(i => {
+      const a = was[i], b = now[i], at = 'rounds/' + i;
+      if (syncSame(a, b)) return;
+      if (!a || !b || !Array.isArray(a.matches) || idsOf(a) !== idsOf(b)) { put(at, b); return; }
+      new Set([...Object.keys(a), ...Object.keys(b)]).forEach(k => {
+        if (k !== 'matches' && !syncSame(a[k], b[k])) put(`${at}/${k}`, b[k]);
+      });
+      b.matches.forEach((m, mi) => new Set([...Object.keys(a.matches[mi]), ...Object.keys(m)]).forEach(k => {
+        if (!syncSame(a.matches[mi][k], m[k])) put(`${at}/matches/${mi}/${k}`, m[k]);
+      }));
+    });
+    return updates;
+  }
+
+  function loadSyncBase(id) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(SYNC_BASE_KEY) || 'null');
+      return saved && saved.id === id && saved.session ? { session: saved.session, spin: saved.spin || null } : null;
+    } catch { return null; }
+  }
+  // Disimpan hanya kalau semua kiriman sudah diterima server, supaya skor yang belum
+  // sempat terkirim masih dikenali setelah aplikasi dibuka ulang.
+  function storeSyncBase() {
+    if (!sync.base || !sync.sessionId || sync.pendingWrites > 0) return;
+    try { localStorage.setItem(SYNC_BASE_KEY, JSON.stringify({ id: sync.sessionId, ...sync.base })); } catch {}
+  }
+  function trackWrite(write) {
+    sync.pendingWrites++; // sebelum menulis: echo lokal datang saat itu juga
+    let promise;
+    try { promise = write(); } catch (e) { sync.pendingWrites--; throw e; }
+    return promise.then(
+      () => { sync.pendingWrites--; storeSyncBase(); },
+      (e) => {
+        sync.pendingWrites--;
+        console.error(e);
+        if (e?.code === 'PERMISSION_DENIED' && !sync.editRulesWarned) {
+          sync.editRulesWarned = true;
+          toast(t('share.editRules'));
+        }
+      }
+    );
+  }
+
+  // Skor yang diisi di HP ini tapi belum sampai ke server (sinyal putus lalu aplikasi
+  // tertutup) digabungkan ke data terbaru. Hanya match yang sama dan yang di server
+  // belum diubah orang lain.
+  function recoverUnsentScores(remote, local, base) {
+    const updates = {};
+    const find = (session, id) => {
+      for (const r of Object.values(session?.rounds || {})) for (const m of Object.values(r?.matches || {})) if (m?.id === id) return m;
+      return null;
+    };
+    const scoreOf = (m) => syncShape([m?.score1 === '' ? null : m?.score1, m?.score2 === '' ? null : m?.score2, m?.tennis]);
+    const same = (a, b) => JSON.stringify(scoreOf(a)) === JSON.stringify(scoreOf(b));
+    (remote.rounds || []).forEach((r, ri) => r.matches.forEach((m, mi) => {
+      const mine = find(local, m.id), old = find(base, m.id);
+      if (!mine || same(mine, m)) return;
+      if (!(old ? (!same(mine, old) && same(m, old)) : sync.heldScores.has(m.id))) return;
+      if (JSON.stringify(matchTeamIds(mine)) !== JSON.stringify(matchTeamIds(m))) return;
+      const at = `session/rounds/${ri}/matches/${mi}`;
+      m.score1 = mine.score1 ?? ''; m.score2 = mine.score2 ?? '';
+      updates[at + '/score1'] = m.score1; updates[at + '/score2'] = m.score2;
+      if (mine.tennis) { m.tennis = syncValue(mine.tennis); updates[at + '/tennis'] = m.tennis; }
+    }));
+    return updates;
+  }
+
   function pushSession(opts) {
     if (!sync.enabled || !sync.ready || !sync.sessionId || sync.applyingRemote) return Promise.resolve();
     if (!state.session || !canEditSession(state.session)) return Promise.resolve();
     try {
+      const patch = opts && opts.scorePatch;
+      // Data server belum diterima: jangan menimpanya dengan salinan lama di HP ini.
+      // Kalau sesi memang belum ada di server, subscribeSession yang mengirimnya.
+      if (!sync.base && !(opts && opts.full)) {
+        if (patch) sync.heldScores.add(patch.matchId);
+        return Promise.resolve();
+      }
       // Token unik supaya echo dari write kita sendiri tidak merender ulang
       // kartu skor (yang bisa menghilangkan fokus saat mengetik).
       const pushToken = uid();
-      sync.selfTokens.add(pushToken);
-      if (sync.selfTokens.size > 60) sync.selfTokens.delete(sync.selfTokens.values().next().value);
+      const markSelf = () => {
+        sync.selfTokens.add(pushToken);
+        if (sync.selfTokens.size > 60) sync.selfTokens.delete(sync.selfTokens.values().next().value);
+      };
+      const ref = sync.db.ref('sessions/' + sync.sessionId);
+      if (!sync.base) {
+        markSelf();
+        return trackWrite(() => ref.set(syncValue({ session: state.session, spin: state.spin, updatedAt: Date.now(), pushToken })));
+      }
+      let updates = null;
       // Simpan skor: tulis hanya field skor match yang berubah (host maupun editor link).
-      // Struktur ronde lain tidak ditulis ulang. Kalau sesi belum pernah ada di server,
-      // jatuh ke penulisan penuh di bawah.
-      const patch = opts && opts.scorePatch;
-      if (patch && sync.remoteSeeded) {
-        const updates = scorePatchUpdates(state.session, patch);
-        if (updates) {
-          updates.updatedAt = Date.now();
-          updates.pushToken = pushToken;
-          return sync.db.ref('sessions/' + sync.sessionId).update(updates).catch(e => {
-            console.error(e);
-            if (e?.code === 'PERMISSION_DENIED' && !sync.editRulesWarned) {
-              sync.editRulesWarned = true;
-              toast(t('share.editRules'));
-            }
-          });
-        }
+      if (patch && sync.base.session?.rounds?.[patch.roundIdx]?.matches?.some?.(m => m?.id === patch.matchId)) {
+        updates = scorePatchUpdates(state.session, patch);
       }
-      // Editor lewat link hanya boleh menulis ronde & metadata push. Field
-      // struktural seperti court/pemain/host tetap dilindungi Firebase Rules.
-      if (isLinkEditor(state.session)) {
-        const editorUpdates = {
-          'session/rounds': state.session.rounds,
-          updatedAt: Date.now(),
-          pushToken
-        };
-        // v39: transisi knockout (Mulai Knockout / wave berikutnya) dari editor link
-        // ikut tersimpan, supaya bracket di perangkat host tetap sama.
-        if (isBracketFamily(state.session.format)) {
-          editorUpdates['session/bracket'] = state.session.bracket ?? null;
-          editorUpdates['session/stage'] = state.session.stage ?? null;
-          editorUpdates['session/bracketTeams'] = state.session.bracketTeams ?? null;
-          editorUpdates['session/groups'] = state.session.groups ?? null;
-        }
-        return sync.db.ref('sessions/' + sync.sessionId).update(editorUpdates).catch(e => {
-          console.error(e);
-          if (e?.code === 'PERMISSION_DENIED' && !sync.editRulesWarned) {
-            sync.editRulesWarned = true;
-            toast(t('share.editRules'));
-          }
-        });
+      if (!updates) {
+        // Editor lewat link hanya boleh menulis ronde (dan bagan knockout). Field
+        // struktural seperti court/pemain/host tetap milik host.
+        const editorKeys = isLinkEditor(state.session)
+          ? ['rounds', ...(isBracketFamily(state.session.format) ? ['bracket', 'stage', 'bracketTeams', 'groups'] : [])]
+          : null;
+        updates = sessionDiffUpdates(sync.base.session, state.session, editorKeys);
+        if (!editorKeys && !syncSame(sync.base.spin, state.spin)) updates.spin = syncValue(state.spin);
       }
-      return sync.db.ref('sessions/' + sync.sessionId).set({
-        session: state.session,
-        spin: state.spin,
-        updatedAt: Date.now(),
-        pushToken
-      }).then(() => { sync.remoteSeeded = true; }).catch(e => console.error(e));
+      if (!Object.keys(updates).length) return Promise.resolve();
+      updates.updatedAt = Date.now();
+      updates.pushToken = pushToken;
+      markSelf();
+      return trackWrite(() => ref.update(syncValue(updates)));
     } catch (e) {
       console.error(e);
       return Promise.resolve();
@@ -1534,16 +1684,24 @@
     if (sync.ref) { sync.ref.off(); sync.ref = null; }
     sync.sessionId = id;
     sync.remoteSeeded = false;
+    sync.base = loadSyncBase(id);
+    sync.heldScores.clear();
     sync.ref = sync.db.ref('sessions/' + id);
     syncStatus('Menghubungkan sesi bersama...');
     sync.ref.on('value', (snap) => {
       const val = snap.val();
       if (!val || !val.session) {
+        sync.base = null;
         // if we have local session with same id, push it
-        if (state.session && state.session.sharedId === id && canEditSession(state.session)) pushSession();
+        if (state.session && state.session.sharedId === id && canEditSession(state.session)) pushSession({ full: true });
         return;
       }
+      const firstValue = !sync.remoteSeeded;
+      const oldBase = sync.base?.session || null;
       sync.remoteSeeded = true;
+      sync.base = syncValue({ session: val.session, spin: val.spin });
+      storeSyncBase();
+      normalizeSession(val.session);
       // Pertandingan sudah di-Selesai dari perangkat lain: jangan aktifkan lagi.
       if (val.session.finishedAt) {
         if (!sync.applyingRemote) {
@@ -1565,6 +1723,11 @@
         syncStatus('Sinkron aktif. Link ini bisa dipakai bareng.');
         return;
       }
+      let unsent = {};
+      if (firstValue && state.session?.sharedId === id && canEditSession(state.session)) {
+        unsent = recoverUnsentScores(val.session, state.session, oldBase);
+      }
+      sync.heldScores.clear();
       sync.applyingRemote = true;
       try {
         state.session = val.session;
@@ -1590,6 +1753,7 @@
       } finally {
         sync.applyingRemote = false;
       }
+      if (Object.keys(unsent).length) pushSession();
     });
   }
 
@@ -1758,11 +1922,11 @@
     if (!sync.db || !isSignedInUser() || !state.session || !state.session.sharedId) return;
     if (!canEditSession(state.session)) return;
     try {
-      sync.db.ref('users/' + currentUser.uid + '/sessions/' + state.session.sharedId).set({
+      sync.db.ref('users/' + currentUser.uid + '/sessions/' + state.session.sharedId).set(syncValue({
         session: state.session,
         spin: state.spin,
         updatedAt: Date.now()
-      });
+      }));
     } catch (e) { console.error(e); }
   }
 
@@ -1772,7 +1936,8 @@
     catch (e) { console.error(e); }
   }
 
-  function accountStatus(msg) { const el = $('account-status'); if (el) el.textContent = msg || ''; }
+  // Pesan tampil di Profil maupun di jendela Sesi & Riwayat (hanya satu yang terbuka).
+  function accountStatus(msg) { document.querySelectorAll('.account-status').forEach(el => { el.textContent = msg || ''; }); }
   function authError(e) {
     const messages = {
       'auth/invalid-email': 'Email tidak valid.',
@@ -1908,7 +2073,7 @@
           subscribeSession(restore.id);
         }
       }
-      if (!$('account-modal').classList.contains('hidden')) renderMySessions();
+      if (!$('library-modal').classList.contains('hidden')) renderMySessions();
     }, (err) => accountStatus('Gagal memuat sesi akun: ' + (err?.message || err)));
 
     sync.db.ref('users/' + currentUser.uid + '/spin').once('value').then((snap) => {
@@ -1961,7 +2126,7 @@
         return;
       }
       if (sync.ref) { try { sync.ref.off(); } catch {} sync.ref = null; }
-      state.session = val.session;
+      state.session = normalizeSession(val.session);
       state._sharedGuest = false;
       syncCoHostUid();
       if (val.spin && Array.isArray(val.spin.names)) {
@@ -1979,7 +2144,7 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       if (state.session.sharedId) subscribeSession(state.session.sharedId);
       else sync.sessionId = null;
-      $('account-modal').classList.add('hidden');
+      $('library-modal').classList.add('hidden');
       render();
       if (!opts.silent) toast('Sesi dibuka dari akun.');
     } catch (e) { accountStatus('Gagal membuka sesi: ' + (e.message || e)); }
@@ -2391,15 +2556,13 @@
   }
   function openHomeHistory() {
     if (!currentUser && !myHistory.length) { openAuthModal(); return; }
-    renderAccountUI();
     renderMySessions();
     renderHistoryList();
-    const manage = $('account-manage');
-    if (manage) manage.classList.remove('hidden');
+    accountStatus('');
     document.querySelectorAll('.account-tab').forEach(t => t.classList.toggle('active', t.dataset.accountTab === 'history'));
     $('account-tab-sessions').classList.add('hidden');
     $('account-tab-history').classList.remove('hidden');
-    $('account-modal').classList.remove('hidden');
+    $('library-modal').classList.remove('hidden');
   }
 
   function publishMyProfile() {
@@ -2479,7 +2642,7 @@
     if (!wrap) return;
     const rounds = Array.isArray(session.rounds) ? session.rounds : [];
     if (!rounds.length) { wrap.innerHTML = '<div class="muted">Belum ada ronde.</div>'; return; }
-    const nameOf = (id) => escapeHtml(playerById(session, id)?.name || '?');
+    const nameOf = (id) => escapeHtml(playerName(session, id));
     const tennis = (session.scoringMode || 'points') === 'tennis';
     const played = rounds.reduce((n, r) => n + (r.matches || []).filter(m => isMatchComplete(m, session, r)).length, 0);
     wrap.innerHTML = `<div class="history-date">Tanggal pertandingan: <strong>${escapeHtml(new Date(session.createdAt || Date.now()).toLocaleString('id-ID', { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }))}</strong> - ${played} match selesai dari ${rounds.reduce((n, r) => n + (r.matches || []).length, 0)} match</div>` + rounds.map((r) => {
@@ -2558,11 +2721,9 @@
   }
 
   function openAuthModal() {
-    if (!sync.enabled) {
-      initFirebaseIfConfigured();
-      if (!sync.enabled) { toast('Akun belum bisa dipakai. Periksa koneksi internet lalu coba lagi.'); return; }
-    }
-    $('auth-status').textContent = isSignedInUser()
+    if (!sync.enabled) initFirebaseIfConfigured();
+    // Tetap dibuka saat offline: Roda Spin ada di sini dan tidak butuh akun.
+    $('auth-status').textContent = !sync.enabled ? 'Akun belum bisa dipakai. Periksa koneksi internet lalu coba lagi.' : isSignedInUser()
       ? `Sedang login sebagai ${currentUser.email || currentUser.displayName}.`
       : (isAnonymousUser() ? t('account.guestMode') : '');
     $('auth-modal').classList.remove('hidden');
@@ -3470,12 +3631,17 @@
   function activeTeams(session = getSession()) { ensureTeams(session); return (session.teams || []).filter(t => t.active !== false); }
   function teamById(session, id) { ensureTeams(session); return (session.teams || []).find(t => t.id === id); }
   function entityById(session, id) { return usesTeams(session) ? teamById(session, id) : playerById(session, id); }
+  // Pemain yang sudah dihapus tetap punya nama di match yang pernah dimainkannya.
+  function playerName(session, id) {
+    return playerById(session, id)?.name || session?.formerPlayers?.[id] || '?';
+  }
+
   function entityName(session, id) {
     if (usesTeams(session)) {
       const t = teamById(session, id);
-      if (t) return t.name || (t.playerIds || []).map(pid => playerById(session, pid)?.name || '?').join(' / ');
+      if (t) return t.name || (t.playerIds || []).map(pid => playerName(session, pid)).join(' / ');
     }
-    return playerById(session, id)?.name || '?';
+    return playerName(session, id);
   }
 
   function startSession() {
@@ -5778,7 +5944,6 @@
     home: '<path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
     create: '<circle cx="12" cy="12" r="8.5"/><path d="M12 8v8M8 12h8"/>',
     history: '<path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5"/><path d="M4 4v4.5h4.5M12 8v4.5l3 1.8"/>',
-    spin: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M3.5 12h17M6 6l12 12M18 6 6 18"/>',
     matches: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M12 5v14M3.5 12h17"/>',
     leaderboard: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5.5H4.5V7A3.5 3.5 0 0 0 8 10.5M16 5.5h3.5V7a3.5 3.5 0 0 1-3.5 3.5M12 13v4M8.5 20h7M9.5 20c0-2 1-3 2.5-3s2.5 1 2.5 3"/>',
     players: '<circle cx="9" cy="8.5" r="3.5"/><path d="M2.8 19.5c.4-3.6 2.8-5.5 6.2-5.5s5.8 1.9 6.2 5.5M15.5 5.3a3.5 3.5 0 0 1 0 6.4M17.5 14.5c2.2.6 3.4 2.3 3.7 5"/>',
@@ -5788,7 +5953,7 @@
   const MENU_GROUPS = [
     ['menu.share', [['btn-share-link', 'menu.shareLive'], ['btn-share-edit', 'menu.shareEdit']]],
     ['menu.session', [['btn-edit-court-names'], ['btn-stage-scoring'], ['btn-keep-awake', 'menu.keepAwake'], ['btn-archive-session'], ['btn-finish-session'], ['btn-reset-session'], ['btn-exit-shared', 'session.leave']]],
-    ['menu.other', [['btn-spin-open'], ['btn-lang-toggle', 'menu.lang'], ['btn-install']]]
+    ['menu.other', [['btn-history', 'account.manage'], ['btn-lang-toggle', 'menu.lang'], ['btn-install']]]
   ];
   const openPlayerRows = new Set();
 
@@ -5815,8 +5980,8 @@
     }
     const items = session
       ? [['matches', t('session.tab.matches')], ['leaderboard', 'Leaderboard'], ...(canEditSession(session) ? [['players', t('session.tab.players')]] : []), ['profile', t('nav.profile')], ['menu', t('nav.menu')]]
-      : [['home', t('nav.home')], ['create', t('nav.create')], ['history', t('nav.history')], ['spin', t('nav.spin')], ['profile', t('nav.profile')]];
-    const current = spinOpen ? 'spin' : (session ? visibleTab(session) : homeTab);
+      : [['home', t('nav.home')], ['create', t('nav.create')], ['history', t('nav.history')], ['profile', t('nav.profile')]];
+    const current = spinOpen ? 'profile' : (session ? visibleTab(session) : homeTab);
     const nav = $('bottom-nav');
     nav.setAttribute('aria-label', t('nav.aria'));
     nav.innerHTML = items.map(([key, label]) => `<button type="button" class="nav-item${key === current ? ' active' : ''}" data-nav="${key}"${key === current ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${NAV_ICONS[key]}</svg><span>${escapeHtml(label)}</span></button>`).join('');
@@ -5826,16 +5991,16 @@
     if (key === 'menu') { openMenuSheet(); return; }
     if (key === 'profile') { $('btn-account').click(); return; }
     if (key === 'history') { openHomeHistory(); return; }
-    state.ui.spinOpen = key === 'spin';
+    state.ui.spinOpen = false;
     if (key === 'home' || key === 'create') state.ui.homeTab = key;
-    else if (key !== 'spin') state.ui.tab = key;
-    saveState(); render();
+    else state.ui.tab = key;
+    saveLocal(); render();
     window.scrollTo(0, 0);
   }
 
   function setSetupStep(step) {
     state.ui.setupStep = step;
-    saveState(); render();
+    saveLocal(); render();
     window.scrollTo(0, 0);
   }
 
@@ -5873,7 +6038,7 @@
       closeMenuSheet();
       target.click();
     });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeMenuSheet(); closePlayerMatches(); } });
+    document.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if (playerMatchesOpen?.pairs) { setPairDetail(null); return; } closeMenuSheet(); closePlayerMatches(); });
     document.querySelectorAll('[data-setup-step]').forEach(b => b.addEventListener('click', () => setSetupStep(b.dataset.setupStep)));
     $('btn-setup-next').addEventListener('click', () => setSetupStep('players'));
     $('btn-home-create').addEventListener('click', () => onNavClick('create'));
@@ -5975,7 +6140,7 @@
       }
       const p = playerById(session, id);
       const g = normalizeGender(p?.gender);
-      return `${escapeHtml(p?.name || '?')}${g ? ` <span class="gender-badge">${g}</span>` : ''}`;
+      return `${escapeHtml(playerName(session, id))}${g ? ` <span class="gender-badge">${g}</span>` : ''}`;
     };
     const sc = roundScoring(session, round);
     const scoringMode = sc.scoringMode || 'points';
@@ -6023,7 +6188,7 @@
     const matchPlayerIds = [...t1Ids, ...t2Ids];
     const matchOptions = matchPlayerIds.map(id => {
       const p = playerById(session, id);
-      return `<option value="${id}" ${id === state.ui.swapPlayer ? 'selected' : ''}>${escapeHtml(p?.name || '?')}</option>`;
+      return `<option value="${id}" ${id === state.ui.swapPlayer ? 'selected' : ''}>${escapeHtml(playerName(session, id))}</option>`;
     }).join('');
     const swapHtml = canSwap && swapOpen ? `
       <div class="swap-wrap"><div class="swap-panel"><div class="swap-grid">
@@ -6165,12 +6330,7 @@
   // Ronde yang sedang dimainkan. Di Mexicano/King ronde dibuat satu per satu, jadi host
   // bisa saja sedang membuka ronde lama saat mengubah pemain; ronde terakhir yang
   // berjalan tetap harus jadi acuan, bukan ronde yang sedang dilihat.
-  function currentRoundIndex(session) {
-    const last = session.rounds.length - 1;
-    const viewing = Math.max(0, Math.min(state.ui.viewingRound, last));
-    if (isAmericanoFamily(session.format) || usesTeams(session)) return viewing;
-    return last - lastScoredRoundIndex(session) <= 1 ? Math.max(0, last) : viewing;
-  }
+
 
   function renderMatches(session) {
     const container = $('matches-container');
@@ -6293,26 +6453,92 @@
     return rows;
   }
 
-  function renderPlayerMatches() {
-    if (!playerMatchesOpen) return;
+  // Rekap per partner / per lawan dari match yang sudah selesai.
+  function pairingStats(rows, id, side) {
+    const map = new Map();
+    rows.filter(r => r.done).forEach(r => r[side].forEach(pid => {
+      if (pid === id) return;
+      const x = map.get(pid) || { id: pid, g: 0, w: 0, l: 0, d: 0, diff: 0 };
+      x.g++; x.diff += r.mine - r.theirs;
+      if (r.result === 'win') x.w++; else if (r.result === 'lose') x.l++; else x.d++;
+      map.set(pid, x);
+    }));
+    return [...map.values()].map(x => ({ ...x, wr: x.w / x.g }));
+  }
+  function byMostPlayed(session) {
+    return (a, b) => b.g - a.g || b.wr - a.wr || entityName(session, a.id).localeCompare(entityName(session, b.id));
+  }
+  // Lawan terberat: ketemu lebih dari 1x dan pernah kalah darinya. Win rate terendah
+  // dulu, lalu yang paling sering mengalahkan, lalu selisih poin terburuk.
+  function toughestOpponent(opponents) {
+    return opponents.filter(x => x.g > 1 && x.l > 0).sort((a, b) => a.wr - b.wr || b.l - a.l || a.diff - b.diff)[0] || null;
+  }
+  const pct = (x) => `${Math.round(x * 100)}%`;
+
+  function playerStatsSource() {
+    if (!playerMatchesOpen) return null;
     const { source, id } = playerMatchesOpen;
     const record = source === 'history' ? myHistory.find(h => h.id === currentHistoryId) : null;
     const session = source === 'history' ? record?.session : getSession();
     const entity = session && (usesTeams(session) ? teamById(session, id) : playerById(session, id));
-    if (!entity) { closePlayerMatches(); return; }
+    return entity ? { source, id, record, session } : null;
+  }
+
+  function renderPlayerMatches() {
+    if (!playerMatchesOpen) return;
+    const data = playerStatsSource();
+    if (!data) { closePlayerMatches(); return; }
+    const { source, id, record, session } = data;
     const standings = Array.isArray(record?.standings) ? record.standings : computeStandings(session);
-    const st = standings.find(x => x.id === id) || {};
-    const diff = Number(st.diff) || 0;
+    const at = standings.findIndex(x => x.id === id);
+    const st = standings[at] || {};
+    const rows = playerMatchRows(session, id);
+    const done = rows.filter(r => r.done);
+    const n = { win: 0, lose: 0, draw: 0 };
+    let scored = 0, conceded = 0;
+    done.forEach(r => { n[r.result]++; scored += r.mine; conceded += r.theirs; });
+    const e = (x) => escapeHtml(String(x));
+    const signed = (x) => (x > 0 ? `+${x}` : String(x));
+    const avg = (x) => (done.length ? x / done.length : 0).toLocaleString(currentLang === 'en' ? 'en-US' : 'id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+    let rank = at < 0 ? '' : (st.rank ?? at + 1), rankLabel = t('pm.rank');
+    if (source === 'live' && isPoolSession(session)) {
+      const pool = poolStandings(session).find(p => p.rows.some(x => x.id === id));
+      if (pool) { rank = pool.rows.find(x => x.id === id).poolRank; rankLabel = t('pm.rankPool', { pool: pool.letter }); }
+    }
     $('pm-title').textContent = entityName(session, id);
     $('pm-meta').textContent = session.name || '';
-    $('pm-summary').innerHTML = [
-      [st.played ?? 0, t('pm.played')],
-      [`${st.wins ?? 0}/${st.losses ?? 0}/${st.draws ?? 0}`, 'W/L/D'],
-      [st.points ?? 0, st.comp ? t('pm.pointsComp', { n: st.comp }) : t('pm.points')],
-      [diff > 0 ? `+${diff}` : diff, '+/-']
-    ].map(([v, label]) => `<div><strong>${escapeHtml(String(v))}</strong><span>${escapeHtml(label)}</span></div>`).join('');
+    $('pm-hero').innerHTML = `<div><span>${e(t('pm.winRate'))}</span><strong>${done.length ? pct(n.win / done.length) : '-'}</strong></div>
+      <div><span>${e(rankLabel)}</span><strong>${done.length && rank ? `#${e(rank)}` : '-'}</strong></div>`;
+    $('pm-summary').innerHTML = [[done.length, 'played', ''], [n.win, 'win', 'win'], [n.lose, 'lose', 'lose'], [n.draw, 'draw', 'draw']]
+      .map(([v, key, cls]) => `<div class="${cls}"><strong>${v}</strong><span>${e(t(`pm.${key}`))}</span></div>`).join('')
+      + (done.length ? `<p class="pm-form" role="img" aria-label="${e(t('pm.form', { list: done.map(r => t(`pm.${r.result}`)).join(', ') }))}">${done.map(r => `<i class="${r.result}"></i>`).join('')}</p>` : '');
+    const comp = Number(st.comp) || 0;
+    $('pm-points').innerHTML = [[t('pm.totalPoints'), st.points ?? 0, ''], [t('pm.diff'), signed(Number(st.diff) || 0), ''], [t('pm.comp'), signed(comp), comp ? 'comp' : '']]
+      .map(([label, v, cls]) => `<div><dt>${e(label)}</dt><dd class="${cls}">${e(v)}</dd></div>`).join('');
+    $('pm-score').innerHTML = [[t('pm.scored'), scored, 'win'], [t('pm.conceded'), conceded, 'lose']]
+      .map(([label, v, cls]) => `<div class="${cls}"><span>${e(label)}</span><strong>${v}</strong> <em>(${avg(v)})</em></div>`).join('');
+
+    const partners = pairingStats(rows, id, 'mates').sort(byMostPlayed(session));
+    const rivals = pairingStats(rows, id, 'rivals').sort(byMostPlayed(session));
+    const tough = toughestOpponent(rivals);
+    $('pm-toughest').classList.toggle('hidden', !tough);
+    $('pm-toughest').innerHTML = tough ? `<div class="pm-tough"><div><span>${e(t('pm.toughest'))}</span><strong>${e(entityName(session, tough.id))}</strong><small>${e(t('pm.faced', { n: tough.g, w: tough.w, l: tough.l }) + (tough.d ? t('pm.facedDraw', { d: tough.d }) : ''))}</small></div>
+      <div><strong>${pct(tough.wr)}</strong><small>${e(t('pm.wrVs'))}</small></div></div><p class="muted small">${e(t('pm.toughestNote'))}</p>` : '';
+    // Format tim: partner selalu tetap, jadi cukup daftar lawan.
+    const cards = [...(usesTeams(session) ? [] : [['paired', partners]]), ['opposed', rivals]];
+    $('pm-pairs').className = `pm-pairs${cards.length === 1 ? ' single' : ''}`;
+    $('pm-pairs').innerHTML = cards.map(([kind, list]) => {
+      const top = list[0], ties = top ? list.filter(x => x.g === top.g).length : 0;
+      const body = !top ? `<p class="muted">${e(t('pm.none'))}</p>`
+        : (top.g === 1 && ties > 1 ? `<p>${e(t('pm.allOnce', { n: ties }))}</p>`
+          : `<p><b>${e(entityName(session, top.id))}</b>${ties > 1 ? ` <span class="muted">${e(t('pm.more', { n: ties - 1 }))}</span>` : ''}</p><p class="muted small">${e(t('pm.times', { n: top.g }))}${ties > 1 ? '' : ` \u2022 ${e(t('pm.winRate'))} ${pct(top.wr)}`}</p>`);
+      return `<div><h4>${e(t(`pm.${kind}`))}</h4>${body}${top ? `<button type="button" class="btn btn-ghost btn-sm" data-pm-pairs="${kind}">${e(t('pm.details'))} (${list.length})</button>` : ''}</div>`;
+    }).join('');
+    renderPairDetail(session, id, { paired: partners, opposed: rivals });
+
     const names = (ids) => ids.map(pid => pid === id && !usesTeams(session) ? `<b>${escapeHtml(entityName(session, pid))}</b>` : escapeHtml(entityName(session, pid))).join('<br>');
-    const rows = playerMatchRows(session, id);
+    $('pm-list-title').textContent = t('pm.historyTitle', { n: rows.filter(r => r.result !== 'rest').length });
     $('pm-list').innerHTML = rows.length ? rows.map(r => r.result === 'rest'
       ? `<div class="pm-row rest"><span>${escapeHtml(t('session.round'))} ${r.round}</span><span>${escapeHtml(t('pm.rest'))}</span></div>`
       : `<div class="pm-row ${r.result}">
@@ -6320,14 +6546,36 @@
           <div class="pm-body"><span>${names(r.mates)}</span><strong>${r.done ? `${r.mine} - ${r.theirs}` : 'vs'}</strong><span>${names(r.rivals)}</span></div>
         </div>`).join('') : `<p class="muted">${escapeHtml(t('pm.empty'))}</p>`;
   }
+
+  function renderPairDetail(session, id, lists) {
+    const kind = playerMatchesOpen?.pairs;
+    $('pm-pairs-modal').classList.toggle('hidden', !kind);
+    if (!kind) return;
+    $('pm-pairs-title').textContent = t(`pm.${kind}`);
+    $('pm-pairs-desc').textContent = t(`pm.${kind}Desc`, { name: entityName(session, id) });
+    $('pm-pairs-body').innerHTML = lists[kind].map((x, i) => `<tr><td>${i + 1}. ${escapeHtml(entityName(session, x.id))}</td><td>${x.g}</td><td><span class="win">${x.w}</span>/<span class="lose">${x.l}</span>/${x.d}</td><td><strong>${pct(x.wr)}</strong></td></tr>`).join('');
+  }
+  function setPairDetail(kind) {
+    if (!playerMatchesOpen) return;
+    playerMatchesOpen.pairs = kind;
+    renderPlayerMatches();
+    if (kind) $('btn-close-pm-pairs').focus({ preventScroll: true });
+  }
   function openPlayerMatches(source, id) {
     playerMatchesOpen = { source, id };
     renderPlayerMatches();
     if (!playerMatchesOpen) return;
     $('player-matches-modal').classList.remove('hidden');
-    $('pm-list').scrollTop = 0;
+    $('pm-scroll').scrollTop = 0;
   }
-  function closePlayerMatches() { playerMatchesOpen = null; $('player-matches-modal').classList.add('hidden'); }
+  function closePlayerMatches() { playerMatchesOpen = null; $('player-matches-modal').classList.add('hidden'); $('pm-pairs-modal').classList.add('hidden'); }
+
+  // Match di ronde yang sudah lewat tetapi skornya belum pernah diisi.
+  function missingScoreMatches(session) {
+    const last = lastScoredRoundIndex(session);
+    return (session.rounds || []).slice(0, Math.max(0, last)).flatMap(round => round.matches
+      .filter(m => !isMatchComplete(m, session, round)).map(m => ({ round, m })));
+  }
 
   function renderLeaderboard(session) {
     if (playerMatchesOpen?.source === 'live') renderPlayerMatches();
@@ -6342,6 +6590,13 @@
       const extra = playoff ? ` ${t('leaderboard.tie.playoffHint')}` : (tied ? ` ${t('leaderboard.tie.sharedHint')}` : '');
       tieNote.textContent = base + extra;
     }
+    const missing = missingScoreMatches(session);
+    const missNote = $('leaderboard-missing');
+    missNote.classList.toggle('hidden', !missing.length);
+    missNote.textContent = missing.length ? t('leaderboard.missing', {
+      n: missing.length,
+      list: missing.slice(0, 6).map(x => t('leaderboard.missingItem', { round: x.round.number, court: courtName(session, x.m.court) })).join(', ') + (missing.length > 6 ? ', \u2026' : '')
+    }) : '';
     tbody.innerHTML = '';
     const table = tbody.closest('table');
     if (table) table.classList.toggle('pool-table', isPoolSession(session));
@@ -6614,6 +6869,13 @@
     const locA = findPlayerInRound(round, aId);
     if (!locA) { toast('Pemain yang diganti tidak ditemukan di ronde ini.'); return; }
     const locB = findPlayerInRound(round, bId);
+    if (isMixedFormat(session.format)) {
+      const gm = genderMapFor(session);
+      const sameTeam = locB && locB.match === locA.match && locB.team === locA.team;
+      if (gm.get(aId) !== gm.get(bId) && !sameTeam) { toast('Format mix: tukar pria dengan pria atau wanita dengan wanita.'); return; }
+    }
+    // Pemain yang main bertukar dengan yang tidak main: jatahnya berubah.
+    const countsChange = (locA.team === 'sitout') !== (!locB || locB.team === 'sitout');
     if (locB) {
       // Both in round (including same match / lawan): swap positions
       if (locA.team === 'sitout') round.sitOutIds[locA.idx] = bId;
@@ -6632,6 +6894,8 @@
       }
       toast('Pemain berhasil diganti.');
     }
+    const rebuilt = countsChange ? rebuildUpcomingRounds(session, roundIdx + 1) : 0;
+    if (rebuilt) toast(`Pemain berhasil diganti. ${rebuilt} ronde berikutnya disusun ulang supaya jatah main tetap rata.`);
     state.ui.swapOpen = null;
     state.ui.swapPlayer = null;
     saveState();
@@ -6650,10 +6914,10 @@
       } else {
         state.ui.swapOpen = key; state.ui.swapPlayer = playerId;
       }
-      saveState(); render(); return;
+      saveLocal(); render(); return;
     }
     const swapCancel = e.target.closest('[data-swap-cancel]');
-    if (swapCancel) { state.ui.swapOpen = null; state.ui.swapPlayer = null; saveState(); renderMatches(getSession()); return; }
+    if (swapCancel) { state.ui.swapOpen = null; state.ui.swapPlayer = null; saveLocal(); renderMatches(getSession()); return; }
     const swapApply = e.target.closest('[data-swap-apply]');
     if (swapApply) {
       if (!requireOwner()) return;
@@ -6857,7 +7121,7 @@
     if (!isLast) {
       // Maju satu ronde (dulu langsung loncat ke ronde terakhir).
       state.ui.viewingRound = Math.min(state.ui.viewingRound + 1, session.rounds.length - 1);
-      saveState(); render(); return;
+      saveLocal(); render(); return;
     }
     const current = session.rounds[state.ui.viewingRound];
     if (current && !roundComplete(current, session)) {
@@ -6882,14 +7146,14 @@
     const session = getSession();
     if (!session) return;
     state.ui.viewingRound = Math.max(0, session.rounds.length - 1);
-    saveState(); render();
+    saveLocal(); render();
   }
 
   function prevRound() {
     const session = getSession();
     if (!session) return;
     state.ui.viewingRound = Math.max(0, state.ui.viewingRound - 1);
-    saveState(); render();
+    saveLocal(); render();
   }
 
   function addSessionPair() {
@@ -6913,8 +7177,7 @@
     }
     session.fixedPairs = getFixedPairs(session);
     session.fixedPairs.push({ id: uid(), playerIds: [a, b] });
-    const currentIdx = currentRoundIndex(session);
-    const rebuilt = rebuildUpcomingRounds(session, currentIdx);
+    const rebuilt = rebuildUpcomingRounds(session);
     saveState(); render();
     toast(`${playerById(session, a).name} + ${playerById(session, b).name} dikunci sebagai pasangan.${rebuilt ? ` ${rebuilt} ronde berikutnya disusun ulang.` : ''}`);
   }
@@ -6927,8 +7190,7 @@
       return;
     }
     session.fixedPairs = getFixedPairs(session).filter(p => p.id !== id);
-    const currentIdx = currentRoundIndex(session);
-    const rebuilt = rebuildUpcomingRounds(session, currentIdx);
+    const rebuilt = rebuildUpcomingRounds(session);
     saveState(); render();
     toast(`Pasangan dilepas.${rebuilt ? ` ${rebuilt} ronde berikutnya disusun ulang.` : ''}`);
   }
@@ -6952,73 +7214,90 @@
     session.players.push(added);
     if (lateArrived) {
       added.lateFrom = 0;
-      const firstRound = Math.max(lastScoredRoundIndex(session), currentRoundIndex(session)) + 1;
+      const firstRound = firstOpenRound(session);
       if (!clearLateIfShort(session, added, firstRound)) setLateCredit(session, added, firstRound);
     }
     input.value = '';
-    const currentIdx = currentRoundIndex(session);
-    const rebuilt = rebuildUpcomingRounds(session, currentIdx);
+    const rebuilt = rebuildUpcomingRounds(session);
     saveState(); render();
     toast(`${name} ditambahkan.${rebuilt ? ` ${rebuilt} ronde berikutnya disusun ulang.` : ' Akan masuk di ronde berikutnya.'}`);
   }
 
+  // Mengeluarkan pemain dari ronde yang SEDANG BERJALAN (bukan ronde yang kebetulan
+  // sedang dilihat). Slotnya diisi pemain istirahat yang paling butuh main; kalau tidak
+  // ada penggantinya hanya match itu yang dibatalkan. Court lain tidak diubah.
   function releasePlayersFromCurrentRound(session, ids) {
-    const round = session.rounds[currentRoundIndex(session)];
-    if (!round) return 0;
+    const none = { changed: 0, cancelled: 0 };
+    if (usesTeams(session)) return none;
+    const idx = liveRoundIndex(session);
+    const round = session.rounds[idx];
+    if (!round) return none;
     const leaving = new Set(ids);
     const partner = fixedPartnerMap(session);
+    const mixed = isMixedFormat(session.format);
+    const gm = genderMapFor(session);
+    const before = { ...session, rounds: session.rounds.slice(0, idx) };
+    const counts = playCounts(before);
+    const order = selectionPriority(before, counts, sitOutCounts(before), lateCappedIds(before, counts, round.matches.length * 4));
+    const fits = (id, slotId) => !mixed || gm.get(id) === gm.get(slotId);
     let changed = 0;
+    const cancelled = [];
     for (const m of round.matches) {
       if (isMatchComplete(m, session, round)) continue;
       const slots = [];
-      for (const team of [m.team1||[], m.team2||[]]) {
-        team.forEach((id, idx) => { if (leaving.has(id)) slots.push({ team, idx, pid: id }); });
+      for (const team of [m.team1 || [], m.team2 || []]) {
+        team.forEach((id, i) => { if (leaving.has(id)) slots.push({ team, i, pid: id }); });
       }
       if (!slots.length) continue;
-      const sitPool = (round.sitOutIds || []).filter(id => {
-        const p = playerById(session, id);
-        return p && p.active && !leaving.has(id);
-      });
-      const used = new Set();
-      const replaced = [];
-      const taken = new Set();
-      const takePair = () => {
-        for (const id of sitPool) {
-          const mate = partner.get(id);
-          if (mate && sitPool.includes(mate) && !used.has(id) && !used.has(mate)) return [id, mate];
-        }
-        const singles = sitPool.filter(id => !used.has(id) && !partner.get(id));
-        return singles.length >= 2 ? singles.slice(0, 2) : null;
-      };
+      // Yang tercatat istirahat didahulukan, lalu pemain aktif yang baru datang dan belum
+      // masuk ronde ini. Lebih baik mereka main daripada satu court kosong.
+      const busy = new Set(round.matches.filter(x => !cancelled.includes(x)).flatMap(x => [...x.team1, ...x.team2]));
+      const ready = activePlayers(session).map(p => p.id).filter(id => !busy.has(id) && !leaving.has(id)).sort(order);
+      const resting = new Set(round.sitOutIds || []);
+      const pool = [...ready.filter(id => resting.has(id)), ...ready.filter(id => !resting.has(id))];
+      const picked = new Map();
+      const free = (id) => ![...picked.values()].includes(id);
+      const single = (slot) => pool.find(id => free(id) && !partner.get(id) && fits(id, slot.pid));
       for (const slot of slots) {
-        if (taken.has(slot)) continue;
+        if (picked.has(slot)) continue;
         const mateId = partner.get(slot.pid);
-        const mateSlot = mateId && leaving.has(mateId) ? slots.find(s => s.pid === mateId) : null;
-        if (mateSlot) {
-          const pair = takePair();
-          if (!pair) continue;
-          slot.team[slot.idx] = pair[0];
-          mateSlot.team[mateSlot.idx] = pair[1];
-          pair.forEach(id => used.add(id));
-          replaced.push(slot.pid, mateSlot.pid);
-          taken.add(slot); taken.add(mateSlot);
-          changed += 2;
-          continue;
-        }
-        if (mateId) continue;
-        const candidate = sitPool.find(id => !used.has(id) && !partner.get(id));
-        if (!candidate) continue;
-        slot.team[slot.idx] = candidate;
-        used.add(candidate);
-        replaced.push(slot.pid);
-        changed++;
+        const mateSlot = mateId ? slots.find(x => x.pid === mateId) : null;
+        const first = single(slot);
+        if (first) picked.set(slot, first);
+        if (!mateSlot) continue;
+        const second = first ? single(mateSlot) : null;
+        if (second) { picked.set(mateSlot, second); continue; }
+        // Dua pemain lepas tidak cukup: pakai pasangan tetap yang sedang istirahat.
+        picked.delete(slot);
+        const lead = pool.find(id => free(id) && partner.get(id) && pool.includes(partner.get(id)) && fits(id, slot.pid));
+        if (lead) { picked.set(slot, lead); picked.set(mateSlot, partner.get(lead)); }
       }
-      if (used.size) {
-        round.sitOutIds = (round.sitOutIds || []).filter(id => !used.has(id));
-        replaced.forEach(id => { if (!round.sitOutIds.includes(id)) round.sitOutIds.push(id); });
+      const sit = new Set(round.sitOutIds || []);
+      if (picked.size === slots.length) {
+        picked.forEach((id, slot) => { slot.team[slot.i] = id; sit.delete(id); sit.add(slot.pid); });
+        changed += picked.size;
+      } else if (!roundHasScores({ ...round, matches: [m] }, session)) {
+        [...m.team1, ...m.team2].forEach(id => sit.add(id));
+        cancelled.push(m);
       }
+      round.sitOutIds = [...sit];
     }
-    return changed;
+    round.matches = round.matches.filter(m => !cancelled.includes(m));
+    if (!round.matches.length) {
+      // Satu-satunya match batal: susun ulang ronde ini dari pemain yang tersisa.
+      const nextRounds = session.rounds.splice(idx + 1);
+      const viewing = state.ui.viewingRound;
+      session.rounds.length = idx;
+      if (!generateNextRound(session, { silent: true, keepView: true })) session.rounds.push(round);
+      else session.rounds[idx].number = round.number;
+      session.rounds.push(...nextRounds);
+      state.ui.viewingRound = viewing;
+    }
+    return { changed, cancelled: cancelled.length };
+  }
+
+  function releaseText(r) {
+    return `${r.changed ? ` ${r.changed} slot ronde ini diganti dari pemain istirahat.` : ''}${r.cancelled ? ` ${r.cancelled} match ronde ini dibatalkan karena tidak ada pemain pengganti.` : ''}`;
   }
 
   function roundHasScores(round, session) {
@@ -7102,7 +7381,7 @@
       $('schedule-stats-note').textContent = parts.join(' \u2022 ');
       $('btn-rebuild-empty').classList.toggle('hidden', !(canManage && st.unscored > 0));
     }
-    const nameOf = (id) => playerById(session, id)?.name || '?';
+    const nameOf = (id) => playerName(session, id);
     $('session-player-list').innerHTML = st.rows.map((r) => {
       const p = playerById(session, r.id);
       const lowHigh = showStats && !st.balanced && r.active && !r.late
@@ -7208,9 +7487,14 @@
     return rebuildRoundsFrom(session, lastScoredRoundIndex(session) + 1);
   }
 
-  function rebuildUpcomingRounds(session, currentIdx) {
-    const start = Math.max(lastScoredRoundIndex(session) + 1, (currentIdx ?? -1) + 1);
-    return rebuildRoundsFrom(session, start);
+  // Ronde pertama yang boleh disusun ulang: sesudah ronde yang sedang dimainkan.
+  // Tidak bergantung pada ronde yang sedang dilihat di layar.
+  function firstOpenRound(session) {
+    const live = liveRoundIndex(session);
+    return live >= 0 ? live + 1 : lastScoredRoundIndex(session) + 1;
+  }
+  function rebuildUpcomingRounds(session, fromIdx = 0) {
+    return rebuildRoundsFrom(session, Math.max(firstOpenRound(session), fromIdx));
   }
 
   function rebuildFutureRounds(session, fromIdx) {
@@ -7224,7 +7508,7 @@
     if (!p || !p.lateArrived) return;
     if (!confirm(`Hapus tanda terlambat ${p.name}? Jatah main dan kompensasinya kembali seperti pemain lain.`)) return;
     clearLateFlag(p);
-    const rebuilt = rebuildUpcomingRounds(session, currentRoundIndex(session));
+    const rebuilt = rebuildUpcomingRounds(session);
     saveState(); render();
     toast(`${p.name} tidak lagi ditandai terlambat.${rebuilt ? ` ${rebuilt} ronde berikutnya disusun ulang.` : ''}`);
   }
@@ -7248,7 +7532,7 @@
     if (!name || name === old) return;
     if (session.players.some(x => x.id !== id && x.name.toLowerCase() === name.toLowerCase())) { toast('Nama pemain sudah ada.'); return; }
     // Nama tim otomatis ("A / B") ikut diperbarui; nama tim buatan sendiri dibiarkan.
-    const autoName = (tm) => (tm.playerIds || []).map(pid => playerById(session, pid)?.name || '?').join(' / ');
+    const autoName = (tm) => (tm.playerIds || []).map(pid => playerName(session, pid)).join(' / ');
     const autoTeams = (session.teams || []).filter(tm => (tm.playerIds || []).includes(id) && tm.name === autoName(tm));
     p.name = name;
     autoTeams.forEach(tm => { tm.name = autoName(tm); });
@@ -7283,7 +7567,7 @@
     const partner = fixedPartnerMap(session);
     const counts = playCounts(session, idx + 1);
     const satBefore = new Set(idx > 0 ? (session.rounds[idx - 1].sitOutIds || []) : []);
-    const nameOf = (x) => playerById(session, x)?.name || '?';
+    const nameOf = (x) => playerName(session, x);
     const options = [];
     // Court kosong: buat match baru bersama pemain yang sedang istirahat.
     if (round.matches.length < session.courts) {
@@ -7393,11 +7677,11 @@
         ids.forEach(x => sit.delete(x));
       }
       round.sitOutIds = [...sit];
-      const outNames = o.out.map(x => playerById(session, x)?.name || '?').join(' & ');
+      const outNames = o.out.map(x => playerName(session, x)).join(' & ');
       msg = t('join.doneThis', { name: names, n: round.number, out: outNames ? t('join.doneOut', { names: outNames }) : '' });
     }
     // Ronde yang sedang dimainkan tidak diacak; hanya ronde kosong sesudahnya.
-    const rebuilt = rebuildRoundsFrom(session, live >= 0 ? live + 1 : lastScoredRoundIndex(session) + 1);
+    const rebuilt = rebuildUpcomingRounds(session);
     saveState(); render();
     toast(msg + (rebuilt ? ` ${rebuilt} ronde berikutnya disusun ulang.` : ''));
   }
@@ -7428,9 +7712,10 @@
           }
         }
       });
-      const replaced = releasePlayersFromCurrentRound(session, ids);
-      const rebuilt = rebuildUnscoredRounds(session);
-      toast(`${ids.map(pid => playerById(session, pid).name).join(' & ')} diistirahatkan${markedLate.length ? ' & ditandai terlambat (dicabut otomatis kalau hanya terlewat 1 ronde)' : ''}.${replaced ? ` ${replaced} slot ronde ini diganti dari pemain istirahat.` : ''}${rebuilt ? ` ${rebuilt} ronde berikutnya disusun ulang.` : ''}`);
+      const openFrom = firstOpenRound(session); // sebelum match batal mengubah ronde berjalan
+      const released = releasePlayersFromCurrentRound(session, ids);
+      const rebuilt = rebuildRoundsFrom(session, openFrom);
+      toast(`${ids.map(pid => playerById(session, pid).name).join(' & ')} diistirahatkan${markedLate.length ? ' & ditandai terlambat (dicabut otomatis kalau hanya terlewat 1 ronde)' : ''}.${releaseText(released)}${rebuilt ? ` ${rebuilt} ronde berikutnya disusun ulang.` : ''}`);
     } else {
       const ids = [id, ...(mate && !mate.active ? [mate.id] : [])];
       const plan = joinPlan(session, ids);
@@ -7450,12 +7735,17 @@
     const msg = inRound
       ? `${p.name} sudah tercatat di sesi ini. Hapus dari daftar pemain? Riwayat skor di ronde yang sudah selesai tetap tersimpan.`
       : `Hapus ${p.name} dari sesi?`;
+    if (p.active && !usesTeams(session) && session.rounds.length && activePlayers(session).length <= 4) { toast('Minimal 4 pemain aktif harus tetap ada.'); return; }
     if (!confirm(msg)) return;
-    session.players = session.players.filter(x => x.id !== id);
     session.fixedPairs = getFixedPairs(session).filter(pair => !(pair.playerIds || []).includes(id));
-    const rebuilt = rebuildUnscoredRounds(session);
+    p.active = false;
+    const openFrom = firstOpenRound(session); // sebelum match batal mengubah ronde berjalan
+    const released = releasePlayersFromCurrentRound(session, [id]);
+    session.players = session.players.filter(x => x.id !== id);
+    session.formerPlayers = { ...(session.formerPlayers || {}), [id]: p.name };
+    const rebuilt = rebuildRoundsFrom(session, openFrom);
     saveState(); render();
-    toast(`${p.name} dihapus.${rebuilt ? ` ${rebuilt} ronde kosong disusun ulang.` : ''}`);
+    toast(`${p.name} dihapus.${releaseText(released)}${rebuilt ? ` ${rebuilt} ronde kosong disusun ulang.` : ''}`);
   }
 
   function deleteRound(idx) {
@@ -7472,11 +7762,15 @@
       ? `Ronde ${round.number} sudah punya skor. Hapus ronde ini? Skor dan leaderboard akan dihitung ulang.`
       : `Hapus Ronde ${round.number}?`;
     if (!confirm(msg)) return;
+    const live = liveRoundIndex(session);
     session.rounds.splice(idx, 1);
     session.rounds.forEach((r, i) => { r.number = i + 1; });
+    // Jatah main berubah: ronde kosong sesudahnya disusun ulang. Kalau yang dihapus ronde
+    // lama, ronde yang sedang dimainkan tidak diacak.
+    const rebuilt = rebuildRoundsFrom(session, Math.max(idx, live, lastScoredRoundIndex(session) + 1));
     state.ui.viewingRound = Math.max(0, Math.min(state.ui.viewingRound, session.rounds.length - 1));
     saveState(); render();
-    toast(`Ronde dihapus. Sisa ${session.rounds.length} ronde. Leaderboard dihitung ulang.`);
+    toast(`Ronde dihapus. Sisa ${session.rounds.length} ronde. Leaderboard dihitung ulang.${rebuilt ? ` ${rebuilt} ronde berikutnya disusun ulang.` : ''}`);
   }
 
   async function finishSession() {
@@ -7489,7 +7783,7 @@
     if (!confirm(msg)) return;
     session.finishedAt = Date.now();
     if (!await archiveCurrentSession({ silent: true, force: true })) return;
-    pushSession(); // beri tahu HP lain lewat sesi bersama bahwa pertandingan selesai
+    pushSession({ full: true }); // beri tahu HP lain lewat sesi bersama bahwa pertandingan selesai
     resetSession({ skipConfirm: true, skipArchive: true });
     toast(t('session.finished'));
   }
@@ -7623,7 +7917,7 @@
     $('btn-save-court-names').addEventListener('click', saveCourtSettings);
 
     document.querySelectorAll('.tab').forEach(tab => {
-      tab.addEventListener('click', () => { state.ui.tab = tab.dataset.tab; saveState(); render(); });
+      tab.addEventListener('click', () => { state.ui.tab = tab.dataset.tab; saveLocal(); render(); });
     });
 
     $('round-tabs').addEventListener('click', (e) => {
@@ -7632,7 +7926,7 @@
       state.ui.viewingRound = Number(btn.dataset.roundIdx);
       state.ui.swapOpen = null;
       state.ui.swapPlayer = null;
-      saveState();
+      saveLocal();
       renderMatches(getSession());
     });
     ['matches-container', 'all-rounds-container'].forEach(id => {
@@ -7686,6 +7980,7 @@
       const p = playerById(session, sel.dataset.sessionGender);
       if (!p) return;
       p.gender = normalizeGender(sel.value);
+      if (isMixedFormat(session.format)) rebuildUpcomingRounds(session);
       saveState();
       render();
     });
@@ -7722,8 +8017,13 @@
       if (historyBtn) openHistory(historyBtn.dataset.homeHistoryOpen);
     });
 
-    $('btn-spin-open').addEventListener('click', () => { state.ui.spinOpen = true; saveState(); render(); });
-    $('btn-spin-back').addEventListener('click', () => { state.ui.spinOpen = false; saveState(); render(); });
+    ['btn-spin-open', 'btn-spin-auth'].forEach(id => $(id).addEventListener('click', () => {
+      $('account-modal').classList.add('hidden');
+      $('auth-modal').classList.add('hidden');
+      state.ui.spinOpen = true; saveLocal(); render();
+      window.scrollTo(0, 0);
+    }));
+    $('btn-spin-back').addEventListener('click', () => { state.ui.spinOpen = false; saveLocal(); render(); });
     $('btn-add-spin-name').addEventListener('click', addSpinName);
     $('spin-name-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addSpinName(); } });
     $('spin-name-list').addEventListener('click', (e) => {
@@ -7739,11 +8039,7 @@
     $('btn-account').addEventListener('click', () => {
       if (isSignedInUser()) {
         renderAccountUI();
-        renderMySessions();
-        renderHistoryList();
         accountStatus('');
-        const manage = $('account-manage');
-        if (manage) manage.classList.add('hidden');
         toggleAccountForm('');
         $('account-modal').classList.remove('hidden');
       } else openAuthModal();
@@ -7766,13 +8062,9 @@
     $('btn-reset-password').addEventListener('click', sendPasswordReset);
     const accountNameInput = $('account-display-name');
     if (accountNameInput) accountNameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); saveDisplayName(); } });
-    const btnAccountManage = $('btn-account-manage');
-    if (btnAccountManage) btnAccountManage.addEventListener('click', () => {
-      const manage = $('account-manage');
-      if (!manage) return;
-      manage.classList.toggle('hidden');
-      if (!manage.classList.contains('hidden')) { renderMySessions(); renderHistoryList(); }
-    });
+    $('btn-history').addEventListener('click', openHomeHistory);
+    $('btn-close-library').addEventListener('click', () => $('library-modal').classList.add('hidden'));
+    $('library-modal').addEventListener('click', (e) => { if (e.target.id === 'library-modal') $('library-modal').classList.add('hidden'); });
     $('btn-refresh-sessions').addEventListener('click', () => { accountStatus('Memuat ulang...'); subscribeMySessions(); subscribeHistory(); renderMySessions(); renderHistoryList(); accountStatus('Daftar sesi & riwayat dimuat ulang.'); });
     $('btn-logout').addEventListener('click', doLogout);
     $('my-session-list').addEventListener('click', (e) => {
@@ -7803,6 +8095,9 @@
       if (link) openPlayerMatches(source, link.dataset.playerMatches);
     }));
     $('btn-close-player-matches').addEventListener('click', closePlayerMatches);
+    $('pm-pairs').addEventListener('click', (e) => { const btn = e.target.closest('[data-pm-pairs]'); if (btn) setPairDetail(btn.dataset.pmPairs); });
+    $('btn-close-pm-pairs').addEventListener('click', () => setPairDetail(null));
+    $('pm-pairs-modal').addEventListener('click', (e) => { if (e.target.id === 'pm-pairs-modal') setPairDetail(null); });
     $('player-matches-modal').addEventListener('click', (e) => { if (e.target.id === 'player-matches-modal') closePlayerMatches(); });
     $('btn-rebuild-empty')?.addEventListener('click', rebuildEmptyRoundsAction);
     $('btn-share-link').addEventListener('click', copyShareLink);
