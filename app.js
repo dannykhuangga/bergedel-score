@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'v51';
+  const APP_VERSION = 'v52';
   const STORAGE_KEY = 'bergedel-score-v1';
   const DRAFT_SCOPE_VERSION = 2;
   const SYNC_CONFIG_KEY = 'bergedel-score-firebase-config';
@@ -2619,7 +2619,7 @@
       const s = h.session;
       const date = h.endedAt ? new Date(h.endedAt).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-';
       const fmt = FORMATS[s.format]?.label || s.format || 'Sesi';
-      const matches = (s.rounds || []).reduce((n, r) => n + (r.matches || []).filter(m => isMatchComplete(m, s)).length, 0);
+      const matches = (s.rounds || []).reduce((n, r) => n + (r.matches || []).filter(m => isMatchComplete(m, s, r)).length, 0);
       const owner = profileOwnerOf(h);
       const isOwner = !!currentUser && ((!!owner.uid && owner.uid === currentUser.uid) ||
         (!owner.uid && !!userEmail() && profileKey(owner.email) === userEmail()));
@@ -2644,30 +2644,30 @@
     if (!wrap) return;
     const rounds = Array.isArray(session.rounds) ? session.rounds : [];
     if (!rounds.length) { wrap.innerHTML = '<div class="muted">Belum ada ronde.</div>'; return; }
-    const nameOf = (id) => escapeHtml(playerName(session, id));
-    const tennis = (session.scoringMode || 'points') === 'tennis';
+    // entityName juga mengenali tim dan pemain yang sudah dihapus dari sesi.
+    const nameOf = (id) => escapeHtml(entityName(session, id));
     const played = rounds.reduce((n, r) => n + (r.matches || []).filter(m => isMatchComplete(m, session, r)).length, 0);
+    const nameList = (ids) => (ids || []).map(nameOf).join(' + ');
     wrap.innerHTML = `<div class="history-date">Tanggal pertandingan: <strong>${escapeHtml(new Date(session.createdAt || Date.now()).toLocaleString('id-ID', { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }))}</strong> - ${played} match selesai dari ${rounds.reduce((n, r) => n + (r.matches || []).length, 0)} match</div>` + rounds.map((r) => {
       const cards = (r.matches || []).map((m) => {
         const { s1, s2 } = matchScores(m, session, r);
         const complete = isMatchComplete(m, session, r);
         const w1 = complete && s1 > s2, w2 = complete && s2 > s1;
-        const t = tennis ? (m.tennis || {}) : null;
-        const detail = tennis ? `Games ${s1}-${s2} | poin ${t.p1 || 0}-${t.p2 || 0}` : `${s1} - ${s2}`;
+        const detail = roundScoring(session, r).scoringMode === 'tennis' ? `Games ${s1}-${s2}` : `${s1} - ${s2}`;
         return `<div class="history-match">
           <div class="history-match-court">${escapeHtml(courtName(session, m.court))}</div>
           <div class="history-match-teams">
-            <div class="${w1 ? 'winner' : ''}"><span>${(matchTeamIds(m).t1||[]).map(id => escapeHtml(usesTeams(session)?entityName(session,id):(playerById(session,id)?.name||'?'))).join(' + ')}</span><strong>${detail}</strong></div>
-            <div class="${w2 ? 'winner' : ''}"><span>${(matchTeamIds(m).t2||[]).map(id => escapeHtml(usesTeams(session)?entityName(session,id):(playerById(session,id)?.name||'?'))).join(' + ')}</span><strong>${complete ? 'OK' : '-'}</strong></div>
+            <div class="${w1 ? 'winner' : ''}"><span>${nameList(matchTeamIds(m).t1)}</span><strong>${detail}</strong></div>
+            <div class="${w2 ? 'winner' : ''}"><span>${nameList(matchTeamIds(m).t2)}</span><strong>${complete ? 'OK' : '-'}</strong></div>
           </div>
           <div class="history-match-status">${complete ? 'Selesai' : 'Belum skor'}</div>
         </div>`;
       }).join('');
-      const sit = (r.sitOutIds || []).map(id => playerById(session, id)?.name).filter(Boolean).join(', ');
+      const sit = (r.sitOutIds || []).map(nameOf).filter(n => n !== '?').join(', ');
       return `<div class="history-round">
         <div class="history-round-head"><strong>Ronde ${r.number}</strong><span>${(r.matches || []).length} match</span></div>
         <div class="history-matches">${cards || '<div class="muted small">Tidak ada match.</div>'}</div>
-        ${sit ? `<div class="muted small" style="margin-top:8px;">Istirahat: ${escapeHtml(sit)}</div>` : ''}
+        ${sit ? `<div class="muted small" style="margin-top:8px;">Istirahat: ${sit}</div>` : ''}
       </div>`;
     }).join('');
   }
@@ -4290,7 +4290,8 @@
   // seed: semua juara pool (A1, B1, ...), lalu runner-up (A2, B2, ...), dst. Dengan
   // penempatan bracket standar (1v8, 4v5, 2v7, 3v6) untuk 2 pool x 4 tim hasilnya
   // cross-seeding: QF1 A1-B4, QF2 B2-A3, QF3 B1-A4, QF4 A2-B3.
-  function startKnockoutFromGroups(session, groups, teamIds) {
+  // Tim yang lolos dari tiap pool, diurutkan menurut peringkat pool (juara pool dulu).
+  function groupQualifiers(session, groups, teamIds) {
     const adv = Math.max(1, Number(session.groupAdvance) || 1);
     const pools = poolStandings({ ...session, groups });
     const active = new Set(teamIds);
@@ -4305,6 +4306,10 @@
         seedLabels[row.id] = `${pools[pi].letter}${tier + 1}`;
       });
     }
+    return { ranked, seedLabels };
+  }
+  function startKnockoutFromGroups(session, groups, teamIds) {
+    const { ranked, seedLabels } = groupQualifiers(session, groups, teamIds);
     if (ranked.length < 2) return { matches: [], sitOutIds: [] };
     session.stage = 'knockout';
     session.bracketTeams = ranked;
@@ -4614,6 +4619,61 @@
     if (b.grandFinalReset) out.push({ bm: b.grandFinalReset, path: 'grand', ri: 1, j: 0, wave: gfWave + 1, stageStr: 'Grand Final Reset', label: 'Grand Final Reset' });
     return out;
   }
+  // Skor babak sebelumnya dikoreksi setelah babak berikutnya dibuat: tim di match yang belum
+  // ada skornya ikut diperbarui. Dulu tim yang salah tetap maju sampai juara.
+  function syncBracketRounds(session) {
+    const none = { changed: 0, stuck: 0 };
+    if (session.bracket?.v !== 2) return none;
+    const { b } = recomputeBracketV2(session);
+    const slots = new Map(bracketV2Entries(b).map(e => [e.bm.id, e.bm]));
+    const out = { ...none };
+    for (const r of session.rounds) for (const m of r.matches || []) {
+      const bm = slots.get(m.bracketMatchId);
+      if (!bm?.a || !bm.b || (bm.a === m.team1Id && bm.b === m.team2Id)) continue;
+      if (roundHasScores({ ...r, matches: [m] }, session)) { out.stuck++; continue; }
+      m.team1Id = bm.a; m.team2Id = bm.b;
+      out.changed++;
+    }
+    if (out.changed) recomputeBracketV2(session);
+    return out;
+  }
+  // Double Elimination: Grand Final Reset hanya ada kalau juara lower menang di Grand Final.
+  function dropUnneededReset(session) {
+    const b = session.bracket?.v === 2 ? recomputeBracketV2(session).b : null;
+    const gf = b?.grandFinal, reset = b?.grandFinalReset;
+    if (!reset || !gf?.done || gf.winner === gf.b) return '';
+    const idx = session.rounds.findIndex(r => (r.matches || []).some(m => m.bracketMatchId === reset.id));
+    if (idx < 0) return '';
+    if (roundHasScores(session.rounds[idx], session)) return 'played';
+    session.rounds.splice(idx, 1);
+    session.rounds.forEach((r, i) => { r.number = i + 1; });
+    state.ui.viewingRound = Math.max(0, Math.min(state.ui.viewingRound, session.rounds.length - 1));
+    recomputeBracketV2(session);
+    return 'removed';
+  }
+  // Skor fase grup dikoreksi setelah knockout dibuat: selama knockout belum ada skornya,
+  // peserta dan bagannya disusun ulang dari klasemen pool yang baru.
+  function syncKnockoutFromGroups(session) {
+    const none = { changed: 0, stuck: 0 };
+    if (session.format !== 'group-stage-ko' || session.stage !== 'knockout' || !(Number(session.groupRounds) > 0)) return none;
+    const first = session.rounds.findIndex(r => r.stage && r.stage !== 'group');
+    if (first < 0 || !Array.isArray(session.groups)) return none;
+    const was = JSON.stringify(session.bracketTeams || []);
+    const now = groupQualifiers(session, session.groups, activeTeams(session).map(tm => tm.id)).ranked;
+    if (JSON.stringify(now) === was) return none;
+    if (session.rounds.slice(first).some(r => roundHasScores(r, session))) return { changed: 0, stuck: 1 };
+    const count = session.rounds.length;
+    session.rounds.length = first;
+    resetToGroupStage(session);
+    generateNextRound(session, { silent: true, keepView: true });
+    return { changed: 1 + Math.abs(count - session.rounds.length), stuck: 0 };
+  }
+  function resetToGroupStage(session) {
+    session.stage = 'group';
+    session.bracket = null;
+    session.bracketTeams = [];
+  }
+
   function advanceBracketV2(session) {
     const { b, created } = recomputeBracketV2(session);
     const courtLimit = Math.max(1, Number(session.courts) || 1);
@@ -5722,6 +5782,7 @@
   function getSpinNames() { return Array.isArray(state.spin?.names) ? state.spin.names : []; }
 
   function addSpinName() {
+    if (spinning) { toast('Tunggu roda berhenti dulu.'); return; }
     const input = $('spin-name-input');
     const name = (input.value || '').trim().slice(0, 32);
     if (!name) { toast('Isi nama dulu.'); return; }
@@ -5733,12 +5794,14 @@
   }
 
   function removeSpinName(idx) {
+    if (spinning) { toast('Tunggu roda berhenti dulu.'); return; }
     if (!Number.isInteger(idx) || idx < 0 || idx >= getSpinNames().length) return;
     state.spin.names.splice(idx, 1);
     saveSpin(); renderSpin();
   }
 
   function clearSpinNames() {
+    if (spinning) { toast('Tunggu roda berhenti dulu.'); return; }
     if (!getSpinNames().length) return;
     if (!confirm('Kosongkan semua nama di roda?')) return;
     state.spin.names = [];
@@ -5812,7 +5875,7 @@
   }
 
   function spinWheel() {
-    const names = getSpinNames();
+    const names = getSpinNames().slice();
     if (spinning) return;
     if (!names.length) { toast('Tambahkan minimal satu nama.'); return; }
     spinning = true;
@@ -6901,10 +6964,27 @@
     }
     // Jadwal ronde TIDAK disentuh saat skor berubah. Hanya skor match ini yang disimpan
     // (lokal + Firebase), lalu skor dan leaderboard diperbarui.
-    saveState({ scorePatch: { roundIdx, matchId } });
+    const followed = match.bracketMatchId ? syncBracketRounds(session) : syncKnockoutFromGroups(session);
+    // Match lain ikut berubah: kirim semua perubahan, bukan hanya skor match ini.
+    saveState(followed.changed ? undefined : { scorePatch: { roundIdx, matchId } });
     updateScoreUI(session, roundIdx, matchId, isTennis);
     renderLeaderboard(session);
     if (session.bracket?.v === 2) renderBracketOverview(session);
+  }
+
+  // Selesai mengisi: beri tahu kalau pemenang berubah padahal babak berikutnya sudah dimainkan.
+  function onScoreDone(e) {
+    const session = getSession();
+    if (!session || !isBracketFamily(session.format) || !e.target.closest('.score-input') || !canEditSession(session)) return;
+    const reset = dropUnneededReset(session);
+    if (reset === 'removed') {
+      saveState(); render();
+      toast('Skor Grand Final berubah, jadi Grand Final Reset tidak diperlukan dan dihapus.');
+      return;
+    }
+    if (reset === 'played' || syncBracketRounds(session).stuck || syncKnockoutFromGroups(session).stuck) {
+      toast('Babak berikutnya sudah ada skornya, jadi timnya tidak diubah. Hapus ronde itu dulu kalau hasilnya memang berubah.');
+    }
   }
 
   function findPlayerInRound(round, playerId) {
@@ -6973,7 +7053,8 @@
   }
 
   function onMatchesClick(e) {
-    if (!requireEditor()) return;
+    // Penonton yang hanya menyentuh kartu match tidak perlu diberi peringatan.
+    if (!e.target.closest('[data-swap-toggle],[data-swap-cancel],[data-swap-apply],[data-tennis]') || !requireEditor()) return;
     const swapToggle = e.target.closest('[data-swap-toggle]');
     if (swapToggle) {
       if (!requireOwner()) return;
@@ -7934,6 +8015,11 @@
       return;
     }
     const round = session.rounds[idx];
+    const isKo = (r) => !!r.matches?.some(m => m.bracketMatchId);
+    if (idx < session.rounds.length - 1 && isKo(session.rounds[session.rounds.length - 1])) {
+      toast('Babak knockout sesudahnya memakai hasil ronde ini. Hapus dari ronde terakhir dulu.');
+      return;
+    }
     const scored = Array.isArray(round.matches) && roundHasScores(round, session);
     const msg = scored
       ? `Ronde ${round.number} sudah punya skor. Hapus ronde ini? Skor dan leaderboard akan dihitung ulang.`
@@ -7942,6 +8028,7 @@
     const live = liveRoundIndex(session);
     session.rounds.splice(idx, 1);
     session.rounds.forEach((r, i) => { r.number = i + 1; });
+    if (session.format === 'group-stage-ko' && session.stage === 'knockout' && !session.rounds.some(isKo)) resetToGroupStage(session);
     // Jatah main berubah: ronde kosong sesudahnya disusun ulang. Kalau yang dihapus ronde
     // lama, ronde yang sedang dimainkan tidak diacak.
     const rebuilt = rebuildRoundsFrom(session, Math.max(idx, live, lastScoredRoundIndex(session) + 1));
@@ -8109,6 +8196,7 @@
     ['matches-container', 'all-rounds-container'].forEach(id => {
       const el = $(id);
       el.addEventListener('input', onScoreInput);
+      el.addEventListener('change', onScoreDone);
       el.addEventListener('click', onMatchesClick);
       // Skor langsung tertapis semua saat disentuh, jadi angka lama tidak
       // menghalangi ketikan pertama.
