@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'v52';
+  const APP_VERSION = 'v53';
   const STORAGE_KEY = 'bergedel-score-v1';
   const DRAFT_SCOPE_VERSION = 2;
   const SYNC_CONFIG_KEY = 'bergedel-score-firebase-config';
@@ -70,8 +70,8 @@
       'menu.share': 'Bagikan',
       'menu.session': 'Sesi',
       'menu.other': 'Lainnya',
-      'menu.shareLive': 'Salin Link Live',
-      'menu.shareEdit': 'Salin Link Edit',
+      'menu.shareLive': 'Salin Link Skor',
+      'menu.shareEdit': 'QR Co-Host',
       'menu.lang': 'Bahasa: ganti ke English',
       'menu.keepAwake': 'Layar tetap nyala',
       'mobile.howScored': 'Cara hitung',
@@ -146,7 +146,7 @@
       'btn.spin': 'Roda Spin',
       'btn.exit': 'Keluar',
       'btn.share': 'Salin Link',
-      'btn.shareEdit': 'Link Edit',
+      'btn.shareEdit': 'QR Co-Host',
       'btn.newSession': 'Sesi Baru',
       'btn.account.login': 'Masuk',
       'btn.account.account': 'Akun',
@@ -334,9 +334,15 @@
       'share.copyPrompt': 'Salin link ini:',
       'share.editCopied': 'Link edit disalin. Hanya bagikan ke co-host tepercaya.',
       'share.editCopyPrompt': 'Salin link edit ini:',
-      'share.editNeedsLogin': 'Masuk dengan akun host utama dulu untuk membuat link edit.',
+      'share.editNeedsLogin': 'Masuk dengan akun host utama dulu untuk membuat QR co-host.',
       'share.editRules': 'Link edit butuh Firebase Rules terbaru. Periksa CARA-SYNC-ONLINE.md.',
       'share.editInvalid': 'Link edit tidak valid atau sudah dicabut.',
+      'qr.title': 'QR Co-Host',
+      'qr.desc': 'Minta co-host memindai QR ini dengan kamera HP. Setelah terbuka, dia langsung bisa isi skor tanpa login.',
+      'qr.loading': 'Menyiapkan QR...',
+      'qr.alt': 'QR akses co-host',
+      'qr.warn': 'Siapa pun yang memindai QR ini bisa mengubah skor. Untuk penonton, pakai Salin Link Skor.',
+      'qr.copy': 'Salin link co-host',
       'share.editActive': 'Akses edit aktif. Kamu bisa input skor sesi ini.',
       'auth.anonymousFailed': 'Mode edit tanpa login belum aktif. Aktifkan Anonymous sign-in di Firebase Console.',
       'session.newConfirm': 'Mulai sesi baru? Sesi saat ini akan disimpan ke riwayat lalu dikosongkan.',
@@ -389,8 +395,8 @@
       'players.pairCountSuffix': 'pasangan',
       'players.noCohost': 'Belum ada host tambahan.',
       'players.cohostManaged': 'Host tambahan diatur oleh host utama.',
-      'players.editLinkDesc': 'Link Edit hanya untuk input skor. Pengaturan court, pemain, dan sesi tetap milik host utama.',
-      'players.shareEditLink': 'Salin Link Edit',
+      'players.editLinkDesc': 'Akses lewat QR hanya untuk input skor. Pengaturan court, pemain, dan sesi tetap milik host utama.',
+      'players.shareEditLink': 'Tampilkan QR Co-Host',
       'players.hostFallback': 'Host tambahan',
       'players.hostLinked': 'Akun terhubung',
       'players.hostWaiting': 'Menunggu login dengan email ini',
@@ -406,7 +412,7 @@
       'players.remove': 'Hapus',
       'players.accessEyebrow': 'Akses',
       'players.cohostTitle': 'Host Tambahan',
-      'players.cohostDesc': 'Tambah akun lain (opsional) atau bagikan Link Edit tanpa login. Host utama harus login untuk membuat link.',
+      'players.cohostDesc': 'Tambah akun lain (opsional) atau minta co-host memindai QR tanpa login. Host utama harus login untuk membuat QR.',
       'players.addHost': 'Tambah Host',
       'players.choosePlayerA': 'Pilih pemain A...',
       'players.choosePlayerB': 'Pilih pemain B...',
@@ -486,8 +492,8 @@
       'menu.share': 'Share',
       'menu.session': 'Session',
       'menu.other': 'Other',
-      'menu.shareLive': 'Copy Live Link',
-      'menu.shareEdit': 'Copy Edit Link',
+      'menu.shareLive': 'Copy Score Link',
+      'menu.shareEdit': 'Co-Host QR',
       'menu.lang': 'Language: switch to Indonesia',
       'menu.keepAwake': 'Keep screen on',
       'mobile.howScored': 'How it works',
@@ -562,7 +568,7 @@
       'btn.spin': 'Spin Wheel',
       'btn.exit': 'Exit',
       'btn.share': 'Copy Link',
-      'btn.shareEdit': 'Edit Link',
+      'btn.shareEdit': 'Co-Host QR',
       'btn.newSession': 'New Session',
       'btn.account.login': 'Sign In',
       'btn.account.account': 'Account',
@@ -750,9 +756,15 @@
       'share.copyPrompt': 'Copy this link:',
       'share.editCopied': 'Edit link copied. Only share it with trusted co-hosts.',
       'share.editCopyPrompt': 'Copy this edit link:',
-      'share.editNeedsLogin': 'Sign in with the main host account first to create an edit link.',
+      'share.editNeedsLogin': 'Sign in with the main host account first to create a co-host QR.',
       'share.editRules': 'Edit links need the latest Firebase Rules. Check CARA-SYNC-ONLINE.md.',
       'share.editInvalid': 'This edit link is invalid or has been revoked.',
+      'qr.title': 'Co-Host QR',
+      'qr.desc': 'Ask your co-host to scan this QR with their phone camera. Once it opens, they can enter scores without signing in.',
+      'qr.loading': 'Preparing QR...',
+      'qr.alt': 'Co-host access QR',
+      'qr.warn': 'Anyone who scans this QR can change scores. For viewers, use Copy Score Link.',
+      'qr.copy': 'Copy co-host link',
       'share.editActive': 'Edit access is active. You can enter scores for this session.',
       'auth.anonymousFailed': 'No-login edit mode is not active. Enable Anonymous sign-in in the Firebase Console.',
       'session.newConfirm': 'Start a new session? The current session will be saved to history, then cleared.',
@@ -805,8 +817,8 @@
       'players.pairCountSuffix': 'pairs',
       'players.noCohost': 'No additional hosts yet.',
       'players.cohostManaged': 'Additional hosts are managed by the main host.',
-      'players.editLinkDesc': 'Edit Link is only for entering scores. Court, player, and session settings stay with the main host.',
-      'players.shareEditLink': 'Copy Edit Link',
+      'players.editLinkDesc': 'QR access is only for entering scores. Court, player, and session settings stay with the main host.',
+      'players.shareEditLink': 'Show Co-Host QR',
       'players.hostFallback': 'Additional host',
       'players.hostLinked': 'Account linked',
       'players.hostWaiting': 'Waiting for sign-in with this email',
@@ -822,7 +834,7 @@
       'players.remove': 'Remove',
       'players.accessEyebrow': 'Access',
       'players.cohostTitle': 'Additional Hosts',
-      'players.cohostDesc': 'Add another account (optional) or share an Edit Link without login. The main host must be signed in to create the link.',
+      'players.cohostDesc': 'Add another account (optional) or let co-hosts scan a QR without login. The main host must be signed in to create the QR.',
       'players.addHost': 'Add Host',
       'players.choosePlayerA': 'Choose player A...',
       'players.choosePlayerB': 'Choose player B...',
@@ -1829,15 +1841,16 @@
     }
   }
 
-  async function copyEditLink() {
+  // Link akses co-host (berisi kunci). null kalau belum bisa dibuat; alasannya sudah di-toast.
+  async function prepareEditLink() {
     const session = getSession();
-    if (!session) { toast('Buat sesi dulu.'); return; }
-    if (!isSessionOwner(session)) { toast('Hanya host utama yang bisa membuat link edit.'); return; }
-    if (!isSignedInUser()) { toast(t('share.editNeedsLogin')); return; }
+    if (!session) { toast('Buat sesi dulu.'); return null; }
+    if (!isSessionOwner(session)) { toast('Hanya host utama yang bisa membuat QR co-host.'); return null; }
+    if (!isSignedInUser()) { toast(t('share.editNeedsLogin')); return null; }
     if (!sync.enabled || !sync.ready) {
       if (!initFirebaseIfConfigured()) {
         toast('Sync online belum aktif. Periksa koneksi lalu coba lagi.');
-        return;
+        return null;
       }
     }
     if (!sync.sessionId) {
@@ -1848,11 +1861,160 @@
     // Pastikan data sesi sudah ada di Firebase sebelum menulis secret.
     await pushSession();
     const key = await getOrCreateEditKey(session);
-    if (!key) return;
+    if (!key) return null;
     const link = shareEditLink(key);
-    if (!link) { toast('Link edit belum siap.'); return; }
-    try { await navigator.clipboard.writeText(link); toast(t('share.editCopied')); }
-    catch { prompt(t('share.editCopyPrompt'), link); }
+    if (!link) { toast('Link co-host belum siap.'); return null; }
+    return link;
+  }
+
+  // ---------- QR co-host ----------
+  // Dibuat di HP ini: link berisi kunci akses, jadi tidak boleh dikirim ke layanan QR luar.
+  let editQrLink = '';
+  async function openEditQr() {
+    const session = getSession();
+    if (session && isSessionOwner(session) && isSignedInUser()) {
+      $('qr-session').textContent = session.name || '';
+      $('qr-box').innerHTML = `<span class="muted">${escapeHtml(t('qr.loading'))}</span>`;
+      $('btn-qr-copy').disabled = true;
+      $('qr-modal').classList.remove('hidden');
+    }
+    let link = null;
+    try { link = await prepareEditLink(); }
+    catch (e) { console.warn('QR co-host gagal:', e); toast('QR belum bisa dibuat. Periksa koneksi lalu coba lagi.'); }
+    if (!link) { closeEditQr(); return; }
+    if ($('qr-modal').classList.contains('hidden')) return; // ditutup saat masih disiapkan
+    editQrLink = link;
+    $('btn-qr-copy').disabled = false;
+    $('qr-box').innerHTML = qrSvg(link, t('qr.alt'));
+  }
+  function closeEditQr() {
+    editQrLink = '';
+    $('qr-modal').classList.add('hidden');
+    $('qr-box').innerHTML = '';
+  }
+  async function copyEditLink() {
+    if (!editQrLink) return;
+    try { await navigator.clipboard.writeText(editQrLink); toast(t('share.editCopied')); }
+    catch { prompt(t('share.editCopyPrompt'), editQrLink); }
+  }
+
+  // Pembuat QR (ISO 18004): mode byte, koreksi error level M, versi 1-15 (maks. 412 byte).
+  // Mengembalikan matriks boolean, atau null kalau teks terlalu panjang.
+  function qrMatrix(text) {
+    const EC = [0, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24];
+    const BLOCKS = [0, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10];
+    const bytes = Array.from(new TextEncoder().encode(text));
+    const rawBits = (v) => {
+      let n = (16 * v + 128) * v + 64;
+      if (v >= 2) { const a = Math.floor(v / 7) + 2; n -= (25 * a - 10) * a - 55; if (v >= 7) n -= 36; }
+      return n;
+    };
+    let ver = 1, dataLen = 0;
+    for (; ver <= 15; ver++) {
+      dataLen = Math.floor(rawBits(ver) / 8) - EC[ver] * BLOCKS[ver];
+      if (4 + (ver < 10 ? 8 : 16) + bytes.length * 8 <= dataLen * 8) break;
+    }
+    if (ver > 15) return null;
+    // Data: mode, panjang, isi, penutup, lalu byte pengisi.
+    const bits = [];
+    const put = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
+    put(4, 4); put(bytes.length, ver < 10 ? 8 : 16); bytes.forEach(x => put(x, 8));
+    put(0, Math.min(4, dataLen * 8 - bits.length));
+    while (bits.length % 8) bits.push(0);
+    for (let pad = 0xEC; bits.length < dataLen * 8; pad ^= 0xEC ^ 0x11) put(pad, 8);
+    const data = [];
+    for (let i = 0; i < bits.length; i += 8) data.push(parseInt(bits.slice(i, i + 8).join(''), 2));
+    // Reed-Solomon per blok.
+    const mul = (x, y) => { let z = 0; for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> i) & 1) * x; } return z; };
+    const ecLen = EC[ver], nb = BLOCKS[ver];
+    const gen = new Array(ecLen).fill(0); gen[ecLen - 1] = 1;
+    for (let i = 0, root = 1; i < ecLen; i++, root = mul(root, 2)) {
+      for (let j = 0; j < ecLen; j++) gen[j] = mul(gen[j], root) ^ (j + 1 < ecLen ? gen[j + 1] : 0);
+    }
+    const total = Math.floor(rawBits(ver) / 8), shortBlocks = nb - total % nb, shortLen = Math.floor(total / nb) - ecLen;
+    const blocks = [];
+    for (let i = 0, k = 0; i < nb; i++) {
+      const d = data.slice(k, k += shortLen + (i < shortBlocks ? 0 : 1));
+      const ec = new Array(ecLen).fill(0);
+      for (const x of d) { const f = x ^ ec.shift(); ec.push(0); gen.forEach((g, j) => { ec[j] ^= mul(g, f); }); }
+      blocks.push({ d, ec });
+    }
+    const code = [];
+    for (let i = 0; i <= shortLen; i++) blocks.forEach(x => { if (i < x.d.length) code.push(x.d[i]); });
+    for (let i = 0; i < ecLen; i++) blocks.forEach(x => code.push(x.ec[i]));
+    // Pola tetap.
+    const size = ver * 4 + 17;
+    const m = Array.from({ length: size }, () => new Array(size).fill(false));
+    const fixed = Array.from({ length: size }, () => new Array(size).fill(false));
+    const set = (x, y, on) => { if (x >= 0 && y >= 0 && x < size && y < size) { m[y][x] = !!on; fixed[y][x] = true; } };
+    for (let i = 0; i < size; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+    for (const [cx, cy] of [[3, 3], [size - 4, 3], [3, size - 4]]) {
+      for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+        const d = Math.max(Math.abs(dx), Math.abs(dy)); set(cx + dx, cy + dy, d !== 2 && d !== 4);
+      }
+    }
+    if (ver > 1) {
+      const n = Math.floor(ver / 7) + 2, step = Math.ceil((size - 13) / (n * 2 - 2)) * 2, pos = [6];
+      for (let p = size - 7; pos.length < n; p -= step) pos.splice(1, 0, p);
+      pos.forEach((cx, i) => pos.forEach((cy, j) => {
+        if ((i === 0 && j === 0) || (i === 0 && j === n - 1) || (i === n - 1 && j === 0)) return;
+        for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) set(cx + dx, cy + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+      }));
+    }
+    const format = (mask) => {
+      let rem = mask; // level M = 00
+      for (let i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
+      const f = ((mask << 10) | rem) ^ 0x5412, bit = (i) => (f >>> i) & 1;
+      for (let i = 0; i <= 5; i++) set(8, i, bit(i));
+      set(8, 7, bit(6)); set(8, 8, bit(7)); set(7, 8, bit(8));
+      for (let i = 9; i < 15; i++) set(14 - i, 8, bit(i));
+      for (let i = 0; i < 8; i++) set(size - 1 - i, 8, bit(i));
+      for (let i = 8; i < 15; i++) set(8, size - 15 + i, bit(i));
+      set(8, size - 8, true);
+    };
+    format(0);
+    if (ver >= 7) {
+      let rem = ver;
+      for (let i = 0; i < 12; i++) rem = (rem << 1) ^ ((rem >>> 11) * 0x1F25);
+      const v = (ver << 12) | rem;
+      for (let i = 0; i < 18; i++) { const a = size - 11 + i % 3, c = Math.floor(i / 3); set(a, c, (v >>> i) & 1); set(c, a, (v >>> i) & 1); }
+    }
+    let k = 0;
+    for (let right = size - 1; right >= 1; right -= 2) {
+      if (right === 6) right = 5;
+      for (let v = 0; v < size; v++) for (let j = 0; j < 2; j++) {
+        const x = right - j, y = ((right + 1) & 2) === 0 ? size - 1 - v : v;
+        if (!fixed[y][x] && k < code.length * 8) { m[y][x] = !!((code[k >>> 3] >>> (7 - (k & 7))) & 1); k++; }
+      }
+    }
+    // Pilih mask dengan penalti terkecil supaya mudah dibaca kamera.
+    const MASKS = [(x, y) => (x + y) % 2, (x, y) => y % 2, (x) => x % 3, (x, y) => (x + y) % 3, (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2,
+      (x, y) => x * y % 2 + x * y % 3, (x, y) => (x * y % 2 + x * y % 3) % 2, (x, y) => ((x + y) % 2 + x * y % 3) % 2];
+    const flip = (mask) => { for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!fixed[y][x] && MASKS[mask](x, y) === 0) m[y][x] = !m[y][x]; };
+    const penalty = () => {
+      let p = 0, dark = 0;
+      const lines = m.map(r => r.map(Number).join('')).concat(m.map((_, x) => m.map(r => Number(r[x])).join('')));
+      for (const l of lines) {
+        for (const run of l.match(/0{5,}|1{5,}/g) || []) p += run.length - 2;
+        for (let i = 0; i + 11 <= size; i++) { const w = l.slice(i, i + 11); if (w === '10111010000' || w === '00001011101') p += 40; }
+      }
+      for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+        if (m[y][x]) dark++;
+        if (x && y && m[y][x] === m[y][x - 1] && m[y][x] === m[y - 1][x] && m[y][x] === m[y - 1][x - 1]) p += 3;
+      }
+      return p + Math.floor(Math.abs(dark * 20 / (size * size) - 10)) * 10;
+    };
+    let best = 0, bestP = Infinity;
+    for (let i = 0; i < 8; i++) { flip(i); format(i); const p = penalty(); if (p < bestP) { bestP = p; best = i; } flip(i); }
+    flip(best); format(best);
+    return m;
+  }
+  function qrSvg(text, label) {
+    const m = qrMatrix(text);
+    if (!m) return `<span class="muted">${escapeHtml(text)}</span>`;
+    const n = m.length + 8; // tepi putih 4 kotak wajib ada supaya kamera mengenali QR
+    const path = m.map((row, y) => row.map((on, x) => on ? `M${x + 4} ${y + 4}h1v1h-1z` : '').join('')).join('');
+    return `<svg viewBox="0 0 ${n} ${n}" role="img" aria-label="${escapeHtml(label)}" shape-rendering="crispEdges"><rect width="${n}" height="${n}" fill="#fff"/><path d="${path}" fill="#000"/></svg>`;
   }
 
   async function maybeRedeemEditKey(session) {
@@ -6169,7 +6331,7 @@
       closeMenuSheet();
       target.click();
     });
-    document.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if (playerMatchesOpen?.pairs) { setPairDetail(null); return; } closeMenuSheet(); closePlayerMatches(); });
+    document.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; closeEditQr(); if (playerMatchesOpen?.pairs) { setPairDetail(null); return; } closeMenuSheet(); closePlayerMatches(); });
     document.querySelectorAll('[data-setup-step]').forEach(b => b.addEventListener('click', () => setSetupStep(b.dataset.setupStep)));
     $('btn-setup-next').addEventListener('click', () => setSetupStep('players'));
     $('btn-home-create').addEventListener('click', () => onNavClick('create'));
@@ -8369,9 +8531,12 @@
     const btnShareMatch = $('btn-share-match');
     if (btnShareMatch) btnShareMatch.addEventListener('click', copyShareLink);
     const btnShareEdit = $('btn-share-edit');
-    if (btnShareEdit) btnShareEdit.addEventListener('click', copyEditLink);
+    if (btnShareEdit) btnShareEdit.addEventListener('click', openEditQr);
     const btnShareEditCohost = $('btn-share-edit-cohost');
-    if (btnShareEditCohost) btnShareEditCohost.addEventListener('click', copyEditLink);
+    if (btnShareEditCohost) btnShareEditCohost.addEventListener('click', openEditQr);
+    $('btn-qr-copy').addEventListener('click', copyEditLink);
+    $('btn-close-qr').addEventListener('click', closeEditQr);
+    $('qr-modal').addEventListener('click', (e) => { if (e.target.id === 'qr-modal') closeEditQr(); });
     } catch (e) { console.error('bindEvents', e); }
   }
 

@@ -8,12 +8,12 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icon-192.png?v=52">
-  <link rel="apple-touch-icon" href="icon-192.png?v=52">
+  <link rel="icon" href="icon-192.png?v=53">
+  <link rel="apple-touch-icon" href="icon-192.png?v=53">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=52">
+  <link rel="stylesheet" href="styles.css?v=53">
 </head>
 <body>
   <div class="bg-orb orb-a"></div>
@@ -21,7 +21,7 @@
   <div class="app-shell">
     <header class="topbar">
       <div class="brand">
-        <img class="brand-mark" src="icon-192.png?v=52" alt="Bergedel Score">
+        <img class="brand-mark" src="icon-192.png?v=53" alt="Bergedel Score">
         <div>
           <p class="brand-kicker" data-i18n="brand.kicker">Padel Scoring</p>
           <h1>Bergedel Score</h1>
@@ -38,7 +38,7 @@
         <button id="btn-history" class="btn btn-ghost btn-sm" data-i18n="account.manage">Sesi &amp; Riwayat</button>
         <button id="btn-exit-shared" class="btn btn-ghost btn-sm hidden" data-i18n="btn.exit">Keluar</button>
         <button id="btn-share-link" class="btn btn-ghost btn-sm hidden" data-i18n="btn.share">Salin Link</button>
-        <button id="btn-share-edit" class="btn btn-primary btn-sm hidden" data-i18n="btn.shareEdit">Link Edit</button>
+        <button id="btn-share-edit" class="btn btn-primary btn-sm hidden" data-i18n="btn.shareEdit">QR Co-Host</button>
         <button id="btn-reset-session" class="btn btn-ghost btn-sm hidden" data-i18n="btn.newSession">Sesi Baru</button>
       </div>
     </header>
@@ -401,8 +401,8 @@
               <div>
                 <p class="eyebrow" data-i18n="players.accessEyebrow">Akses</p>
                 <h3 data-i18n="players.cohostTitle">Host Tambahan</h3>
-                <p class="muted small" data-i18n="players.cohostDesc">Tambah akun lain (opsional) atau bagikan Link Edit tanpa login. Host utama harus login untuk membuat link.</p>
-                <p class="muted small" data-i18n="players.editLinkDesc">Link Edit hanya untuk input skor. Pengaturan court, pemain, dan sesi tetap milik host utama.</p>
+                <p class="muted small" data-i18n="players.cohostDesc">Tambah akun lain (opsional) atau minta co-host memindai QR tanpa login. Host utama harus login untuk membuat QR.</p>
+                <p class="muted small" data-i18n="players.editLinkDesc">Akses lewat QR hanya untuk input skor. Pengaturan court, pemain, dan sesi tetap milik host utama.</p>
               </div>
               <button type="button" class="fold-btn" aria-expanded="false" aria-label="Buka atau tutup" data-i18n-aria="mobile.toggle"></button>
             </div>
@@ -411,7 +411,7 @@
               <button id="btn-add-co-host" class="btn btn-ghost btn-sm" data-i18n="players.addHost">Tambah Host</button>
             </div>
             <div class="row gap wrap" style="margin-top:10px;">
-              <button id="btn-share-edit-cohost" class="btn btn-primary btn-sm hidden" data-i18n="players.shareEditLink">Salin Link Edit</button>
+              <button id="btn-share-edit-cohost" class="btn btn-primary btn-sm hidden" data-i18n="players.shareEditLink">Tampilkan QR Co-Host</button>
             </div>
             <div id="co-host-list" class="pair-list"></div>
           </div>
@@ -476,7 +476,7 @@
   <footer class="site-footer">
     <div class="site-footer-inner">
       <p><span data-i18n="footer.feedback">Kritik &amp; saran:</span> <a href="mailto:dannykhuangga@gmail.com?subject=Bergedel%20Score" data-i18n-aria="footer.emailAria">dannykhuangga@gmail.com</a></p>
-      <p class="app-version muted small" id="app-version">Bergedel Score v52</p>
+      <p class="app-version muted small" id="app-version">Bergedel Score v53</p>
       <p><a class="footer-support" href="https://saweria.co/doktergigigamer" target="_blank" rel="noopener noreferrer" data-i18n="footer.support" data-i18n-aria="footer.supportAria">Dukung Bergedel Score di Saweria</a></p>
     </div>
   </footer>
@@ -678,6 +678,19 @@
     </div>
   </div>
 
+  <div id="qr-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="qr-title">
+    <div class="modal-card panel qr-card">
+      <div class="row-between">
+        <h3 id="qr-title" data-i18n="qr.title">QR Co-Host</h3>
+        <button id="btn-close-qr" class="btn btn-ghost btn-sm" data-i18n="common.close">Tutup</button>
+      </div>
+      <strong id="qr-session"></strong>
+      <p class="muted small" data-i18n="qr.desc">Minta co-host memindai QR ini dengan kamera HP. Setelah terbuka, dia langsung bisa isi skor tanpa login.</p>
+      <div id="qr-box" aria-live="polite"></div>
+      <p class="muted small" data-i18n="qr.warn">Siapa pun yang memindai QR ini bisa mengubah skor. Untuk penonton, pakai Salin Link Skor.</p>
+      <button id="btn-qr-copy" class="btn btn-ghost btn-sm" data-i18n="qr.copy">Salin link co-host</button>
+    </div>
+  </div>
   <div id="join-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="join-title">
     <div class="modal-card panel join-card">
       <h3 id="join-title"></h3>
@@ -729,7 +742,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="app.js?v=52"></script>
+  <script src="app.js?v=53"></script>
 </body>
 </html>
 
