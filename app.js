@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'v54';
+  const APP_VERSION = 'v55';
   const STORAGE_KEY = 'bergedel-score-v1';
   const DRAFT_SCOPE_VERSION = 2;
   const SYNC_CONFIG_KEY = 'bergedel-score-firebase-config';
@@ -4322,25 +4322,39 @@
     return true;
   }
 
-  // Court diacak, lalu ditukar supaya tidak ada pemain yang terus kebagian court yang sama.
+  // Pilih court untuk tiap grup: sebisa mungkin pindah dari court terakhir, dan jumlah main
+  // tiap pemain di setiap court merata. Isi grup (siapa lawan siapa) tidak diubah.
   function balancedCourts(groups, session) {
-    const courts = shuffle(groups.map((_, i) => i + 1));
-    const used = new Map();
+    const n = groups.length;
+    const used = new Map(), last = new Map();
     for (const r of session?.rounds || []) for (const m of r.matches || []) {
       const x = matchTeamIds(m);
-      for (const id of [...x.t1, ...x.t2]) { const k = id + '|' + m.court; used.set(k, (used.get(k) || 0) + 1); }
-    }
-    const cost = (g, c) => g.reduce((n, id) => { const v = used.get(id + '|' + c) || 0; return n + v * v; }, 0);
-    for (let pass = 0, moved = true; moved && pass < 20; pass++) {
-      moved = false;
-      for (let i = 0; i < courts.length; i++) for (let j = i + 1; j < courts.length; j++) {
-        if (cost(groups[i], courts[j]) + cost(groups[j], courts[i]) < cost(groups[i], courts[i]) + cost(groups[j], courts[j])) {
-          [courts[i], courts[j]] = [courts[j], courts[i]];
-          moved = true;
-        }
+      for (const id of [...x.t1, ...x.t2]) {
+        const k = id + '|' + m.court, prev = last.get(id);
+        used.set(k, (used.get(k) || 0) + 1);
+        last.set(id, { court: m.court, streak: prev?.court === m.court ? prev.streak + 1 : 1 });
       }
     }
-    return courts;
+    const cost = groups.map(g => Array.from({ length: n + 1 }, (_, c) => g.reduce((sum, id) => {
+      const v = used.get(id + '|' + c) || 0, l = last.get(id);
+      return sum + v * v + (l && l.court === c ? 2 * l.streak * l.streak : 0);
+    }, 0)));
+    let best = null, bestCost = Infinity;
+    for (let start = 0; start < 8; start++) {
+      const courts = shuffle(groups.map((_, i) => i + 1));
+      for (let pass = 0, moved = true; moved && pass < 20; pass++) {
+        moved = false;
+        for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+          if (cost[i][courts[j]] + cost[j][courts[i]] < cost[i][courts[i]] + cost[j][courts[j]]) {
+            [courts[i], courts[j]] = [courts[j], courts[i]];
+            moved = true;
+          }
+        }
+      }
+      const total = courts.reduce((sum, c, i) => sum + cost[i][c], 0);
+      if (total < bestCost) { bestCost = total; best = courts; }
+    }
+    return best || [];
   }
 
   function buildMatchesFromGroups(groups, session) {
