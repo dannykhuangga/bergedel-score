@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'v53';
+  const APP_VERSION = 'v54';
   const STORAGE_KEY = 'bergedel-score-v1';
   const DRAFT_SCOPE_VERSION = 2;
   const SYNC_CONFIG_KEY = 'bergedel-score-firebase-config';
@@ -4184,7 +4184,10 @@
     const roundsArr = session.rounds || [];
     let lastScoredIdx = -1;
     roundsArr.forEach((round, ri) => { if ((round.matches || []).some(m => isMatchComplete(m, session, round))) lastScoredIdx = ri; });
-    const settledUntil = lastScoredIdx >= 0 && roundComplete(roundsArr[lastScoredIdx], session) ? lastScoredIdx : lastScoredIdx - 1;
+    // Court lambat: ronde sebelumnya yang masih dimainkan juga belum dihitung selesai.
+    const overlap = overlapRoundIndex(session);
+    const settledUntil = overlap >= 0 ? overlap - 1
+      : lastScoredIdx >= 0 && roundComplete(roundsArr[lastScoredIdx], session) ? lastScoredIdx : lastScoredIdx - 1;
     const settledPlayed = new Map();
     for (const [ri, round] of roundsArr.entries()) {
       for (const m of round.matches || []) {
@@ -4319,12 +4322,33 @@
     return true;
   }
 
+  // Court diacak, lalu ditukar supaya tidak ada pemain yang terus kebagian court yang sama.
+  function balancedCourts(groups, session) {
+    const courts = shuffle(groups.map((_, i) => i + 1));
+    const used = new Map();
+    for (const r of session?.rounds || []) for (const m of r.matches || []) {
+      const x = matchTeamIds(m);
+      for (const id of [...x.t1, ...x.t2]) { const k = id + '|' + m.court; used.set(k, (used.get(k) || 0) + 1); }
+    }
+    const cost = (g, c) => g.reduce((n, id) => { const v = used.get(id + '|' + c) || 0; return n + v * v; }, 0);
+    for (let pass = 0, moved = true; moved && pass < 20; pass++) {
+      moved = false;
+      for (let i = 0; i < courts.length; i++) for (let j = i + 1; j < courts.length; j++) {
+        if (cost(groups[i], courts[j]) + cost(groups[j], courts[i]) < cost(groups[i], courts[i]) + cost(groups[j], courts[j])) {
+          [courts[i], courts[j]] = [courts[j], courts[i]];
+          moved = true;
+        }
+      }
+    }
+    return courts;
+  }
+
   function buildMatchesFromGroups(groups, session) {
     const matches = [];
     // Buang grup yang tidak lengkap lebih dulu supaya nomor court tidak bolong.
     const valid = (groups || []).filter(g => Array.isArray(g) && g.length >= 4);
     // Jangan terpatok court 1 selalu grup teratas; acak penempatan grup ke lapangan.
-    const shuffledCourts = shuffle(valid.map((_, i) => i + 1));
+    const shuffledCourts = balancedCourts(valid, session);
     valid.forEach((g, i) => {
       matches.push({
         id: uid(),
@@ -4343,7 +4367,7 @@
   function buildTeamMatches(pairs, session) {
     const matches = [];
     const valid = (pairs || []).filter(p => Array.isArray(p) && p.length === 2);
-    const shuffledCourts = shuffle(valid.map((_, i) => i + 1));
+    const shuffledCourts = balancedCourts(valid, session);
     valid.forEach((p, i) => matches.push({ id: uid(), court: shuffledCourts[i] || (i + 1), team1Id: p[0], team2Id: p[1], score1: '', score2: '' }));
     matches.sort((a, b) => a.court - b.court);
     return matches;
@@ -5000,12 +5024,15 @@
     // percobaan, lalu pairing dioptimasi. Ambil susunan dengan penalti terendah.
     const ctx = buildPairingContext(session, shuffledIds, history, gm);
     let best = null, lastPicked = null;
-    for (let attempt = 0; attempt < 6; attempt++) {
-      const ranked = shuffledIds.slice().sort(selectionPriority(session, counts, sitCounts, blocked));
+    for (let attempt = 0; attempt < 14; attempt++) {
+      // Enam percobaan biasa. Kalau masih ada partner berulang, coba lagi tanpa aturan
+      // "yang main beruntun diberi jeda" (jumlah main tetap merata).
+      if (attempt >= 6 && !best?.opt.cost.repeats) break;
+      const ranked = shuffledIds.slice().sort(selectionPriority(session, counts, sitCounts, blocked, attempt >= 6));
       const picked = selectWithFixedPairs(ranked, usable, units, session, blocked);
       lastPicked = picked;
       const opt = optimizeRoundPairing(ctx, picked.playing, units, session, gm);
-      if (opt && (!best || opt.cost.total < best.opt.cost.total)) best = { opt, picked };
+      if (opt && (!best || (attempt < 6 ? opt.cost.total < best.opt.cost.total : opt.cost.partner < best.opt.cost.partner - 5000))) best = { opt, picked };
       if (best && best.opt.cost.total === 0) break;
     }
     if (best) {
@@ -5038,11 +5065,13 @@
   //  - partner yang sudah pernah dipasangkan: penalti sangat besar (kuadrat jumlah
   //    ulang) + tambahan besar kalau baru berpasangan di ronde tepat sebelumnya
   //  - lawan yang sama: penalti kecil (kuadrat) -> prioritas kedua
+  //  - pernah satu match (partner maupun lawan): penalti kecil supaya teman main bervariasi
   function buildPairingContext(session, ids, history, gm) {
     const N = ids.length;
     const index = new Map(ids.map((id, i) => [id, i]));
     const pcost = new Float64Array(N * N);
     const ocost = new Float64Array(N * N);
+    const MEET = 12;
     const prevKeys = new Set();
     const last = session.rounds[session.rounds.length - 1];
     if (last) for (const m of last.matches || []) {
@@ -5052,9 +5081,9 @@
       if (i === j) continue;
       const a = ids[i], b = ids[j];
       const pn = history.partner(a, b);
-      pcost[i * N + j] = pn ? 10000 * pn * pn + (prevKeys.has([a, b].sort().join('|')) ? 20000 : 0) : 0;
       const on = history.opponent(a, b);
-      ocost[i * N + j] = on ? 12 * on * on : 0;
+      pcost[i * N + j] = pn ? 10000 * pn * pn + (prevKeys.has([a, b].sort().join('|')) ? 20000 : 0) : MEET * on * on;
+      ocost[i * N + j] = 12 * on * on + MEET * (pn + on) * (pn + on);
     }
     return { ids, index, N, pcost, ocost, gm };
   }
@@ -5095,7 +5124,7 @@
     const costOf = (teams) => {
       let partner = 0, opp = 0, repeats = 0, invalid = 0;
       for (const t of teams) {
-        if (!t.locked) { const c = pcost[t.p[0] * N + t.p[1]]; partner += c; if (c) repeats++; }
+        if (!t.locked) { const c = pcost[t.p[0] * N + t.p[1]]; partner += c; if (c >= 10000) repeats++; }
         if (mixed && isM(t.p[0]) === isM(t.p[1])) invalid++;
       }
       for (let c = 0; c + 1 < teams.length; c += 2) {
@@ -5175,6 +5204,13 @@
   }
 
   // limit: hanya hitung ronde sebelum indeks ini (tanpa jatah titipan pemain terlambat).
+  // Ronde tepat sebelum ronde berjalan bisa saja belum selesai: court yang cepat sudah
+  // mulai ronde berikutnya sementara satu court masih main. Match itu bukan match batal.
+  function overlapRoundIndex(session) {
+    const last = lastScoredRoundIndex(session);
+    if (last < 1 || roundComplete(session.rounds[last], session)) return -1;
+    return roundHasScores(session.rounds[last - 1], session) && !roundComplete(session.rounds[last - 1], session) ? last - 1 : -1;
+  }
   function playCounts(session, limit = null) {
     const counts = new Map();
     for (const p of session.players) counts.set(p.id, 0);
@@ -5182,10 +5218,11 @@
     // sesudahnya sudah berjalan tidak dihitung sebagai jatah main, supaya pemainnya
     // didahulukan lagi. Match yang masih berjalan & ronde berikutnya tetap dihitung.
     const lastScored = lastScoredRoundIndex(session);
+    const overlap = overlapRoundIndex(session);
     for (const [ri, r] of session.rounds.entries()) {
       if (limit !== null && ri >= limit) break;
       for (const m of r.matches) {
-        if (ri < lastScored && !isMatchComplete(m, session, r)) continue;
+        if (ri < lastScored && ri !== overlap && !isMatchComplete(m, session, r)) continue;
         { const idsM=matchTeamIds(m); for (const id of [...idsM.t1, ...idsM.t2]) counts.set(id, (counts.get(id)||0)+1); }
       }
     }
@@ -5307,7 +5344,27 @@
   // Urutan prioritas pemain untuk ronde berikutnya (makin awal = makin wajib main):
   // 1) jumlah main (playCount) paling sedikit, lalu yang selalu hadir, 2) yang istirahat di ronde tepat
   // sebelumnya (hindari bye 2 ronde berturut-turut), 3) total bye paling banyak.
-  function selectionPriority(session, counts, sitCounts, blocked) {
+  // Lama main (positif) atau istirahat (negatif) beruntun tiap pemain sampai ronde terakhir.
+  function currentStreaks(session) {
+    const out = new Map(), done = new Set();
+    for (let i = (session?.rounds || []).length - 1; i >= 0 && i >= session.rounds.length - 12; i--) {
+      const r = session.rounds[i], seen = new Set();
+      const mark = (id, d) => {
+        if (seen.has(id)) return;
+        seen.add(id);
+        if (done.has(id)) return;
+        const v = out.get(id) || 0;
+        if (v && Math.sign(v) !== d) done.add(id); else out.set(id, v + d);
+      };
+      for (const m of r.matches || []) { const x = matchTeamIds(m); [...x.t1, ...x.t2].forEach(id => mark(id, 1)); }
+      (r.sitOutIds || []).forEach(id => mark(id, -1));
+      for (const id of out.keys()) if (!seen.has(id)) done.add(id);
+    }
+    return out;
+  }
+
+  function selectionPriority(session, counts, sitCounts, blocked, ignoreStreaks = false) {
+    const streaks = ignoreStreaks ? new Map() : currentStreaks(session);
     const missed = new Map((session.players || []).map(p => [p.id, roundsMissed(p)]));
     const lastRound = session?.rounds?.length ? session.rounds[session.rounds.length - 1] : null;
     const satLast = new Set(lastRound ? (lastRound.sitOutIds || []) : []);
@@ -5335,6 +5392,10 @@
       const sa = sitCounts.get(a) || 0;
       const sb = sitCounts.get(b) || 0;
       if (sa !== sb) return sb - sa;
+      // Yang paling lama menunggu didahulukan; yang sudah main beruntun diberi jeda dulu.
+      const ra = streaks.get(a) || 0;
+      const rb = streaks.get(b) || 0;
+      if (ra !== rb) return ra - rb;
       return Math.random() - 0.5;
     };
   }
@@ -5380,7 +5441,16 @@
       protectedSlots.set(g, Math.min(quota.get(g), sorted.filter(id => cnt(id) === c && satLastSel.has(id)).length));
       usedFree.set(g, 0);
     }
+    // Pasangan winner tidak boleh memberi giliran lebih dulu kepada pemain yang sempat
+    // absen selagi pemain hadir penuh dengan jumlah main sama masih mengantre.
+    const cutsQueue = (id) => {
+      const g = groupOf(id), c = cutoff.get(g);
+      if (!hasPlayers || cnt(id) !== c || !roundsMissed(playerById(session, id))) return false;
+      return lists.get(g).filter(x => cnt(x) === c && !roundsMissed(playerById(session, x))).length > 0
+        && lists.get(g).filter(x => cnt(x) === c).length > quota.get(g);
+    };
     const unitOk = (a, b) => {
+      if (hardMate.get(a) !== b && (cutsQueue(a) || cutsQueue(b))) return false;
       const need = new Map();
       for (const id of [a, b]) {
         const g = groupOf(id);
@@ -5577,7 +5647,8 @@
       const balance = Math.abs(sum1 - sum2);
       // 1&4 vs 2&3 punya selisih 0; 1&3 vs 2&4 punya selisih 2.
       const target = pairing === 'competitive' ? 2 : 0;
-      const pairingPenalty = Math.abs(balance - target) * 4;
+      // 1&2 vs 3&4 paling timpang: hanya dipakai kalau dua susunan lain sudah sering berulang.
+      const pairingPenalty = Math.abs(balance - target) * 4 + (balance === 4 ? 4 : 0);
       return penalty + partnerScore * 12 + oppScore * 2 + pairingPenalty;
     }
     // Americano: hindari pengulangan pasangan seminimal mungkin. Bobot besar
@@ -7571,7 +7642,9 @@
     const gm = genderMapFor(session);
     const before = { ...session, rounds: session.rounds.slice(0, idx) };
     const counts = playCounts(before);
-    const order = selectionPriority(before, counts, sitOutCounts(before), lateCappedIds(before, counts, round.matches.length * 4));
+    const capped = lateCappedIds(before, counts, round.matches.length * 4);
+    const order = selectionPriority(before, counts, sitOutCounts(before), capped);
+    const history = pairHistory(before);
     const fits = (id, slotId) => !mixed || gm.get(id) === gm.get(slotId);
     let changed = 0;
     const cancelled = [];
@@ -7590,7 +7663,18 @@
       const pool = [...ready.filter(id => resting.has(id)), ...ready.filter(id => !resting.has(id))];
       const picked = new Map();
       const free = (id) => ![...picked.values()].includes(id);
-      const single = (slot) => pool.find(id => free(id) && !partner.get(id) && fits(id, slot.pid));
+      // Dari pemain dengan hak giliran yang sama, pilih yang belum pernah berpartner dengan
+      // sisa timnya (lalu yang paling jarang jadi lawan).
+      const turn = (id) => [resting.has(id), capped.has(id), counts.get(id) || 0, roundsMissed(playerById(session, id)), !!playerById(session, id)?.lateArrived].join('|');
+      const repeat = (id, slot) => {
+        const mates = slot.team.filter((x, i) => i !== slot.i && !leaving.has(x));
+        const foes = (slot.team === m.team1 ? m.team2 : m.team1).filter(x => !leaving.has(x));
+        return mates.reduce((n, x) => n + 100 * history.partner(id, x), 0) + foes.reduce((n, x) => n + history.opponent(id, x), 0);
+      };
+      const single = (slot) => {
+        const ok = pool.filter(id => free(id) && !partner.get(id) && fits(id, slot.pid));
+        return ok.filter(id => turn(id) === turn(ok[0])).sort((a, b) => repeat(a, slot) - repeat(b, slot))[0];
+      };
       for (const slot of slots) {
         if (picked.has(slot)) continue;
         const mateId = partner.get(slot.pid);
@@ -8001,7 +8085,10 @@
       const sit = new Set(round.sitOutIds || []);
       if (o.kind === 'new') {
         const mixed = isMixedFormat(session.format);
-        const g = splitFourForMatch(o.group, pairHistory(session), activeFixedPairs(session), session.format, mixed ? genderMapFor(session) : null, mexicanoPairingFor(session));
+        // Mexicano memasangkan menurut peringkat, jadi urutkan dulu menurut klasemen.
+        const rank = isMexicanoFamily(session.format) ? new Map(computeStandings(session).map((x, i) => [x.id, i])) : null;
+        const four = rank ? o.group.slice().sort((a, b) => (rank.get(a) ?? 999) - (rank.get(b) ?? 999)) : o.group;
+        const g = splitFourForMatch(four, pairHistory(session), activeFixedPairs(session), session.format, mixed ? genderMapFor(session) : null, mexicanoPairingFor(session));
         const used = new Set(round.matches.map(m => m.court));
         let court = 1; while (used.has(court)) court++;
         round.matches.push({ id: uid(), court, team1: [g[0], g[1]], team2: [g[2], g[3]], score1: '', score2: '' });
