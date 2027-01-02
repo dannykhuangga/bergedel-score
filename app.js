@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'v55';
+  const APP_VERSION = 'v56';
   const STORAGE_KEY = 'bergedel-score-v1';
   const DRAFT_SCOPE_VERSION = 2;
   const SYNC_CONFIG_KEY = 'bergedel-score-firebase-config';
@@ -2801,6 +2801,7 @@
     renderHomeDashboard();
   }
 
+  const CROWN_ICON = '<svg class="crown-icon" viewBox="0 0 24 18" role="img" aria-label="Menang"><path d="M2 3.5l5.2 4.6L12 1l4.8 7.1L22 3.5 20 14H4zM4 15.5h16V18H4z"/></svg>';
   function renderHistoryScoresheet(session) {
     const wrap = $('history-tab-scores');
     if (!wrap) return;
@@ -2815,12 +2816,16 @@
         const { s1, s2 } = matchScores(m, session, r);
         const complete = isMatchComplete(m, session, r);
         const w1 = complete && s1 > s2, w2 = complete && s2 > s1;
-        const detail = roundScoring(session, r).scoringMode === 'tennis' ? `Games ${s1}-${s2}` : `${s1} - ${s2}`;
+        const scored = complete || roundHasScores({ ...r, matches: [m] }, session);
+        const teamRow = (ids, score, won) => `<div class="${won ? 'winner' : ''}">
+              <span class="history-team">${won ? CROWN_ICON : ''}<span>${nameList(ids)}</span></span>
+              <strong class="history-score">${scored ? score : '-'}</strong>
+            </div>`;
         return `<div class="history-match">
           <div class="history-match-court">${escapeHtml(courtName(session, m.court))}</div>
           <div class="history-match-teams">
-            <div class="${w1 ? 'winner' : ''}"><span>${nameList(matchTeamIds(m).t1)}</span><strong>${detail}</strong></div>
-            <div class="${w2 ? 'winner' : ''}"><span>${nameList(matchTeamIds(m).t2)}</span><strong>${complete ? 'OK' : '-'}</strong></div>
+            ${teamRow(matchTeamIds(m).t1, s1, w1)}
+            ${teamRow(matchTeamIds(m).t2, s2, w2)}
           </div>
           <div class="history-match-status">${complete ? 'Selesai' : 'Belum skor'}</div>
         </div>`;
